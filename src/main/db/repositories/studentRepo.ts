@@ -1,0 +1,310 @@
+// src/main/db/repositories/studentRepo.ts
+import { db } from '../../config/db'
+import { randomUUID } from 'crypto'
+import { StoredFile } from '../../services/fileStorageService'
+
+export interface StudentRow {
+    _id: string
+    schoolId: string
+    srId: string | null
+    newOld: string | null
+    studentName: string
+    studentImage?: string | null
+    currentClassId: string | null
+    currentSectionId: string | null
+    isActive: number
+    clubs: string
+    mandatory: string
+    nonMandatory: string
+    admissionRefId: string | null
+    documents: string
+    profileStatus: string
+    createdAt: number
+    updatedAt: number
+}
+
+export interface StudentMandatory {
+    gender?: string | null
+    dob?: string | null
+    educationNumber?: string | null
+    motherName?: string | null
+    fatherName?: string | null
+    guardianName?: string | null
+    aadhaarNumber?: string | null
+    aadhaarName?: string | null
+    address?: string | null
+    pincode?: string | null
+    mobileNumber?: string | null
+    alternateMobile?: string | null
+    email?: string | null
+    motherTongue?: string | null
+    socialCategory?: string | null
+    minorityGroup?: string | null
+    bpl?: string | null
+    aay?: string | null
+    ews?: string | null
+    cwsn?: string | null
+    impairments?: string | null
+    indian?: string | null
+    outOfSchool?: string | null
+    mainstreamedDate?: string | null
+    disabilityCert?: string | null
+    disabilityPercent?: string | null
+    bloodGroup?: string | null
+}
+
+export interface StudentNonMandatory {
+    facilitiesProvided?: string | null
+    facilitiesForCWSN?: string | null
+    screenedForSLD?: string | null
+    sldType?: string | null
+    screenedForASD?: string | null
+    screenedForADHD?: string | null
+    isGiftedOrTalented?: string | null
+    participatedInCompetitions?: string | null
+    participatedInActivities?: string | null
+    canHandleDigitalDevices?: string | null
+    heightInCm?: string | null
+    weightInKg?: string | null
+    distanceToSchool?: string | null
+    parentEducationLevel?: string | null
+    admissionNumber?: string | null
+    admissionDate?: string | null
+    rollNumber?: string | null
+    mediumOfInstruction?: string | null
+    languagesStudied?: string | null
+    academicStream?: string | null
+    subjectsStudied?: string | null
+    statusInPreviousYear?: string | null
+    gradeStudiedLastYear?: string | null
+    enrolledUnder?: string | null
+    previousResult?: string | null
+    marksObtainedPercentage?: string | null
+    daysAttendedLastYear?: string | null
+}
+
+export interface StudentCreateInput {
+    schoolId: string
+    srId?: string | null
+    newOld?: string | null
+    studentName: string
+    studentImage?: StoredFile | null
+    currentClassId?: string | null
+    currentSectionId?: string | null
+    isActive?: boolean
+    clubs?: string[]
+    mandatory?: StudentMandatory
+    nonMandatory?: StudentNonMandatory
+    admissionRefId?: string | null
+    documents?: StoredFile[]
+    profileStatus?: string
+}
+
+export interface StudentUpdateInput {
+    srId?: string | null
+    newOld?: string | null
+    studentName?: string
+    studentImage?: StoredFile | null
+    currentClassId?: string | null
+    currentSectionId?: string | null
+    isActive?: boolean
+    clubs?: string[]
+    mandatory?: Partial<StudentMandatory>  // merged into existing, not replaced
+    nonMandatory?: Partial<StudentNonMandatory>  // merged into existing, not replaced
+    admissionRefId?: string | null
+    documents?: StoredFile[]
+    profileStatus?: string
+}
+
+export interface StudentOutput {
+    _id: string
+    schoolId: string
+    srId: string | null
+    newOld: string | null
+    studentName: string
+    studentImage?: StoredFile | null
+    currentClassId: string | null
+    currentSectionId: string | null
+    isActive: boolean
+    clubs: string[]
+    mandatory: StudentMandatory
+    nonMandatory: StudentNonMandatory
+    admissionRefId: string | null
+    documents: StoredFile[]
+    profileStatus: string
+    createdAt: number
+    updatedAt: number
+}
+
+function mapRow(row: StudentRow): StudentOutput {
+    return {
+        _id: row._id,
+        schoolId: row.schoolId,
+        srId: row.srId,
+        newOld: row.newOld,
+        studentName: row.studentName,
+        // studentImage: row.studentImage ? JSON.parse(row.studentImage) : null,
+            studentImage: row.studentImage ? (JSON.parse(row.studentImage) as StoredFile) : null,
+
+        currentClassId: row.currentClassId,
+        currentSectionId: row.currentSectionId,
+        isActive: Boolean(row.isActive),
+        clubs: row.clubs ? JSON.parse(row.clubs) : [],
+        mandatory: row.mandatory ? JSON.parse(row.mandatory) : {},
+        nonMandatory: row.nonMandatory ? JSON.parse(row.nonMandatory) : {},
+        admissionRefId: row.admissionRefId,
+        documents: row.documents ? JSON.parse(row.documents) : [],
+        profileStatus: row.profileStatus,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt
+    }
+}
+
+export const studentRepo = {
+    create(input: StudentCreateInput): StudentOutput {
+        const _id = randomUUID()
+        const now = Date.now()
+
+        db.prepare(
+            `
+      INSERT INTO students (
+        _id, schoolId, srId, newOld, studentName, studentImage,
+        currentClassId, currentSectionId, isActive, clubs,
+        mandatory, nonMandatory, admissionRefId, documents, profileStatus,
+        createdAt, updatedAt
+      ) VALUES (
+        @_id, @schoolId, @srId, @newOld, @studentName, @studentImage,
+        @currentClassId, @currentSectionId, @isActive, @clubs,
+        @mandatory, @nonMandatory, @admissionRefId, @documents, @profileStatus,
+        @createdAt, @updatedAt
+      )
+    `
+        ).run({
+            _id,
+            schoolId: input.schoolId,
+            srId: input.srId ?? null,
+            newOld: input.newOld ?? null,
+            studentName: input.studentName,
+            studentImage: input.studentImage ? JSON.stringify(input.studentImage) : null,
+            currentClassId: input.currentClassId ?? null,
+            currentSectionId: input.currentSectionId ?? null,
+            isActive: input.isActive ? 1 : 0,
+            clubs: JSON.stringify(input.clubs ?? []),
+            mandatory: JSON.stringify(input.mandatory ?? {}),
+            nonMandatory: JSON.stringify(input.nonMandatory ?? {}),
+            admissionRefId: input.admissionRefId ?? null,
+            documents: JSON.stringify(input.documents ?? []),
+            profileStatus: input.profileStatus ?? 'created',
+            createdAt: now,
+            updatedAt: now
+        })
+
+        return this.findById(_id) as StudentOutput
+    },
+
+    update(id: string, input: StudentUpdateInput): StudentOutput | null {
+        const existing = db.prepare('SELECT * FROM students WHERE _id = ?').get(id) as
+            | StudentRow
+            | undefined
+        if (!existing) return null
+
+        // Merge nested objects instead of replacing wholesale — so updating just
+        // { mandatory: { bloodGroup: "O+" } } doesn't wipe out other mandatory fields
+        const existingMandatory = existing.mandatory ? JSON.parse(existing.mandatory) : {}
+        const existingNonMandatory = existing.nonMandatory ? JSON.parse(existing.nonMandatory) : {}
+
+        const mergedMandatory = input.mandatory
+            ? { ...existingMandatory, ...input.mandatory }
+            : existingMandatory
+        const mergedNonMandatory = input.nonMandatory
+            ? { ...existingNonMandatory, ...input.nonMandatory }
+            : existingNonMandatory
+
+        db.prepare(
+            `
+      UPDATE students SET
+        srId = @srId,
+        newOld = @newOld,
+        studentName = @studentName,
+        studentImage = @studentImage,
+        currentClassId = @currentClassId,
+        currentSectionId = @currentSectionId,
+        isActive = @isActive,
+        clubs = @clubs,
+        mandatory = @mandatory,
+        nonMandatory = @nonMandatory,
+        admissionRefId = @admissionRefId,
+        documents = @documents,
+        profileStatus = @profileStatus,
+        updatedAt = @updatedAt
+      WHERE _id = @_id
+    `
+        ).run({
+            _id: id,
+            srId: input.srId !== undefined ? input.srId : existing.srId,
+            newOld: input.newOld !== undefined ? input.newOld : existing.newOld,
+            studentName: input.studentName ?? existing.studentName,
+            studentImage: input.studentImage
+                ? JSON.stringify(input.studentImage)
+                : existing.studentImage,
+            currentClassId:
+                input.currentClassId !== undefined ? input.currentClassId : existing.currentClassId,
+            currentSectionId:
+                input.currentSectionId !== undefined
+                    ? input.currentSectionId
+                    : existing.currentSectionId,
+            isActive: input.isActive !== undefined ? (input.isActive ? 1 : 0) : existing.isActive,
+            clubs: input.clubs ? JSON.stringify(input.clubs) : existing.clubs,
+            mandatory: JSON.stringify(mergedMandatory),
+            nonMandatory: JSON.stringify(mergedNonMandatory),
+            admissionRefId:
+                input.admissionRefId !== undefined ? input.admissionRefId : existing.admissionRefId,
+            documents: input.documents ? JSON.stringify(input.documents) : existing.documents,
+            profileStatus: input.profileStatus ?? existing.profileStatus,
+            updatedAt: Date.now()
+        })
+
+        return this.findById(id)
+    },
+
+    findById(id: string): StudentOutput | null {
+        const row = db.prepare('SELECT * FROM students WHERE _id = ?').get(id) as
+            | StudentRow
+            | undefined
+        return row ? mapRow(row) : null
+    },
+
+    findBySrId(schoolId: string, srId: string): StudentOutput | null {
+        const row = db
+            .prepare('SELECT * FROM students WHERE schoolId = ? AND srId = ?')
+            .get(schoolId, srId) as StudentRow | undefined
+        return row ? mapRow(row) : null
+    },
+
+    findAll(schoolId: string): StudentOutput[] {
+        const rows = db
+            .prepare('SELECT * FROM students WHERE schoolId = ? ORDER BY studentName ASC')
+            .all(schoolId) as StudentRow[]
+        return rows.map(mapRow)
+    },
+
+    findByClass(classId: string, sectionId?: string): StudentOutput[] {
+        if (sectionId) {
+            const rows = db
+                .prepare(
+                    'SELECT * FROM students WHERE currentClassId = ? AND currentSectionId = ? ORDER BY studentName ASC'
+                )
+                .all(classId, sectionId) as StudentRow[]
+            return rows.map(mapRow)
+        }
+        const rows = db
+            .prepare('SELECT * FROM students WHERE currentClassId = ? ORDER BY studentName ASC')
+            .all(classId) as StudentRow[]
+        return rows.map(mapRow)
+    },
+
+    delete(id: string): boolean {
+        const result = db.prepare('DELETE FROM students WHERE _id = ?').run(id)
+        return result.changes > 0
+    }
+}

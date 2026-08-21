@@ -1,0 +1,209 @@
+// src/renderer/src/components/class/ClassList.tsx
+import { JSX, useCallback, useEffect, useState } from 'react'
+import { Plus, Pencil, Trash2 } from 'lucide-react'
+import { ClassOutput } from '@renderer/types/class.types'
+import { toast } from '@renderer/shared/ui/ToastContext'
+import { Button } from '@renderer/shared/ui/Button'
+import { TableContainer, THead, TBody, Tr, Th, Td } from '@renderer/shared/ui/Table'
+import { Badge } from '@renderer/shared/ui/Badge'
+import { SideModal } from '@renderer/shared/ui/SideModal'
+import { Input } from '@renderer/shared/ui/Input'
+import { Toggle } from '@renderer/shared/ui/Toggle'
+
+interface ClassFormState {
+  name: string
+  order: string
+  hasSections: boolean
+}
+
+const EMPTY_FORM: ClassFormState = { name: '', order: '0', hasSections: true }
+
+export function ClassList(): JSX.Element {
+  const [schoolId, setSchoolId] = useState<string | null>(null)
+  const [classes, setClasses] = useState<ClassOutput[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [editingClass, setEditingClass] = useState<ClassOutput | null>(null)
+  const [form, setForm] = useState<ClassFormState>(EMPTY_FORM)
+  const [nameError, setNameError] = useState<string | undefined>()
+  const [isSaving, setIsSaving] = useState(false)
+
+  const loadClasses = useCallback((sId: string) => {
+    window.api.class
+      .getAll(sId)
+      .then((result: ClassOutput[]) => setClasses(result))
+      .catch(() => toast.error('Could not load classes'))
+      .finally(() => setIsLoading(false))
+  }, [])
+
+  useEffect(() => {
+    window.api.school.getCurrent().then((school) => {
+      if (!school) {
+        setIsLoading(false)
+        return
+      }
+      setSchoolId(school._id)
+      loadClasses(school._id)
+    })
+  }, [loadClasses])
+
+  const openCreateModal = (): void => {
+    setEditingClass(null)
+    setForm(EMPTY_FORM)
+    setNameError(undefined)
+    setIsModalOpen(true)
+  }
+
+  const openEditModal = (cls: ClassOutput): void => {
+    setEditingClass(cls)
+    setForm({ name: cls.name, order: String(cls.order), hasSections: cls.hasSections })
+    setNameError(undefined)
+    setIsModalOpen(true)
+  }
+
+  const handleSave = async (): Promise<void> => {
+    if (!form.name.trim()) {
+      setNameError('Class name is required')
+      return
+    }
+    if (!schoolId) return
+
+    setIsSaving(true)
+    try {
+      if (editingClass) {
+        await window.api.class.update(editingClass._id, {
+          name: form.name.trim(),
+          order: Number(form.order) || 0,
+          hasSections: form.hasSections
+        })
+        toast.success('Class updated')
+      } else {
+        await window.api.class.create({
+          schoolId,
+          name: form.name.trim(),
+          order: Number(form.order) || 0,
+          hasSections: form.hasSections
+        })
+        toast.success('Class added')
+      }
+      setIsModalOpen(false)
+      loadClasses(schoolId)
+    } catch {
+      toast.error('Could not save class')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleDelete = async (cls: ClassOutput): Promise<void> => {
+    if (!schoolId) return
+    if (!confirm(`Delete "${cls.name}"? This cannot be undone.`)) return
+
+    try {
+      await window.api.class.delete(cls._id)
+      toast.success('Class deleted')
+      loadClasses(schoolId)
+    } catch {
+      toast.error('Could not delete class')
+    }
+  }
+
+  return (
+    <div className="w-full max-w-full mx-auto flex flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold text-heading">Classes</h2>
+        <Button size="sm" leftIcon={<Plus size={16} />} onClick={openCreateModal}>
+          Add class
+        </Button>
+      </div>
+
+      {isLoading ? (
+        <p className="text-sm text-muted text-center py-8">Loading classes...</p>
+      ) : classes.length === 0 ? (
+        <p className="text-sm text-muted text-center py-8">No classes added yet.</p>
+      ) : (
+        <TableContainer ariaLabel="Classes list">
+          <THead>
+            <tr>
+              <Th>Name</Th>
+              <Th>Order</Th>
+              <Th>Sections</Th>
+              <Th className="text-right">Actions</Th>
+            </tr>
+          </THead>
+          <TBody>
+            {classes.map((cls) => (
+              <Tr key={cls._id}>
+                <Td>{cls.name}</Td>
+                <Td>{cls.order}</Td>
+                <Td>
+                  <Badge variant={cls.hasSections ? 'primary' : 'default'}>
+                    {cls.hasSections ? 'Yes' : 'No'}
+                  </Badge>
+                </Td>
+                <Td>
+                  <div className="flex justify-end gap-1">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(cls)}
+                      aria-label={`Edit ${cls.name}`}
+                      className="p-1.5 rounded text-muted hover:text-primary hover:bg-primary-chip transition-colors"
+                    >
+                      <Pencil size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(cls)}
+                      aria-label={`Delete ${cls.name}`}
+                      className="p-1.5 rounded text-muted hover:text-danger hover:bg-danger-soft transition-colors"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </Td>
+              </Tr>
+            ))}
+          </TBody>
+        </TableContainer>
+      )}
+
+      <SideModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title={editingClass ? 'Edit class' : 'Add class'}
+        actions={
+          <Button size="sm" onClick={handleSave} isLoading={isSaving}>
+            Save
+          </Button>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <Input
+            label="Class name"
+            required
+            value={form.name}
+            onChange={(e) => {
+              setForm((prev) => ({ ...prev, name: e.target.value }))
+              setNameError(undefined)
+            }}
+            error={nameError}
+            placeholder="Grade 7"
+          />
+          <Input
+            label="Order"
+            type="number"
+            optional
+            value={form.order}
+            onChange={(e) => setForm((prev) => ({ ...prev, order: e.target.value }))}
+            helperText="Controls display order in lists"
+          />
+          <Toggle
+            checked={form.hasSections}
+            onChange={(checked) => setForm((prev) => ({ ...prev, hasSections: checked }))}
+            label="This class has sections"
+          />
+        </div>
+      </SideModal>
+    </div>
+  )
+}

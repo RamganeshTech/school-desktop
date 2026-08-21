@@ -1,0 +1,45 @@
+node_modules
+dist
+out
+.DS_Store
+.eslintcache
+*.log*
+
+# --- Add these to your current file ---
+
+# 1. Packaged Electron Binaries & Installers
+release/
+build/
+*.exe
+*.dmg
+*.pkg
+*.app
+*.msi
+*.deb
+*.rpm
+*.zip
+*.blockmap
+*.AppImage
+
+# 2. Local Database & Offline Storage (Critical for offline apps)
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+userData/
+
+# 3. Environment Variables & Code Signing Certificates
+.env
+.env*.local
+*.p12
+*.pfx
+*.pem
+*.key
+*.cert
+
+# 4. Vite/TypeScript Cache & Windows Artifacts
+.vite/
+*.tsbuildinfo
+Thumbs.db

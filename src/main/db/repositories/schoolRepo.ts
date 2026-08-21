@@ -1,0 +1,172 @@
+// src/main/db/repositories/schoolRepo.ts
+import { db } from '../../config/db'
+import { randomUUID } from 'crypto'
+import { StoredFile } from '../../services/fileStorageService'
+
+export interface SchoolRow {
+  _id: string
+  name: string
+  schoolCode?: string
+  email?: string
+  phoneNo?: string
+  address?: string
+  currentAcademicYear?: string | null
+  logo?: string | null
+  subscription?: string
+  isActive?: number
+  socialPlatform?: string
+  academicTermDates?: string
+  createdAt: number
+  updatedAt: number
+}
+
+export interface SchoolInput {
+  name: string
+  schoolCode?: string | null
+  email?: string | null
+  phoneNo?: string | null
+  address?: string | null
+  currentAcademicYear?: string | null
+  logo?: StoredFile | null
+  subscription?: Record<string, unknown>
+  socialPlatform?: Record<string, unknown>
+  academicTermDates?: unknown[]
+}
+
+export interface SchoolOutput {
+  _id: string
+  name: string
+  schoolCode: string | null
+  email: string | null
+  phoneNo: string | null
+  address: string | null
+  currentAcademicYear: string | null
+  logo: StoredFile | null
+  subscription: Record<string, unknown>
+  isActive: boolean
+  socialPlatform: Record<string, unknown>
+  academicTermDates: unknown[]
+  createdAt: number
+  updatedAt: number
+}
+
+function mapRow(row: SchoolRow): SchoolOutput {
+  return {
+    _id: row._id,
+    name: row.name,
+    schoolCode: row.schoolCode ?? null,
+    email: row.email ?? null,
+    phoneNo: row.phoneNo ?? null,
+    address: row.address ?? null,
+    currentAcademicYear: row.currentAcademicYear ?? null,
+    // logo: row.logo ? JSON.parse(row.logo) : null,
+    logo: row.logo ? (JSON.parse(row.logo) as StoredFile) : null,
+    subscription: row.subscription ? JSON.parse(row.subscription) : {},
+    isActive: Boolean(row.isActive),
+    socialPlatform: row.socialPlatform ? JSON.parse(row.socialPlatform) : {},
+    academicTermDates: row.academicTermDates ? JSON.parse(row.academicTermDates) : [],
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt
+  }
+}
+
+export const schoolRepo = {
+  create(school: SchoolInput): SchoolOutput {
+    const _id = randomUUID()
+    const now = Date.now()
+
+    db.prepare(
+      `
+      INSERT INTO schools (
+        _id, name, schoolCode, email, phoneNo, address,
+        currentAcademicYear, logo, subscription, isActive,
+        socialPlatform, academicTermDates, createdAt, updatedAt
+      ) VALUES (
+        @_id, @name, @schoolCode, @email, @phoneNo, @address,
+        @currentAcademicYear, @logo, @subscription, 1,
+        @socialPlatform, @academicTermDates, @createdAt, @updatedAt
+      )
+    `
+    ).run({
+      _id,
+      name: school.name,
+      schoolCode: school.schoolCode || null,
+      email: school.email || null,
+      phoneNo: school.phoneNo || null,
+      address: school.address || null,
+      currentAcademicYear: school.currentAcademicYear || null,
+      logo: school.logo ? JSON.stringify(school.logo) : null,
+      subscription: JSON.stringify(school.subscription || {}),
+      socialPlatform: JSON.stringify(school.socialPlatform || {}),
+      academicTermDates: JSON.stringify(school.academicTermDates || []),
+      createdAt: now,
+      updatedAt: now
+    })
+
+    return this.findById(_id) as SchoolOutput
+  },
+
+  update(id: string, school: Partial<SchoolInput>): SchoolOutput | null {
+    const existing = db.prepare('SELECT * FROM schools WHERE _id = ?').get(id) as
+      | SchoolRow
+      | undefined
+    if (!existing) return null
+
+    db.prepare(
+      `
+      UPDATE schools SET
+        name = @name,
+        schoolCode = @schoolCode,
+        email = @email,
+        phoneNo = @phoneNo,
+        address = @address,
+        currentAcademicYear = @currentAcademicYear,
+        logo = @logo,
+        subscription = @subscription,
+        socialPlatform = @socialPlatform,
+        academicTermDates = @academicTermDates,
+        updatedAt = @updatedAt
+      WHERE _id = @_id
+    `
+    ).run({
+      _id: id,
+      name: school.name ?? existing.name,
+      schoolCode: school.schoolCode ?? existing.schoolCode ?? null,
+      email: school.email ?? existing.email ?? null,
+      phoneNo: school.phoneNo ?? existing.phoneNo ?? null,
+      address: school.address ?? existing.address ?? null,
+      currentAcademicYear: school.currentAcademicYear ?? existing.currentAcademicYear ?? null,
+      logo: school.logo ? JSON.stringify(school.logo) : existing.logo,
+      subscription: school.subscription
+        ? JSON.stringify(school.subscription)
+        : existing.subscription,
+      socialPlatform: school.socialPlatform
+        ? JSON.stringify(school.socialPlatform)
+        : existing.socialPlatform,
+      academicTermDates: school.academicTermDates
+        ? JSON.stringify(school.academicTermDates)
+        : existing.academicTermDates,
+      updatedAt: Date.now()
+    })
+
+    return this.findById(id)
+  },
+
+  findById(id: string): SchoolOutput | null {
+    const row = db.prepare('SELECT * FROM schools WHERE _id = ?').get(id) as
+      | SchoolRow
+      | undefined
+    return row ? mapRow(row) : null
+  },
+
+  getCurrent(): SchoolOutput | null {
+    // Desktop app manages exactly one school — just grab the first (only) row
+    const row = db.prepare('SELECT * FROM schools LIMIT 1').get() as SchoolRow | undefined
+    return row ? mapRow(row) : null
+  },
+
+  delete(id: string): boolean {
+    const result = db.prepare('DELETE FROM schools WHERE _id = ?').run(id)
+    return result.changes > 0
+  }
+}

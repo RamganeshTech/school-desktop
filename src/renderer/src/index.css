@@ -1,0 +1,234 @@
+@import 'tailwindcss';
+
+html,
+body,
+#root {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth !important;
+}
+
+:root {
+  /* --- Backgrounds --- */
+  /* --bg-background: #ffffff; */
+  --bg-background: #f7f7f8;
+  --bg-surface: #ffffff;
+  --bg-surface-raised: #fbfbfc;
+  /* cards/modals slightly lifted off the page */
+  --bg-sidebar: #f4f5f6;
+  /* distinct panel bg — sidebar, header bar */
+  --bg-surface-hover: #f3f4f6;
+
+  /* --- Text --- */
+  --text-foreground: #1a1a1a;
+  --text-muted: #6b6b6b;
+  --text-subtle: #9ca3af;
+  /* lighter than muted — placeholders, timestamps */
+  --text-inverse: #ffffff;
+  --text-heading: #1a1a1a;
+  --text-body: #3f3f46;
+
+  /* --- Borders --- */
+  --border-default: #dbdbdb;
+  --border-soft: #f0f0f0;
+  --border-strong: #b0b3b8;
+  /* table headers, active input borders */
+
+  /* --- Professional Ash/Gray Theme --- */
+  --brand-primary: #4b5563;
+  /* Charcoal Gray — primary actions */
+  --brand-primary-soft: #c8cbd0;
+  /* soft ash — subtle fills, badges */
+  --brand-hover: #374151;
+  /* Darker Gray — hover state */
+  --brand-active: #1f2937;
+  /* Darkest Gray — pressed/active state */
+  --brand-soft: #f3f4f6;
+  /* near-white — chip/pill backgrounds */
+
+  --brand-secondary: #6b7280;
+  /* Slate Gray — secondary buttons/actions */
+  --brand-secondary-soft: #e5e7eb;
+  /* light slate — secondary chip bg */
+  --brand-secondary-hover: #4b5563;
+
+  --brand-accent: #94a3b8;
+  /* Cool blue-ash — subtle accent, icons, links */
+  --brand-accent-soft: #eef1f4;
+
+  /* --- Status --- */
+  --status-success: #10b981;
+  --status-success-soft: #d1fae5;
+  --status-danger: #ef4444;
+  --status-danger-soft: #fee2e2;
+  --status-warning: #f59e0b;
+  --status-warning-soft: #fef3c7;
+
+  /* --- States --- */
+  --state-disabled: #e5e7eb;
+  --state-disabled-text: #9ca3af;
+  --state-focus-ring: #4b5563;
+}
+
+.dark {
+  --bg-background: #0f1115;
+  --bg-surface: #171a20;
+  --bg-surface-raised: #1c1f26;
+  --bg-sidebar: #14161b;
+
+  --text-foreground: #f1f1f1;
+  --text-muted: #9d9d9d;
+  --text-subtle: #6b7280;
+  --text-inverse: #ffffff;
+
+  --border-default: #2e3138;
+  --border-soft: #23262c;
+  --border-strong: #454952;
+
+  --brand-primary: #6b7280;
+  --brand-primary-soft: #374151;
+  --brand-hover: #9ca3af;
+  --brand-active: #d1d5db;
+  --brand-soft: #1f2229;
+
+  --brand-secondary: #8b93a1;
+  --brand-secondary-soft: #2a2d34;
+  --brand-secondary-hover: #aab1bd;
+
+  --brand-accent: #64748b;
+  --brand-accent-soft: #1e222a;
+
+  --status-success: #34d399;
+  --status-success-soft: #064e3b;
+  --status-danger: #f87171;
+  --status-danger-soft: #7f1d1d;
+  --status-warning: #fbbf24;
+  --status-warning-soft: #78350f;
+
+  --state-disabled: #23262c;
+  --state-disabled-text: #6b7280;
+  --state-focus-ring: #9ca3af;
+
+  --bg-surface-hover: #1f2229;
+  --text-heading: #f1f1f1;
+  --text-body: #d1d5db;
+}
+
+/* 
+.dark {
+  --bg-background: #0b182d;
+  --bg-mainBg: #0b182d;
+  --bg-surface: #132441;
+
+  --text-foreground: #f1f1f1;
+  --text-muted: #9d9d9d;
+  --text-inverse: #ffffff;
+
+  --border-default: #3f3f3f;
+
+  --brand-primary: #4b77c4;
+  --brand-hover: #628dde;
+  --brand-soft: #172a4a;
+} */
+
+/* This is the KEY fix for Tailwind v4 */
+@theme inline {
+  --color-background: var(--bg-background);
+  --color-surface: var(--bg-surface);
+  --color-surface-raised: var(--bg-surface-raised);
+  --color-sidebar: var(--bg-sidebar);
+
+  --color-foreground: var(--text-foreground);
+  --color-muted: var(--text-muted);
+  --color-subtle: var(--text-subtle);
+  --color-inverse: var(--text-inverse);
+
+  --color-border: var(--border-default);
+  --color-border-soft: var(--border-soft);
+  --color-border-strong: var(--border-strong);
+
+  --color-primary: var(--brand-primary);
+  --color-primary-soft: var(--brand-primary-soft);
+  --color-primary-hover: var(--brand-hover);
+  --color-primary-active: var(--brand-active);
+  --color-primary-chip: var(--brand-soft);
+
+  --color-secondary: var(--brand-secondary);
+  --color-secondary-soft: var(--brand-secondary-soft);
+  --color-secondary-hover: var(--brand-secondary-hover);
+
+  --color-accent: var(--brand-accent);
+  --color-accent-soft: var(--brand-accent-soft);
+
+  --color-success: var(--status-success);
+  --color-success-soft: var(--status-success-soft);
+  --color-danger: var(--status-danger);
+  --color-danger-soft: var(--status-danger-soft);
+  --color-warning: var(--status-warning);
+  --color-warning-soft: var(--status-warning-soft);
+
+  --color-disabled: var(--state-disabled);
+  --color-disabled-text: var(--state-disabled-text);
+  --color-focus-ring: var(--state-focus-ring);
+
+  --color-surface-hover: var(--bg-surface-hover);
+  --color-heading: var(--text-heading);
+  --color-body: var(--text-body);
+} 
+
+::-webkit-scrollbar {
+  display: none;
+}
+
+/* Force show custom scrollbar ONLY for specific containers */
+.show-scrollbar::-webkit-scrollbar {
+  display: block !important;
+  width: 5px;
+}
+
+.show-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.show-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  /* soft light gray */
+  border-radius: 10px;
+}
+
+.show-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* ADD THIS BLOCK */
+
+@font-face {
+  font-family: 'RupeeFix';
+  /* Arial renders the ₹ beautifully and is available on all devices */
+  src: local('Arial'), local('Helvetica'), local('sans-serif');
+  /* U+20B9 is the exact Unicode hex value for the ₹ symbol */
+  unicode-range: U+20B9;
+}
+
+
+/* add near the bottom of index.css, after your existing scrollbar rules */
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.2s ease-out;
+}
