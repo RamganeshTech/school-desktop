@@ -25,20 +25,6 @@ export function registerUserIpc(): void {
     }
   )
 
-  ipcMain.handle(
-    'user:login',
-    async (_event, { userName, password }: { userName: string; password: string }) => {
-      const user = userRepo.findByUserName(userName)
-      if (!user) return { success: false, message: 'User not found' }
-
-      const isValid = await bcrypt.compare(password, user.password)
-      if (!isValid) return { success: false, message: 'Invalid password' }
-
-      const { password: _password, ...safeUser } = user
-      return { success: true, user: safeUser }
-    }
-  )
-
   ipcMain.handle('user:getById', (_event, id: string) => {
     return userRepo.findById(id)
   })

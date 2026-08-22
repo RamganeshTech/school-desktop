@@ -3,6 +3,7 @@ import { app } from 'electron'
 import path from 'path'
 import { randomUUID } from 'crypto'
 import { copyFileSync, mkdirSync, existsSync, unlinkSync } from 'fs'
+// import { pathToFileURL } from 'url'
 
 const storageRoot = path.join(app.getPath('userData'), 'files')
 
@@ -39,7 +40,10 @@ export const fileStorageService = {
     return {
       type,
       key,
-      url: `file://${destPath}`,
+      // url: `file://${destPath}`,
+      // url: pathToFileURL(destPath).href,   // ← replace the manual `file://${destPath}` with this
+      url: `media://${destPath}`,
+
       originalName,
       uploadedAt: new Date().toISOString()
     }

@@ -92,7 +92,8 @@ export function Sidebar(): JSX.Element {
             </div>
 
             {/* Main navigation */}
-            <nav className="flex-1 overflow-y-auto px-2 py-4 space-y-1 show-scrollbar">
+            {/* <nav className="flex-1 overflow-y-auto px-2 py-4 space-y-1 show-scrollbar"> */}
+            <nav className="flex-1 overflow-y-auto px-2 py-4 flex flex-col gap-0.5 show-scrollbar">
                 {NAV_ITEMS.map((item) => {
                     const isParentActive =
                         location.pathname === item.path || location.pathname.startsWith(`${item.path}/`)
@@ -107,7 +108,7 @@ export function Sidebar(): JSX.Element {
                                 type="button"
                                 onClick={() => (hasSubMenu ? toggleSubMenu(item) : navigate(item.path))}
                                 className={cn(
-                                    'w-full flex items-center justify-between px-3 py-2.5 rounded-lg transition-colors group',
+                                    'w-full cursor-pointer flex items-center justify-between px-3 py-2.5 rounded-lg transition-colors group',
                                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring/30',
                                     isParentActive
                                         ? 'bg-primary text-inverse'

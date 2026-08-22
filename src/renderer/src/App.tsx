@@ -7,24 +7,83 @@ import { SchoolConfiguration } from './pages/school/SchoolConfiguration'
 import { schoolEvents } from './events/schoolEvents'
 import { ClassList } from './pages/class/ClassList'
 import { AppLayout } from './layout/AppLayout'
+import { SectionList } from './pages/section/SectionList'
+import { AdmissionFormMain } from './pages/admission/AdmissionFormMain'
+import { UserListMain } from './pages/user/UserListMain'
+import { authStore } from './state/authStore'
+import { LoginPage } from './pages/login/LoginPage'
+import { SchoolOutput } from './types/school.types'
+import { AdmissionFormSingle } from './pages/admission/AdmissionFormSingle'
+
+type AppStatus = 'checking' | 'no-school' | 'needs-login' | 'ready'
 
 function App(): JSX.Element {
-  const [hasSchool, setHasSchool] = useState<boolean | null>(null)
+  // const [hasSchool, setHasSchool] = useState<boolean | null>(null)
 
-  const checkSchool = (): void => {
-    window.api.school
-      .getCurrent()
-      .then((school) => setHasSchool(!!school))
-      .catch(() => setHasSchool(false))
+  // const checkSchool = (): void => {
+  //   window.api.school
+  //     .getCurrent()
+  //     .then((school) => setHasSchool(!!school))
+  //     .catch(() => setHasSchool(false))
+  // }
+
+  // useEffect(() => {
+  //   checkSchool()
+  //   const unsubscribe = schoolEvents.onSchoolCreated(checkSchool)
+  //   return unsubscribe
+  // }, [])
+
+  const [status, setStatus] = useState<AppStatus>('checking')
+  const [school, setSchool] = useState<SchoolOutput | null>(null)
+
+  const bootstrap = async (): Promise<void> => {
+    const currentSchool = await window.api.school.getCurrent().catch(() => null)
+    setSchool(currentSchool)
+
+    if (!currentSchool) {
+      setStatus('no-school')
+      return
+    }
+
+    const restored = await window.api.auth.restoreSession().catch(() => ({ success: false }))
+    if (restored.success && restored.user && restored.token) {
+      authStore.setSession(restored.token, {
+        _id: restored.user._id,
+        userName: restored.user.userName,
+        role: restored.user.role
+      })
+      setStatus('ready')
+    } else {
+      setStatus('needs-login')
+    }
   }
 
   useEffect(() => {
-    checkSchool()
-    const unsubscribe = schoolEvents.onSchoolCreated(checkSchool)
-    return unsubscribe
+    bootstrap()
+    const unsubscribeSchool = schoolEvents.onSchoolCreated(bootstrap)
+    const unsubscribeAuth = authStore.subscribe(() => {
+      setStatus(authStore.getUser() ? 'ready' : 'needs-login')
+    })
+    return () => {
+      unsubscribeSchool()
+      unsubscribeAuth()
+    }
   }, [])
 
-  if (hasSchool === null) {
+
+  // if (hasSchool === null) {
+  //   return (
+  //     <div className="min-h-screen flex items-center justify-center text-sm text-muted">
+  //       Loading...
+  //     </div>
+  //   )
+  // }
+
+  // if (!hasSchool) {
+  //   return <SchoolRegistrationPage />
+  // }
+
+  if (status === 'checking') {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-muted">
         Loading...
@@ -32,8 +91,12 @@ function App(): JSX.Element {
     )
   }
 
-  if (!hasSchool) {
+  if (status === 'no-school') {
     return <SchoolRegistrationPage />
+  }
+
+  if (status === 'needs-login') {
+    return <LoginPage school={school} onLoginSuccess={() => setStatus('ready')} />
   }
 
   return (
@@ -42,6 +105,11 @@ function App(): JSX.Element {
         <Route path="/" element={<Navigate to="/school" replace />} />
         <Route path="/school" element={<SchoolConfiguration />} />
         <Route path="/classes" element={<ClassList />} />
+        <Route path="/sections" element={<SectionList />} />
+        <Route path="/admission" element={<AdmissionFormMain />} >
+          <Route path="single/:id" element={<AdmissionFormSingle />} />
+        </Route>
+        <Route path="/users" element={<UserListMain />} />
       </Route>
     </Routes>
   )

@@ -1,10 +1,11 @@
 // src/preload/index.ts
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { SchoolInput } from '../main/db/repositories/schoolRepo'
+import type { AcademicTermDate, SchoolInput } from '../main/db/repositories/schoolRepo'
 import type { ClassCreateInput, ClassUpdateInput } from '../main/db/repositories/classRepo'
 import type { SectionCreateInput, SectionUpdateInput } from '../main/db/repositories/sectionRepo'
 import type { UserCreateInput, UserUpdateInput } from '../main/db/repositories/userRepo'
+import { AdmissionFormFilter, AdmissionFormOutput, AdmissionFormStatus } from '../main/db/repositories/admission_repo/admissionFormRepo'
 
 export const api = {
   school: {
@@ -17,6 +18,12 @@ export const api = {
       ipcRenderer.invoke('school:updateLogo', { id, file }),
     updateSocialPlatform: (id: string, platform: string, link: string) =>
       ipcRenderer.invoke('school:updateSocialPlatform', { id, platform, link }),
+    deleteAcademicTermDates: (id: string, academicYear: string) =>
+      ipcRenderer.invoke('school:deleteAcademicTermDates', { id, academicYear }),
+    updateAcademicTermDates: (id: string, entry: AcademicTermDate) =>
+      ipcRenderer.invoke('school:updateAcademicTermDates', { id, entry }),
+    // add to schoolIpc.ts
+
     getSocialPlatforms: (id: string) => ipcRenderer.invoke('school:getSocialPlatforms', id),
     delete: (id: string) => ipcRenderer.invoke('school:delete', id)
   },
@@ -52,11 +59,62 @@ export const api = {
   },
 
   auth: {
-    login: (userName: string, password: string) =>
-      ipcRenderer.invoke('auth:login', { userName, password }),
+    login: (email: string, password: string) =>
+      ipcRenderer.invoke('auth:login', { email, password }),
     logout: (token: string) => ipcRenderer.invoke('auth:logout', token),
     validateSession: (token: string) => ipcRenderer.invoke('auth:validateSession', token),
     restoreSession: () => ipcRenderer.invoke('auth:restoreSession')
+  },
+
+
+  admissionBook: {
+    create: (data: { schoolId: string; bookName: string; startingFormNumber: string; userId: string }) =>
+      ipcRenderer.invoke('admissionBook:create', data),
+
+    getAllBySchool: (schoolId: string) =>
+      ipcRenderer.invoke('admissionBook:getAllBySchool', schoolId),
+
+    update: (data: { id: string; bookName?: string; isActive?: boolean }) =>
+      ipcRenderer.invoke('admissionBook:update', data),
+
+    editFormNumber: (data: { id: string; newFormNumber: string }) =>
+      ipcRenderer.invoke('admissionBook:editFormNumber', data),
+
+    delete: (id: string) =>
+      ipcRenderer.invoke('admissionBook:delete', id)
+  },
+
+  admissionForm: {
+    generateLink: (schoolId: string) =>
+      ipcRenderer.invoke('admissionForm:generateLink', schoolId),
+
+    submitPublic: (id: string, formData: Record<string, any>) =>
+      ipcRenderer.invoke('admissionForm:submitPublic', { id, formData }),
+
+    getAllFiltered: (filter: AdmissionFormFilter) =>
+      ipcRenderer.invoke('admissionForm:getAllFiltered', filter),
+
+    getDropdown: (params: { schoolId: string; academicYear?: string; search?: string }) =>
+      ipcRenderer.invoke('admissionForm:getDropdown', params),
+
+    getSingle: (params: { id?: string; studentId?: string }) =>
+      ipcRenderer.invoke('admissionForm:getSingle', params),
+
+    updateDetails: (params: {
+      identifier: { id?: string; studentId?: string }
+      updates: Partial<AdmissionFormOutput>
+    }) => ipcRenderer.invoke('admissionForm:updateDetails', params),
+
+    updateStatus: (params: {
+      identifier: { id?: string; studentId?: string }
+      status: AdmissionFormStatus
+    }) => ipcRenderer.invoke('admissionForm:updateStatus', params),
+
+    linkStudent: (params: { formId: string; studentId: string }) =>
+      ipcRenderer.invoke('admissionForm:linkStudent', params),
+
+    delete: (id: string) =>
+      ipcRenderer.invoke('admissionForm:delete', id)
   },
 
   dialog: {

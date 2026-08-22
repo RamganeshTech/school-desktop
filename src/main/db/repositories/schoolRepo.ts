@@ -3,6 +3,14 @@ import { db } from '../../config/db'
 import { randomUUID } from 'crypto'
 import { StoredFile } from '../../services/fileStorageService'
 
+// add to schoolRepo.ts (backend)
+export interface AcademicTermDate {
+  academicYear: string
+  firstTerm: string | null
+  secondTerm: string | null
+  thirdTerm: string | null
+}
+
 export interface SchoolRow {
   _id: string
   name: string
@@ -30,7 +38,7 @@ export interface SchoolInput {
   logo?: StoredFile | null
   subscription?: Record<string, unknown>
   socialPlatform?: Record<string, unknown>
-  academicTermDates?: unknown[]
+  academicTermDates?: AcademicTermDate[]
 }
 
 export interface SchoolOutput {
@@ -45,7 +53,7 @@ export interface SchoolOutput {
   subscription: Record<string, unknown>
   isActive: boolean
   socialPlatform: Record<string, unknown>
-  academicTermDates: unknown[]
+  academicTermDates: AcademicTermDate[]
   createdAt: number
   updatedAt: number
 }

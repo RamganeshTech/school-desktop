@@ -1,0 +1,324 @@
+// src/renderer/src/components/school/AdmissionBookConfiguration.tsx
+import { JSX, useCallback, useEffect, useState } from 'react'
+import { Plus, Pencil, Trash2, FileText } from 'lucide-react'
+import { toast } from '@renderer/shared/ui/ToastContext'
+import { Button } from '@renderer/shared/ui/Button'
+import { TableContainer, THead, TBody, Tr, Th, Td } from '@renderer/shared/ui/Table'
+import { Badge } from '@renderer/shared/ui/Badge'
+import { SideModal } from '@renderer/shared/ui/SideModal'
+import { Input } from '@renderer/shared/ui/Input'
+import { Toggle } from '@renderer/shared/ui/Toggle'
+import { authStore } from '@renderer/state/authStore'
+import type { AdmissionBookOutput } from '@renderer/types/admissionBook.types'
+import { AdmissionRecord } from './AdmissionRecord'
+
+interface AdmissionBookFormState {
+    bookName: string
+    startingFormNumber: string
+    isActive: boolean
+}
+
+const EMPTY_FORM: AdmissionBookFormState = {
+    bookName: '',
+    startingFormNumber: '',
+    isActive: false
+}
+
+export function AdmissionBookConfiguration(): JSX.Element {
+    const [schoolId, setSchoolId] = useState<string | null>(null)
+    const [books, setBooks] = useState<AdmissionBookOutput[]>([])
+    const [isLoading, setIsLoading] = useState(true)
+    const [isModalOpen, setIsModalOpen] = useState(false)
+    const [editingBook, setEditingBook] = useState<AdmissionBookOutput | null>(null)
+    const [form, setForm] = useState<AdmissionBookFormState>(EMPTY_FORM)
+    const [errors, setErrors] = useState<Record<string, string>>({})
+    const [isSaving, setIsSaving] = useState(false)
+
+    const [selectedBookForRecords, setSelectedBookForRecords] = useState<AdmissionBookOutput | null>(null)
+
+    const loadBooks = useCallback(async (sId: string) => {
+        try {
+            setIsLoading(true)
+            const res = await window.api.admissionBook.getAllBySchool(sId)
+            if (res.ok && res.data) {
+                setBooks(res.data)
+            } else {
+                toast.error(res.message || 'Could not load admission books')
+            }
+        } catch {
+            toast.error('An error occurred while loading books')
+        } finally {
+            setIsLoading(false)
+        }
+    }, [])
+
+    useEffect(() => {
+        window.api.school.getCurrent().then((school) => {
+            if (!school) {
+                setIsLoading(false)
+                return
+            }
+            setSchoolId(school._id)
+            loadBooks(school._id)
+        })
+    }, [loadBooks])
+
+    const openCreateModal = (): void => {
+        setEditingBook(null)
+        setForm({ ...EMPTY_FORM, isActive: true }) // New books default to active visually
+        setErrors({})
+        setIsModalOpen(true)
+    }
+
+    const openEditModal = (book: AdmissionBookOutput): void => {
+        setEditingBook(book)
+        setForm({
+            bookName: book.bookName,
+            startingFormNumber: book.formNumber,
+            isActive: book.isActive
+        })
+        setErrors({})
+        setIsModalOpen(true)
+    }
+
+    const handleSave = async (): Promise<void> => {
+        const newErrors: Record<string, string> = {}
+        if (!form.bookName.trim()) newErrors.bookName = 'Book name is required'
+        if (!form.startingFormNumber.trim()) newErrors.startingFormNumber = 'Form sequence number is required'
+
+        if (Object.keys(newErrors).length > 0) {
+            setErrors(newErrors)
+            return
+        }
+
+        if (!schoolId) return
+
+        setIsSaving(true)
+        try {
+            if (editingBook) {
+                // Handle standard updates (Name & Status)
+                const updateRes = await window.api.admissionBook.update({
+                    id: editingBook._id,
+                    bookName: form.bookName.trim(),
+                    isActive: form.isActive
+                })
+
+                if (!updateRes.ok) {
+                    toast.error(updateRes.message || 'Failed to update book')
+                    setIsSaving(false)
+                    return
+                }
+
+                // Handle sequence number updates separately if it was changed
+                if (form.startingFormNumber.trim() !== editingBook.formNumber) {
+                    const seqRes = await window.api.admissionBook.editFormNumber({
+                        id: editingBook._id,
+                        newFormNumber: form.startingFormNumber.trim()
+                    })
+                    if (!seqRes.ok) {
+                        toast.error(seqRes.message || 'Updated book, but failed to update sequence number')
+                    }
+                }
+
+                toast.success(updateRes.message || 'Admission book updated successfully')
+            } else {
+                // Create new book
+                const currentUser = authStore.getUser()
+                if (!currentUser) {
+                    toast.error('You must be logged in to create an admission book')
+                    setIsSaving(false)
+                    return
+                }
+                const userId = currentUser?._id || 'unknown'
+
+                const createRes = await window.api.admissionBook.create({
+                    schoolId,
+                    bookName: form.bookName.trim(),
+                    startingFormNumber: form.startingFormNumber.trim(),
+                    userId
+                })
+
+                if (!createRes.ok) {
+                    toast.error(createRes.message || 'Failed to create admission book')
+                    setIsSaving(false)
+                    return
+                }
+                toast.success(createRes.message || 'Admission book added successfully')
+            }
+
+            setIsModalOpen(false)
+            loadBooks(schoolId)
+        } catch (error: any) {
+            console.log("error form book", error.message)
+            toast.error('An unexpected error occurred while saving')
+        } finally {
+            setIsSaving(false)
+        }
+    }
+
+    const handleDelete = async (book: AdmissionBookOutput): Promise<void> => {
+        if (book.isActive) {
+            toast.error('Cannot delete an active Admission Book. Deactivate it first.')
+            return
+        }
+
+        if (!confirm(`Delete "${book.bookName}"? This cannot be undone.`)) return
+
+        try {
+            const res = await window.api.admissionBook.delete(book._id)
+            if (res.ok) {
+                toast.success(res.message || 'Admission book deleted')
+                if (schoolId) loadBooks(schoolId)
+            } else {
+                toast.error(res.message || 'Could not delete book')
+            }
+        } catch {
+            toast.error('An error occurred while deleting')
+        }
+    }
+
+    const handleViewForms = (book: AdmissionBookOutput): void => {
+        setSelectedBookForRecords(book)
+    }
+
+    if (selectedBookForRecords) {
+        return (
+            <AdmissionRecord
+                admissionBook={selectedBookForRecords}
+                onBack={() => setSelectedBookForRecords(null)}
+            />
+        )
+    }
+
+    return (
+        <div className="w-full max-w-full mx-auto flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-heading">Admission Books</h2>
+                <Button size="sm" leftIcon={<Plus size={16} />} onClick={openCreateModal}>
+                    Add Book
+                </Button>
+            </div>
+
+            {isLoading ? (
+                <p className="text-sm text-muted text-center py-8">Loading admission books...</p>
+            ) : books.length === 0 ? (
+                <p className="text-sm text-muted text-center py-8">No admission books configured yet.</p>
+            ) : (
+                <TableContainer ariaLabel="Admission Books list">
+                    <THead>
+                        <tr>
+                            <Th className="text-center w-16">S.No</Th>
+                            <Th>Book Name</Th>
+                            <Th>Academic Year</Th>
+                            <Th>Next Sequence</Th>
+                            <Th className="text-center">Status</Th>
+                            <Th className="text-center">Actions</Th>
+                        </tr>
+                    </THead>
+                    <TBody>
+                        {books.map((book, idx: number) => (
+                            <Tr key={book._id}>
+                                <Td className="text-center">{idx + 1}</Td>
+                                <Td className="font-medium text-heading">{book.bookName}</Td>
+                                <Td>{book.academicYear}</Td>
+                                <Td>
+                                    <span className="font-mono text-sm bg-surface-hover px-2 py-1 rounded border border-border">
+                                        {book.formNumber}
+                                    </span>
+                                </Td>
+                                <Td className="text-center">
+                                    <Badge variant={book.isActive ? 'success' : 'default'}>
+                                        {book.isActive ? 'Active' : 'Inactive'}
+                                    </Badge>
+                                </Td>
+                                <Td className="text-center">
+                                    <div className="flex justify-center gap-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleViewForms(book)}
+                                            title="View Forms"
+                                            aria-label={`View forms for ${book.bookName}`}
+                                            className="p-1.5 cursor-pointer rounded text-muted hover:text-primary hover:bg-primary-chip transition-colors"
+                                        >
+                                            <FileText size={15} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => openEditModal(book)}
+                                            title="Edit Book"
+                                            aria-label={`Edit ${book.bookName}`}
+                                            className="p-1.5 cursor-pointer rounded text-muted hover:text-primary hover:bg-primary-chip transition-colors"
+                                        >
+                                            <Pencil size={15} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDelete(book)}
+                                            title="Delete Book"
+                                            disabled={book.isActive}
+                                            aria-label={`Delete ${book.bookName}`}
+                                            className="p-1.5 cursor-pointer rounded text-muted hover:text-danger hover:bg-danger-soft transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                        >
+                                            <Trash2 size={15} />
+                                        </button>
+                                    </div>
+                                </Td>
+                            </Tr>
+                        ))}
+                    </TBody>
+                </TableContainer>
+            )}
+
+            <SideModal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                title={editingBook ? 'Edit Admission Book' : 'Add Admission Book'}
+                actions={
+                    <Button size="sm" onClick={handleSave} isLoading={isSaving}>
+                        Save
+                    </Button>
+                }
+            >
+                <div className="flex flex-col gap-5">
+                    <Input
+                        label="Book Name"
+                        required
+                        value={form.bookName}
+                        onChange={(e) => {
+                            setForm((prev) => ({ ...prev, bookName: e.target.value }))
+                            setErrors((prev) => ({ ...prev, bookName: '' }))
+                        }}
+                        error={errors.bookName}
+                        placeholder="e.g., General Admissions 2026"
+                        helperText="An internal identifier for this batch of admissions."
+                    />
+                    <Input
+                        label="Sequence Format (Next Form Number)"
+                        required
+                        value={form.startingFormNumber}
+                        onChange={(e) => {
+                            setForm((prev) => ({ ...prev, startingFormNumber: e.target.value }))
+                            setErrors((prev) => ({ ...prev, startingFormNumber: '' }))
+                        }}
+                        error={errors.startingFormNumber}
+                        placeholder="e.g., ADM-2026-001"
+                        helperText="The alphanumeric sequence that will be assigned to the next form."
+                    />
+
+                    {editingBook && (
+                        <div className="pt-2 border-t border-border mt-2">
+                            <Toggle
+                                checked={form.isActive}
+                                onChange={(checked) => setForm((prev) => ({ ...prev, isActive: checked }))}
+                                label="Set as Active Book"
+                            />
+                            <p className="text-xs text-muted mt-1.5">
+                                Activating this book will automatically deactivate any currently active book for this academic year.
+                            </p>
+                        </div>
+                    )}
+                </div>
+            </SideModal>
+        </div>
+    )
+}

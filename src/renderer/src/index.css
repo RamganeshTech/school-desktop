@@ -16,12 +16,13 @@ html {
 
 :root {
   /* --- Backgrounds --- */
-  /* --bg-background: #ffffff; */
-  --bg-background: #f7f7f8;
+  /* --bg-background: #f7f7f8; */
+  --bg-background: #fbfaff;
   --bg-surface: #ffffff;
   --bg-surface-raised: #fbfbfc;
   /* cards/modals slightly lifted off the page */
-  --bg-sidebar: #f4f5f6;
+  /* --bg-sidebar: #f4f5f6; */
+  --bg-sidebar: #ffffff;
   /* distinct panel bg — sidebar, header bar */
   --bg-surface-hover: #f3f4f6;
 

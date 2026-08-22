@@ -18,15 +18,16 @@ function stripPassword(user: UserOutput): Omit<UserOutput, 'password'> {
 }
 
 export const authService = {
-  async login(userName: string, plainPassword: string): Promise<LoginResult> {
-    const user = userRepo.findByUserName(userName)
+  // authService.ts
+  async login(email: string, plainPassword: string): Promise<LoginResult> {
+    const user = userRepo.findByEmail(email)
     if (!user) {
-      return { success: false, message: 'Invalid username or password' }
+      return { success: false, message: 'Invalid email or password' }
     }
 
     const isValid = await bcrypt.compare(plainPassword, user.password)
     if (!isValid) {
-      return { success: false, message: 'Invalid username or password' }
+      return { success: false, message: 'Invalid email or password' }
     }
 
     const token = randomBytes(32).toString('hex')

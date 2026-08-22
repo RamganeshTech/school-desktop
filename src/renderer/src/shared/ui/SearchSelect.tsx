@@ -27,10 +27,16 @@ interface SearchSelectProps {
   emptyMessage?: string
 }
 
+// const sizeStyles: Record<'sm' | 'md' | 'lg', string> = {
+//   sm: 'h-10 text-sm px-3',
+//   md: 'h-11 text-sm px-3.5',
+//   lg: 'h-12 text-base px-4'
+// }
+
 const sizeStyles: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'h-10 text-sm px-3',
-  md: 'h-11 text-sm px-3.5',
-  lg: 'h-12 text-base px-4'
+  sm: 'h-10 text-sm',
+  md: 'h-11 text-sm',
+  lg: 'h-12 text-base'
 }
 
 export const SearchSelect: React.FC<SearchSelectProps> = ({

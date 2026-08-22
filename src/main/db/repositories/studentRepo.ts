@@ -144,7 +144,7 @@ function mapRow(row: StudentRow): StudentOutput {
         newOld: row.newOld,
         studentName: row.studentName,
         // studentImage: row.studentImage ? JSON.parse(row.studentImage) : null,
-            studentImage: row.studentImage ? (JSON.parse(row.studentImage) as StoredFile) : null,
+        studentImage: row.studentImage ? (JSON.parse(row.studentImage) as StoredFile) : null,
 
         currentClassId: row.currentClassId,
         currentSectionId: row.currentSectionId,

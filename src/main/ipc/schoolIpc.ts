@@ -2,7 +2,7 @@
 import { ipcMain } from 'electron'
 import { schoolRepo } from '../db/repositories/schoolRepo'
 import { schoolService } from '../services/schoolService'
-import type { SchoolInput } from '../db/repositories/schoolRepo'
+import type { AcademicTermDate, SchoolInput } from '../db/repositories/schoolRepo'
 
 export function registerSchoolIpc(): void {
   ipcMain.handle('school:getCurrent', () => {
@@ -21,6 +21,21 @@ export function registerSchoolIpc(): void {
     'school:update',
     (_event, { id, data }: { id: string; data: Partial<SchoolInput> }) => {
       return schoolService.update(id, data)
+    }
+  )
+
+  // add to schoolIpc.ts
+  ipcMain.handle(
+    'school:updateAcademicTermDates',
+    (_event, { id, entry }: { id: string; entry: AcademicTermDate }) => {
+      return schoolService.updateAcademicTermDates(id, entry)
+    }
+  )
+
+  ipcMain.handle(
+    'school:deleteAcademicTermDates',
+    (_event, { id, academicYear }: { id: string; academicYear: string }) => {
+      return schoolService.deleteAcademicTermDates(id, academicYear)
     }
   )
 

@@ -125,29 +125,31 @@ export function ClassList(): JSX.Element {
         <TableContainer ariaLabel="Classes list">
           <THead>
             <tr>
-              <Th>Name</Th>
-              <Th>Order</Th>
-              <Th>Sections</Th>
-              <Th className="text-right">Actions</Th>
+              <Th className="text-center">S.No</Th>
+              <Th className="text-center">Name</Th>
+              {/* <Th>Order</Th> */}
+              <Th className="text-center">Sections</Th>
+              <Th className="text-center">Actions</Th>
             </tr>
           </THead>
           <TBody>
-            {classes.map((cls) => (
+            {classes.map((cls, idx: number) => (
               <Tr key={cls._id}>
-                <Td>{cls.name}</Td>
-                <Td>{cls.order}</Td>
-                <Td>
+                <Td className="text-center">{idx + 1}</Td>
+                <Td className="text-center">{cls.name}</Td>
+                {/* <Td>{cls.order}</Td> */}
+                <Td className="text-center">
                   <Badge variant={cls.hasSections ? 'primary' : 'default'}>
                     {cls.hasSections ? 'Yes' : 'No'}
                   </Badge>
                 </Td>
-                <Td>
-                  <div className="flex justify-end gap-1">
+                <Td className="text-center">
+                  <div className="flex justify-center gap-1">
                     <button
                       type="button"
                       onClick={() => openEditModal(cls)}
                       aria-label={`Edit ${cls.name}`}
-                      className="p-1.5 rounded text-muted hover:text-primary hover:bg-primary-chip transition-colors"
+                      className="p-1.5 cursor-pointer rounded text-muted hover:text-primary hover:bg-primary-chip transition-colors"
                     >
                       <Pencil size={15} />
                     </button>
@@ -155,7 +157,7 @@ export function ClassList(): JSX.Element {
                       type="button"
                       onClick={() => handleDelete(cls)}
                       aria-label={`Delete ${cls.name}`}
-                      className="p-1.5 rounded text-muted hover:text-danger hover:bg-danger-soft transition-colors"
+                      className="p-1.5 cursor-pointer rounded text-muted hover:text-danger hover:bg-danger-soft transition-colors"
                     >
                       <Trash2 size={15} />
                     </button>

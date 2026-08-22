@@ -1,7 +1,7 @@
 // src/main/services/schoolService.ts
 import { schoolRepo } from '../db/repositories/schoolRepo'
 import { fileStorageService } from './fileStorageService'
-import type { SchoolInput, SchoolOutput } from '../db/repositories/schoolRepo'
+import type { AcademicTermDate, SchoolInput, SchoolOutput } from '../db/repositories/schoolRepo'
 
 function isValidEmail(email: string): boolean {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
@@ -73,6 +73,45 @@ export const schoolService = {
         return { ok: true, data: updated }
     },
 
+    // add to schoolService.ts
+    updateAcademicTermDates(id: string, entry: AcademicTermDate): ServiceResult<SchoolOutput> {
+        const existing = schoolRepo.findById(id)
+        if (!existing) {
+            return { ok: false, message: 'School not found.' }
+        }
+
+        const currentDates = existing.academicTermDates ?? []
+        const existingIndex = currentDates.findIndex((d) => d.academicYear === entry.academicYear)
+
+        let updatedDates: AcademicTermDate[]
+        if (existingIndex >= 0) {
+            // Update that year's entry only — merge so partial edits (e.g. only firstTerm) don't wipe secondTerm/thirdTerm
+            updatedDates = [...currentDates]
+            updatedDates[existingIndex] = { ...updatedDates[existingIndex], ...entry }
+        } else {
+            // New academic year — add as a new entry
+            updatedDates = [...currentDates, entry]
+        }
+
+        const updated = schoolRepo.update(id, { academicTermDates: updatedDates })
+        return { ok: true, data: updated as SchoolOutput, message: 'Academic term dates updated' }
+    },
+
+    // add to schoolService.ts
+    deleteAcademicTermDates(id: string, academicYear: string): ServiceResult<SchoolOutput> {
+        const existing = schoolRepo.findById(id)
+        if (!existing) {
+            return { ok: false, message: 'School not found.' }
+        }
+
+        const updatedDates = (existing.academicTermDates ?? []).filter(
+            (d) => d.academicYear !== academicYear
+        )
+
+        const updated = schoolRepo.update(id, { academicTermDates: updatedDates })
+        return { ok: true, data: updated as SchoolOutput, message: 'Timeline deleted' }
+    },
+
     updateLogo(
         id: string,
         file: { path: string; originalName: string; mimeType: string }
@@ -93,7 +132,7 @@ export const schoolService = {
         return { ok: true, data: updated as SchoolOutput, message: 'School logo updated successfully' }
     },
 
-  updateSocialPlatform(
+    updateSocialPlatform(
         id: string,
         platform: string,
         link: string

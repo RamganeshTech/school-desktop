@@ -6,8 +6,8 @@ import { sessionStorage } from '../services/sessionStorage'
 export function registerAuthIpc(): void {
   ipcMain.handle(
     'auth:login',
-    async (_event, { userName, password }: { userName: string; password: string }) => {
-      const result = await authService.login(userName, password)
+    async (_event, { email, password }: { email: string; password: string }) => {
+      const result = await authService.login(email, password)
       if (result.success && result.token) {
         sessionStorage.save(result.token)
       }

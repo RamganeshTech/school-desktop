@@ -47,6 +47,7 @@ export default defineConfig(
       'react-refresh/only-export-components': 'off',
       'no-unused-vars': 'off',
       'react/prop-types': 'off',
+      'react-hooks/set-state-in-effect': 'off'
       // 'prettier/prettier': ['error', { endOfLine: 'auto' }]
       // 'prettier/prettier': 'off' // <-- Disables all formatting complaints completely
     }

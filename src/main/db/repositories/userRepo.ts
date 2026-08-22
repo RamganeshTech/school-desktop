@@ -181,6 +181,14 @@ export const userRepo = {
     return row ? mapRow(row) : null
   },
 
+  // add to userRepo.ts, alongside findByUserName
+  findByEmail(email: string): UserOutput | null {
+    const row = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as
+      | UserRow
+      | undefined
+    return row ? mapRow(row) : null
+  },
+
   findAll(schoolId: string): UserOutput[] {
     const rows = db
       .prepare('SELECT * FROM users WHERE schoolId = ? ORDER BY userName ASC')
@@ -189,22 +197,22 @@ export const userRepo = {
   },
 
 
-findByRole(schoolId: string, role?: string): UserOutput[] {
-  if (!role || role === 'all') {
+  findByRole(schoolId: string, role?: string): UserOutput[] {
+    if (!role || role === 'all') {
+      const rows = db
+        .prepare('SELECT * FROM users WHERE schoolId = ? ORDER BY userName ASC')
+        .all(schoolId) as UserRow[]
+      return rows.map(mapRow)
+    }
+
     const rows = db
-      .prepare('SELECT * FROM users WHERE schoolId = ? ORDER BY userName ASC')
-      .all(schoolId) as UserRow[]
+      .prepare('SELECT * FROM users WHERE schoolId = ? AND role = ? ORDER BY userName ASC')
+      .all(schoolId, role) as UserRow[]
     return rows.map(mapRow)
-  }
-
-  const rows = db
-    .prepare('SELECT * FROM users WHERE schoolId = ? AND role = ? ORDER BY userName ASC')
-    .all(schoolId, role) as UserRow[]
-  return rows.map(mapRow)
-},
+  },
 
 
-// This replaces the earlier plain findAll — findByRole(schoolId) with no role arg (or role: 'all') behaves exactly like the old findAll, and passing a specific role (e.g., 'teacher', 'accountant') filters accordingly. You can safely remove the old findAll method now since this covers both cases, or keep both if you want the explicit "all users" call to stay separately named — your call, functionally identical either way.
+  // This replaces the earlier plain findAll — findByRole(schoolId) with no role arg (or role: 'all') behaves exactly like the old findAll, and passing a specific role (e.g., 'teacher', 'accountant') filters accordingly. You can safely remove the old findAll method now since this covers both cases, or keep both if you want the explicit "all users" call to stay separately named — your call, functionally identical either way.
 
   delete(id: string): boolean {
     const result = db.prepare('DELETE FROM users WHERE _id = ?').run(id)

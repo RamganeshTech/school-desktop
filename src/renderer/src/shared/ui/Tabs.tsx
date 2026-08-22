@@ -27,7 +27,7 @@ export function Tabs({ tabs, activeTab, onChange, className }: TabsProps): JSX.E
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
             className={cn(
-              'px-4 py-2.5 text-sm font-medium transition-colors outline-none border-b-2 -mb-px',
+              'px-4 py-2.5 text-sm cursor-pointer font-medium transition-colors outline-none border-b-2 -mb-px',
               'focus-visible:ring-2 focus-visible:ring-focus-ring/30 rounded-t',
               isActive
                 ? 'border-primary text-primary'

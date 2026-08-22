@@ -14,7 +14,15 @@ export interface SchoolOutput {
   subscription: Record<string, unknown>
   isActive: boolean
   socialPlatform: Record<string, unknown>
-  academicTermDates: unknown[]
+  academicTermDates: AcademicTermDate[]
   createdAt: number
   updatedAt: number
+}
+
+
+export interface AcademicTermDate {
+  academicYear: string
+  firstTerm: string | null
+  secondTerm: string | null
+  thirdTerm: string | null
 }

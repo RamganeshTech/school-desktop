@@ -1,5 +1,6 @@
 // src/main/db/initDb.ts
 
+import { createAdmissionTables } from "./migrations/admission/admissionForm"
 import { createClassTable } from "./migrations/class"
 import { createSchoolTable } from "./migrations/school"
 import { createSectionTable } from "./migrations/section"
@@ -13,6 +14,7 @@ export function initDatabase(): void {
   createSectionTable()
   createUserTable()
   createStudentTable()
+  createAdmissionTables()
   createSessionTable()
 }
 
