@@ -14,6 +14,8 @@ import { authStore } from './state/authStore'
 import { LoginPage } from './pages/login/LoginPage'
 import { SchoolOutput } from './types/school.types'
 import { AdmissionFormSingle } from './pages/admission/AdmissionFormSingle'
+import StudentProfile from './pages/student/StudentProfile'
+import StudentMain from './pages/student/StudentMain'
 
 type AppStatus = 'checking' | 'no-school' | 'needs-login' | 'ready'
 
@@ -110,6 +112,10 @@ function App(): JSX.Element {
           <Route path="single/:id" element={<AdmissionFormSingle />} />
         </Route>
         <Route path="/users" element={<UserListMain />} />
+        <Route path="/students" element={<StudentMain />} >
+          <Route path="profile/:studentId" element={<StudentProfile />} />
+
+        </Route>
       </Route>
     </Routes>
   )

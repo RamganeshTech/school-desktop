@@ -12,6 +12,7 @@ import { registerAuthIpc } from './ipc/authIpc'
 import { pathToFileURL } from 'url'
 import { registerAdmissionBookIpc } from './ipc/admission_ipc/admissionBookIpc'
 import { registerAdmissionFormIpc } from './ipc/admission_ipc/admissionFormIpc'
+import { registerStudentIPC } from './ipc/studentIpc'
 // import { fixAdmissionTables } from './fixAdmissionTables'
 
 function createWindow(): void {
@@ -91,6 +92,7 @@ app.whenReady().then(() => {
   registerAuthIpc()
   registerAdmissionBookIpc() // ← Add here
   registerAdmissionFormIpc() // ← Add here
+  registerStudentIPC() // ← Add here
   registerDialogIpc()
 
 

@@ -6,6 +6,8 @@ import type { ClassCreateInput, ClassUpdateInput } from '../main/db/repositories
 import type { SectionCreateInput, SectionUpdateInput } from '../main/db/repositories/sectionRepo'
 import type { UserCreateInput, UserUpdateInput } from '../main/db/repositories/userRepo'
 import { AdmissionFormFilter, AdmissionFormOutput, AdmissionFormStatus } from '../main/db/repositories/admission_repo/admissionFormRepo'
+import { CreateStudentPayload } from '../main/services/studentService'
+import { StudentFilters, StudentUpdateInput } from '../main/db/repositories/studentRepo'
 
 export const api = {
   school: {
@@ -115,6 +117,48 @@ export const api = {
 
     delete: (id: string) =>
       ipcRenderer.invoke('admissionForm:delete', id)
+  },
+
+
+  student: {
+    create: (payload: CreateStudentPayload) => ipcRenderer.invoke('student:create', payload),
+
+    update: (
+      id: string,
+      payload: StudentUpdateInput & {
+        imagePath?: string
+        imageOriginalName?: string
+        imageMimeType?: string
+      }
+    ) => ipcRenderer.invoke('student:update', id, payload),
+
+    getById: (id: string) => ipcRenderer.invoke('student:getById', id),
+
+    delete: (id: string) => ipcRenderer.invoke('student:delete', id),
+
+    uploadDocuments: (
+      studentId: string,
+      files: { path: string; originalName: string; mimeType: string }[]
+    ) => ipcRenderer.invoke('student:uploadDocuments', studentId, files),
+
+    deleteDocument: (studentId: string, documentKey: string) =>
+      ipcRenderer.invoke('student:deleteDocument', studentId, documentKey),
+
+    uploadProfileImage: (
+      studentId: string,
+      file: { path: string; originalName: string; mimeType: string }
+    ) => ipcRenderer.invoke('student:uploadProfileImage', studentId, file),
+
+    removeProfileImage: (studentId: string) =>
+      ipcRenderer.invoke('student:removeProfileImage', studentId),
+
+    assignToParent: (parentId: string, studentId: string) =>
+      ipcRenderer.invoke('student:assignToParent', parentId, studentId),
+
+    getAll: (filters: StudentFilters) => ipcRenderer.invoke('student:getAll', filters),
+
+    removeFromParent: (parentId: string, studentId: string) =>
+      ipcRenderer.invoke('student:removeFromParent', parentId, studentId)
   },
 
   dialog: {

@@ -378,10 +378,10 @@ export function AdmissionFormMain(): JSX.Element {
 
                                             {/* Status */}
                                             <Td className="text-center">
-                                                <span className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] rounded uppercase font-bold tracking-wider ${form.status === 'Approved' ? 'bg-success/10 text-success border border-success/20' :
-                                                    form.status === 'Rejected' ? 'bg-danger/10 text-danger border border-danger/20' :
-                                                        'bg-warning/10 text-warning border border-warning/20'
-                                                    }`}>
+                                                <span className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] rounded uppercase font-bold tracking-wider 
+                                                ${form.status === 'Approved' ? 'bg-success-soft text-success' :
+                                                        form.status === 'Rejected' ? 'bg-danger-soft text-danger' :
+                                                            'bg-warning-soft text-warning'}`}>
                                                     {form.status === 'Approved' && <CheckCircle size={10} />}
                                                     {form.status === 'Pending' && <Clock size={10} />}
                                                     {form.status === 'Rejected' && <XCircle size={10} />}

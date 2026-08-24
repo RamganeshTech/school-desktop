@@ -23,6 +23,21 @@ export interface StudentRow {
     updatedAt: number
 }
 
+
+export interface StudentFilters {
+    schoolId: string
+    search?: string
+    classId?: string
+    sectionId?: string
+    newOld?: string
+    gender?: string
+    bloodGroup?: string
+    admissionNumber?: string
+    admissionDate?: string
+    rollNumber?: string
+    mobileNumber?: string
+}
+
 export interface StudentMandatory {
     gender?: string | null
     dob?: string | null
@@ -300,6 +315,62 @@ export const studentRepo = {
         const rows = db
             .prepare('SELECT * FROM students WHERE currentClassId = ? ORDER BY studentName ASC')
             .all(classId) as StudentRow[]
+        return rows.map(mapRow)
+    },
+
+
+    // add inside studentRepo object
+    findAllFiltered(filters: StudentFilters): StudentOutput[] {
+        const conditions: string[] = ['schoolId = @schoolId']
+        const params: Record<string, unknown> = { schoolId: filters.schoolId }
+
+        if (filters.classId) {
+            conditions.push('currentClassId = @classId')
+            params.classId = filters.classId
+        }
+        if (filters.sectionId) {
+            conditions.push('currentSectionId = @sectionId')
+            params.sectionId = filters.sectionId
+        }
+        if (filters.search) {
+            conditions.push('(studentName LIKE @search OR srId LIKE @search)')
+            params.search = `%${filters.search}%`
+        }
+        if (filters.newOld) {
+            conditions.push('newOld = @newOld')
+            params.newOld = filters.newOld
+        }
+        // mandatory/nonMandatory are JSON columns — better-sqlite3 ships with SQLite's JSON1
+        // extension enabled, so json_extract works out of the box.
+        if (filters.gender) {
+            conditions.push("json_extract(mandatory, '$.gender') = @gender")
+            params.gender = filters.gender
+        }
+        if (filters.bloodGroup) {
+            conditions.push("json_extract(mandatory, '$.bloodGroup') = @bloodGroup")
+            params.bloodGroup = filters.bloodGroup
+        }
+        if (filters.mobileNumber) {
+            conditions.push("json_extract(mandatory, '$.mobileNumber') LIKE @mobileNumber")
+            params.mobileNumber = `%${filters.mobileNumber}%`
+        }
+        if (filters.admissionNumber) {
+            conditions.push("json_extract(nonMandatory, '$.admissionNumber') LIKE @admissionNumber")
+            params.admissionNumber = `%${filters.admissionNumber}%`
+        }
+        if (filters.admissionDate) {
+            conditions.push("json_extract(nonMandatory, '$.admissionDate') = @admissionDate")
+            params.admissionDate = filters.admissionDate
+        }
+        if (filters.rollNumber) {
+            conditions.push("json_extract(nonMandatory, '$.rollNumber') LIKE @rollNumber")
+            params.rollNumber = `%${filters.rollNumber}%`
+        }
+
+        const rows = db
+            .prepare(`SELECT * FROM students WHERE ${conditions.join(' AND ')} ORDER BY studentName ASC`)
+            .all(params) as StudentRow[]
+
         return rows.map(mapRow)
     },
 

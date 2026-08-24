@@ -8,12 +8,14 @@ import type {
     StudentUpdateInput,
     StudentOutput,
     StudentMandatory,
-    StudentNonMandatory
+    StudentNonMandatory,
+    StudentFilters
 } from '../db/repositories/studentRepo'
 
 export interface CreateStudentPayload {
     schoolId: string
     studentName: string
+    srId:string
     gender?: string | null
     dob?: string | null
     mobileNumber?: string | null
@@ -40,7 +42,7 @@ function linkStudentToParent(mobileNumber: string | null | undefined, studentId:
 
 export const studentService = {
     create(payload: CreateStudentPayload): StudentOutput {
-        let studentImage: StoredFile  | null = null
+        let studentImage: StoredFile | null = null
         if (payload.imagePath && payload.imageOriginalName && payload.imageMimeType) {
             studentImage = fileStorageService.save(
                 payload.imagePath,
@@ -61,6 +63,7 @@ export const studentService = {
             studentName: payload.studentName,
             newOld: payload.newOld ?? null,
             studentImage,
+            srId: payload.srId,
             mandatory,
             nonMandatory: payload.nonMandatory ?? {},
             currentClassId: null,
@@ -128,7 +131,7 @@ export const studentService = {
         const uploaded = files.map((f) => fileStorageService.save(f.path, f.originalName, f.mimeType))
         const updatedDocuments = [...existing.documents, ...uploaded]
 
-          const updated = studentRepo.update(studentId, { documents: updatedDocuments })
+        const updated = studentRepo.update(studentId, { documents: updatedDocuments })
         // return updatedDocuments
         return updated?.documents ?? null
 
@@ -143,7 +146,7 @@ export const studentService = {
 
         const updated = studentRepo.update(studentId, { documents: updatedDocuments })
         // return updatedDocuments
-            return updated?.documents ?? null
+        return updated?.documents ?? null
     },
 
     uploadProfileImage(
@@ -172,6 +175,10 @@ export const studentService = {
         }
 
         return studentRepo.update(studentId, { studentImage: null })
+    },
+
+    getAll(filters: StudentFilters): StudentOutput[] {
+        return studentRepo.findAllFiltered(filters)
     },
 
 
