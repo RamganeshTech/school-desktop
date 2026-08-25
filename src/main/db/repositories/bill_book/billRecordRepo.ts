@@ -1,0 +1,87 @@
+// src/main/db/repos/billRecordRepo.ts
+import { db } from '../../../config/db'
+import type { BillRecordListFilters, BillRecordListItem } from '../../../types/billRecord.types'
+
+export const billRecordRepo = {
+  getAllBillRecords(filters: BillRecordListFilters): { records: BillRecordListItem[]; total: number } {
+    const { schoolId, academicYear, billBookId, billNumber, page = 1, limit = 10 } = filters
+
+    const where: string[] = ['br.schoolId = @schoolId']
+    const params: Record<string, any> = { schoolId }
+
+    if (academicYear) {
+      where.push('br.academicYear = @academicYear')
+      params.academicYear = academicYear
+    }
+    if (billBookId) {
+      where.push('br.billBookId = @billBookId')
+      params.billBookId = billBookId
+    }
+    if (billNumber) {
+      where.push('br.billNumber LIKE @billNumber')
+      params.billNumber = `%${billNumber}%`
+    }
+
+    const whereClause = `WHERE ${where.join(' AND ')}`
+
+    const baseFrom = `
+      FROM bill_records br
+      LEFT JOIN students s ON s._id = br.studentId
+      LEFT JOIN bill_books bb ON bb._id = br.billBookId
+      ${whereClause}
+    `
+
+    const total = (
+      db.prepare(`SELECT COUNT(*) as count ${baseFrom}`).get(params) as { count: number }
+    ).count
+
+    const offset = (page - 1) * limit
+    const rows = db
+      .prepare(
+        `
+        SELECT
+          br._id,
+          br.schoolId,
+          br.academicYear,
+          br.billBookId,
+          bb.bookName,
+          br.studentId,
+          s.studentName,
+          s.currentClassId,
+          s.currentSectionId,
+          br.feeReceiptId,
+          br.billNumber,
+          br.createdAt,
+          br.updatedAt
+        ${baseFrom}
+        ORDER BY br.createdAt DESC
+        LIMIT @limit OFFSET @offset
+      `
+      )
+      .all({ ...params, limit, offset })
+
+    const records: BillRecordListItem[] = rows.map((r: any) => ({
+      _id: r._id,
+      schoolId: r.schoolId,
+      academicYear: r.academicYear,
+      billBookId: r.billBookId,
+      billBook: r.bookName ? { _id: r.billBookId, bookName: r.bookName } : null,
+      studentId: r.studentId,
+      student: r.studentId
+        ? {
+            _id: r.studentId,
+            studentName: r.studentName,
+            currentClassId: r.currentClassId,
+            currentSectionId: r.currentSectionId
+          }
+        : null,
+      feeReceiptId: r.feeReceiptId,
+      feeReceipt: null, // TODO: join fee_transactions once it exists offline
+      billNumber: r.billNumber,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt
+    }))
+
+    return { records, total }
+  }
+}

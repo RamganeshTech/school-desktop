@@ -518,8 +518,8 @@ export default function StudentMain(): React.JSX.Element {
             {/* --- Header --- */}
             <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0 px-2">
                 <div>
-                    <h1 className="text-xl lg:text-2xl font-bold text-foreground flex items-center gap-3">
-                        <GraduationCap className="text-primary" size={24} />
+                    <h1 className="text-xl lg:text-2xl !font-bold text-foreground flex items-center gap-3">
+                        <GraduationCap className="text-primary" strokeWidth={2.5} size={24} />
                         Student Directory
                     </h1>
                     <p className="text-xs lg:text-sm text-muted mt-1">
@@ -557,8 +557,7 @@ export default function StudentMain(): React.JSX.Element {
                     />
                 )}
 
-                {/* Filters panel */}
-                <div
+                {/* <div
                     className={`
     fixed inset-y-0 left-0 z-30 w-[280px] bg-surface border border-border rounded-xl p-5 flex flex-col gap-5 shadow-2xl transition-transform duration-300 ease-in-out
     lg:static lg:w-[25%] lg:min-w-[250px] lg:shrink-0 lg:rounded-xl lg:shadow-sm lg:translate-x-0 lg:border
@@ -682,20 +681,157 @@ export default function StudentMain(): React.JSX.Element {
                             Apply
                         </Button>
                     </div>
+                </div> */}
+
+                {/* Filters panel */}
+                <div
+                    className={`
+                        fixed inset-y-0 left-0 z-30 w-[280px] bg-surface border border-border rounded-xl p-5 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out
+                        lg:static lg:w-[25%] lg:min-w-[260px] lg:shrink-0 lg:shadow-sm lg:translate-x-0
+                        ${isMobileFilterOpen ? 'translate-x-0' : '-translate-x-full'}
+                        overflow-hidden
+                    `}
+                >
+                    {/* Header */}
+                    <div className="flex items-center justify-between border-b border-border-soft pb-2 shrink-0">
+                        <h3 className="!!font-medium text-heading tracking-wider flex items-center gap-2">
+                            <Filter className="text-primary" size={16} /> Filters
+                        </h3>
+                        <button className="lg:hidden text-muted hover:text-foreground transition-colors" onClick={() => setIsMobileFilterOpen(false)}>
+                            <X size={18} />
+                        </button>
+                    </div>
+
+                    {/* Scrollable Fields Body */}
+                    <div className="flex-1 overflow-y-auto custom-scrollbar py-4 flex flex-col gap-4 pr-1">
+                        <Input
+                            id="search"
+                            label="Search Records"
+                            placeholder="Name or SR ID..."
+                            leftIcon={<Search size={16} />}
+                            value={searchInput}
+                            onChange={(e) => setSearchInput(e.target.value)}
+                        />
+
+                        <div className="grid grid-cols-2 gap-3">
+                            <SearchSelect
+                                label="Class"
+                                options={classOptions}
+                                value={filters.classId}
+                                onChange={(opt) => handleFilterChange('classId', String(opt.value))}
+                                placeholder="Class..."
+                            />
+                            <SearchSelect
+                                label="Section"
+                                options={sectionOptions}
+                                value={filters.sectionId}
+                                onChange={(opt) => handleFilterChange('sectionId', String(opt.value))}
+                                placeholder="Section..."
+                            />
+                        </div>
+
+                        <hr className="border-border-soft my-1" />
+
+                        <div className="grid grid-cols-2 gap-3">
+                            <Input
+                                id="rollNumber"
+                                label="Roll No"
+                                placeholder="e.g. 12"
+                                value={filters.rollNumber}
+                                onChange={(e) => handleFilterChange('rollNumber', e.target.value)}
+                            />
+                            <Input
+                                id="admissionNumber"
+                                label="Admission No"
+                                placeholder="e.g. 4520"
+                                value={filters.admissionNumber}
+                                onChange={(e) => handleFilterChange('admissionNumber', e.target.value)}
+                            />
+                        </div>
+
+                        <div className="flex flex-col gap-3">
+                            <Input
+                                id="mobileNumber"
+                                label="Mobile Number"
+                                placeholder="Search phone..."
+                                value={filters.mobileNumber}
+                                onChange={(e) => handleFilterChange('mobileNumber', e.target.value)}
+                            />
+                            <Input
+                                id="admissionDate"
+                                type="date"
+                                label="Admission Date"
+                                value={filters.admissionDate}
+                                onChange={(e) => handleFilterChange('admissionDate', e.target.value)}
+                            />
+                        </div>
+
+                        <hr className="border-border-soft my-1" />
+
+                        <div className="grid grid-cols-2 gap-3">
+                            <SearchSelect
+                                label="Type"
+                                options={[
+                                    { label: 'New', value: 'new' },
+                                    { label: 'Old', value: 'old' }
+                                ]}
+                                value={filters.newOld}
+                                onChange={(opt) => handleFilterChange('newOld', String(opt.value))}
+                                placeholder="New/Old"
+                            />
+                            <SearchSelect
+                                label="Gender"
+                                options={genderOptions}
+                                value={filters.gender}
+                                onChange={(opt) => handleFilterChange('gender', String(opt.value))}
+                                placeholder="Gender"
+                            />
+                        </div>
+
+                        <SearchSelect
+                            label="Blood Group"
+                            options={['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map((bg) => ({
+                                label: bg,
+                                value: bg
+                            }))}
+                            value={filters.bloodGroup}
+                            onChange={(opt) => handleFilterChange('bloodGroup', String(opt.value))}
+                            placeholder="Select Blood"
+                        />
+                    </div>
+
+                    {/* Footer Actions */}
+                    <div className="mt-auto pt-4 border-t border-border-soft shrink-0">
+                        <Button 
+                            variant="outline" 
+                            className="w-full bg-surface-hover hover:bg-border-soft border-transparent text-heading transition-colors" 
+                            onClick={clearFilters}
+                        >
+                            Clear Filters
+                        </Button>
+                        <Button
+                            variant="primary"
+                            className="w-full lg:hidden mt-2"
+                            onClick={() => setIsMobileFilterOpen(false)}
+                        >
+                            Apply Filters
+                        </Button>
+                    </div>
                 </div>
 
                 {/* Table panel */}
                 <div className="flex-1 bg-surface border border-border rounded-xl shadow-sm flex flex-col overflow-hidden">
                     <TableContainer className="h-full overflow-y-auto">
                         <THead className="sticky top-0 z-10 bg-background after:absolute after:bottom-0 after:left-0 after:right-0">
-                            <tr>
-                                <Th className="w-16 text-center">S.No</Th>
-                                <Th>Name of the Student</Th>
-                                <Th>Name of Parents</Th>
-                                <Th>Mobile Number</Th>
-                                <Th>Class/Section</Th>
-                                <Th>Profile Status</Th>
-                                <Th className="text-center">Actions</Th>
+                            {/* <tr> */}
+                            <tr className="text-heading uppercase tracking-wider">
+                                <Th className="w-16 text-center !font-medium">S.No</Th>
+                                <Th className="!font-medium">Name of the Student</Th>
+                                <Th className="!font-medium">Name of Parents</Th>
+                                <Th className="!font-medium">Mobile Number</Th>
+                                <Th className="!font-medium">Class/Section</Th>
+                                <Th className="!font-medium">Profile Status</Th>
+                                <Th className="text-center !font-medium">Actions</Th>
                             </tr>
                         </THead>
                         <TBody>
@@ -704,7 +840,7 @@ export default function StudentMain(): React.JSX.Element {
                                     <td colSpan={7} className="py-16 text-center">
                                         <div className="flex flex-col items-center justify-center">
                                             <Loader2 className="animate-spin text-primary mb-4" size={32} />
-                                            <p className="text-muted text-sm font-medium">Loading student directory...</p>
+                                            <p className="text-muted text-sm !font-medium">Loading student directory...</p>
                                         </div>
                                     </td>
                                 </tr>
@@ -712,18 +848,19 @@ export default function StudentMain(): React.JSX.Element {
                                 <tr>
                                     <td colSpan={7} className="py-16 text-center">
                                         <div className="bg-danger/10 border border-danger/20 rounded-xl p-6 mx-auto max-w-md">
-                                            <p className="text-danger font-medium">Failed to load students. Please try again.</p>
+                                            <p className="text-danger !font-medium">Failed to load students. Please try again.</p>
                                         </div>
                                     </td>
                                 </tr>
                             ) : students.length > 0 ? (
                                 students.map((student, index) => (
-                                    <Tr key={student._id} className="group hover:bg-background/50 transition-colors">
-                                        <Td className="text-center font-medium text-muted">{index + 1}</Td>
+                                    // <Tr key={student._id} className="group hover:bg-background/50 transition-colors">
+                                    <Tr key={student._id} className="group border-b border-border-soft hover:bg-surface-hover transition-colors">
+                                        <Td className="text-center !font-medium text-muted">{index + 1}</Td>
 
                                         <Td className="whitespace-normal">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-full bg-primary-soft text-primary flex items-center justify-center font-bold text-sm shrink-0 border border-primary/20 overflow-hidden">
+                                                <div className="w-10 h-10 rounded-full !bg-primary-soft !text-primary flex items-center justify-center !font-bold text-sm shrink-0 border border-primary/20 overflow-hidden">
                                                     {student.studentImage?.url ? (
                                                         <img src={student.studentImage.url} alt="profile" className="w-full h-full object-cover" />
                                                     ) : (
@@ -731,10 +868,11 @@ export default function StudentMain(): React.JSX.Element {
                                                     )}
                                                 </div>
                                                 <div className="max-w-[100px] min-w-0">
-                                                    <p className="font-semibold text-foreground break-words leading-tight">
+                                                    <p className="!font-semibold text-foreground break-words leading-tight">
                                                         {student.studentName}
                                                     </p>
-                                                    <p className="text-xs text-muted truncate">{student.srId || 'No SR-ID'}</p>
+                                                    {/* <p className="text-xs text-muted truncate">{student.srId || 'No SR-ID'}</p> */}
+                                                    <p className="text-[11px] font-medium text-muted uppercase tracking-wider mt-0.5 truncate">{student.srId || 'No SR-ID'}</p>
                                                 </div>
                                             </div>
                                         </Td>
@@ -752,7 +890,7 @@ export default function StudentMain(): React.JSX.Element {
 
                                         <Td>
                                             {classNameById(student.currentClassId) || sectionNameById(student.currentSectionId) ? (
-                                                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-surface text-muted border border-border">
+                                                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs !font-medium bg-surface text-muted border border-border">
                                                     {[classNameById(student.currentClassId), sectionNameById(student.currentSectionId)]
                                                         .filter(Boolean)
                                                         .join(' / ')}
@@ -767,7 +905,7 @@ export default function StudentMain(): React.JSX.Element {
                                                 const statusConfig = getProfileStatusConfig(student.profileStatus)
                                                 return (
                                                     <span
-                                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold border shadow-sm ${statusConfig.bg} ${statusConfig.border} ${statusConfig.text}`}
+                                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs !font-bold border shadow-sm ${statusConfig.bg} ${statusConfig.border} ${statusConfig.text}`}
                                                     >
                                                         <Circle className={`w-2 ${statusConfig.text}} fill-current h-2`} />
                                                         {statusConfig.label}
@@ -778,11 +916,11 @@ export default function StudentMain(): React.JSX.Element {
 
                                         <Td className="text-right">
                                             <div className="flex items-center justify-end gap-1">
-                                                <Button variant="ghost" size="sm" onClick={() => navigate(`profile/${student._id}`)} title="View Student">
+                                                <Button variant="outline" size="sm" onClick={() => navigate(`profile/${student._id}`)} title="View Student">
                                                     <Eye size={16} />
                                                 </Button>
                                                 {canEdit && (
-                                                    <Button variant="ghost" size="sm" onClick={() => openEditForm(student)} title="Edit Student">
+                                                    <Button variant="outline" size="sm" onClick={() => openEditForm(student)} title="Edit Student">
                                                         <Pencil size={16} />
                                                     </Button>
                                                 )}
@@ -809,7 +947,7 @@ export default function StudentMain(): React.JSX.Element {
                                             <div className="w-16 h-16 rounded-full bg-background border border-border flex items-center justify-center mb-4 text-muted text-2xl shadow-sm">
                                                 <UserX size={32} />
                                             </div>
-                                            <h3 className="text-lg font-medium text-foreground mb-2">No Students Found</h3>
+                                            <h3 className="text-lg !font-medium text-foreground mb-2">No Students Found</h3>
                                             <p className="text-muted text-sm max-w-md">
                                                 Adjust your filters or register a new student to see data here.
                                             </p>

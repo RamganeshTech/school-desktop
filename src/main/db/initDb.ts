@@ -1,10 +1,16 @@
 // src/main/db/initDb.ts
 
 import { createAdmissionTables } from "./migrations/admission/admissionForm"
+import { createBillBookTable } from "./migrations/bill_books/billBooks"
+import { createBillRecordTable } from "./migrations/bill_books/billRecords"
 import { createClassTable } from "./migrations/class"
+import { createFeeStructureConfigTable } from "./migrations/fee_structure/feeStructureConfig"
+import { createFeeStructureTable } from "./migrations/fee_structure/feeStructures"
+import { createFeeTransactionTable } from "./migrations/feeTransactions"
 import { createSchoolTable } from "./migrations/school"
 import { createSectionTable } from "./migrations/section"
 import { createSessionTable } from "./migrations/sessions"
+import { createStudentRecordTable } from "./migrations/studentrecords"
 import { createStudentTable } from "./migrations/students"
 import { createUserTable } from "./migrations/users"
 
@@ -13,9 +19,15 @@ export function initDatabase(): void {
   createClassTable()
   createSectionTable()
   createUserTable()
-  createStudentTable()
-  createAdmissionTables()
   createSessionTable()
+  createStudentTable()
+  createStudentRecordTable()
+  createFeeTransactionTable()
+  createBillBookTable()
+  createBillRecordTable()
+  createFeeStructureTable()
+  createAdmissionTables()
+  createFeeStructureConfigTable()
 }
 
 

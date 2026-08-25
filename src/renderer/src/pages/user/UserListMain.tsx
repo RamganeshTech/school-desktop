@@ -75,7 +75,7 @@ export function UserListMain(): JSX.Element {
     )
   }, [users, searchQuery])
 
-    const formatRole = (role: string | null) => role ? role?.charAt(0)?.toUpperCase() + role?.slice(1) : "N/A";
+  const formatRole = (role: string | null) => role ? role?.charAt(0)?.toUpperCase() + role?.slice(1) : "N/A";
 
   const openCreateModal = (): void => {
     setCreateForm(EMPTY_FORM)
@@ -149,7 +149,7 @@ export function UserListMain(): JSX.Element {
       await window.api.user.delete(user._id)
       toast.success('User deleted successfully')
       if (schoolId) loadUsers(schoolId, roleFilter)
-    } catch (error:any) {
+    } catch (error: any) {
       toast.error(error.message || 'Failed to delete user')
     } finally {
       setDeletingId(null)
@@ -160,8 +160,8 @@ export function UserListMain(): JSX.Element {
     <div className="w-full flex flex-col gap-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-heading flex items-center gap-2.5">
-            <Users2 size={22} className="text-primary" aria-hidden="true" />
+          <h1 className="text-xl md:text-2xl !font-semibold text-heading flex items-center gap-2.5">
+            <Users2 size={22} strokeWidth={2.5} className="text-primary" aria-hidden="true" />
             Staff management
           </h1>
           <p className="text-sm text-muted mt-1">Manage system access and roles for all staff</p>
@@ -202,6 +202,7 @@ export function UserListMain(): JSX.Element {
         <TableContainer ariaLabel="Staff list">
           <THead>
             <tr>
+              <Th>S.No</Th>
               <Th>Name</Th>
               <Th>Email / Phone</Th>
               <Th>Role</Th>
@@ -209,18 +210,22 @@ export function UserListMain(): JSX.Element {
             </tr>
           </THead>
           <TBody>
-            {filteredUsers.map((user) => (
+            {filteredUsers.map((user, idx) => (
               <Tr key={user._id}>
                 <Td>
+                  <div>{idx+ 1}</div>
+                </Td>
+
+                <Td>
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-primary-chip text-primary flex items-center justify-center font-semibold text-sm shrink-0 overflow-hidden">
+                    <div className="w-9 h-9 rounded-full bg-primary-chip text-primary flex items-center justify-center !font-semibold text-sm shrink-0 overflow-hidden">
                       {user.profileImage?.url ? (
                         <img src={user.profileImage.url} alt="" className="w-full h-full object-cover" />
                       ) : (
                         user.userName.charAt(0).toUpperCase()
                       )}
                     </div>
-                    <span className="font-medium text-heading">{user.userName}</span>
+                    <span className="!font-medium text-heading">{user.userName}</span>
                   </div>
                 </Td>
                 <Td>
@@ -228,7 +233,7 @@ export function UserListMain(): JSX.Element {
                   <div className="text-xs text-muted">{user.phoneNo || 'No phone'}</div>
                 </Td>
                 <Td>
-                  <span className="px-2 py-1 bg-primary-chip text-primary rounded-md text-[10px] font-bold uppercase tracking-wider">
+                  <span className="px-2 py-1 bg-primary-chip text-primary rounded-md text-[10px] !font-bold uppercase tracking-wider">
                     {formatRole(user.role)}
                   </span>
                 </Td>
@@ -259,10 +264,10 @@ export function UserListMain(): JSX.Element {
         {roleEditUser && (
           <div className="flex flex-col gap-6">
             <div>
-              <p className="text-xs text-muted uppercase font-bold tracking-wider mb-1">Staff member</p>
-              <p className="font-semibold text-heading text-base">{roleEditUser.userName}</p>
+              <p className="text-xs text-muted uppercase !font-bold tracking-wider mb-1">Staff member</p>
+              <p className="!font-semibold text-heading text-base">{roleEditUser.userName}</p>
               <p className="text-sm text-muted">
-                Current role: <span className="font-semibold text-primary">{formatRole(roleEditUser.role)}</span>
+                Current role: <span className="!font-semibold text-primary">{formatRole(roleEditUser.role)}</span>
               </p>
             </div>
 

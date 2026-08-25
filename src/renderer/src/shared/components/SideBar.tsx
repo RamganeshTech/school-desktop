@@ -82,7 +82,7 @@ export function Sidebar(): JSX.Element {
                     </div>
                     <span
                         className={cn(
-                            'font-semibold text-heading text-sm truncate transition-all duration-300 overflow-hidden',
+                            '!font-semibold text-heading text-sm truncate transition-all duration-300 overflow-hidden',
                             isExpanded ? 'opacity-100 max-w-[160px]' : 'opacity-0 max-w-0'
                         )}
                     >
@@ -123,7 +123,7 @@ export function Sidebar(): JSX.Element {
                                     />
                                     <span
                                         className={cn(
-                                            'font-medium text-sm whitespace-nowrap overflow-hidden transition-all duration-300',
+                                            '!font-medium text-sm whitespace-nowrap overflow-hidden transition-all duration-300',
                                             isExpanded ? 'opacity-100' : 'opacity-0 max-w-0'
                                         )}
                                     >
@@ -158,7 +158,7 @@ export function Sidebar(): JSX.Element {
                                                         type="button"
                                                         onClick={() => navigate(sub.path)}
                                                         className={cn(
-                                                            'flex items-center gap-2 text-left px-2 py-1.5 rounded-md text-sm font-medium transition-colors',
+                                                            'flex items-center gap-2 text-left px-2 py-1.5 rounded-md text-sm !font-medium transition-colors',
                                                             isChildActive
                                                                 ? 'text-primary bg-primary-chip'
                                                                 : 'text-muted hover:text-heading hover:bg-surface-hover'
@@ -206,7 +206,7 @@ export function Sidebar(): JSX.Element {
                     <LogOut size={18} className="shrink-0" aria-hidden="true" />
                     <span
                         className={cn(
-                            'text-sm font-medium whitespace-nowrap overflow-hidden transition-all duration-300',
+                            'text-sm !font-medium whitespace-nowrap overflow-hidden transition-all duration-300',
                             isExpanded ? 'opacity-100 max-w-[100px]' : 'opacity-0 max-w-0'
                         )}
                     >

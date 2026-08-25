@@ -103,6 +103,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             htmlFor={inputId}
             required={required}
             optional={optional}
+            className='!mb-1'
             size={size === 'lg' ? 'md' : 'sm'}
           >
             {label}

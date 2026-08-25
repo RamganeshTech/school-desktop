@@ -1,11 +1,13 @@
 // src/main/services/admissionFormService.ts
 import { db } from '../../config/db'
 import { admissionBookRepo } from '../../db/repositories/admission_repo/admissionBookRepo'
-import { AdmissionFormOutput, AdmissionFormFilter,
-AdmissionFormStatus,
-AdmissionDropdownItem, 
-admissionFormRepo} from '../../db/repositories/admission_repo/admissionFormRepo'
-import { schoolRepo,  } from '../../db/repositories/schoolRepo'
+import {
+  AdmissionFormOutput, AdmissionFormFilter,
+  AdmissionFormStatus,
+  AdmissionDropdownItem,
+  admissionFormRepo
+} from '../../db/repositories/admission_repo/admissionFormRepo'
+import { schoolRepo, } from '../../db/repositories/schoolRepo'
 
 export interface ServiceResult<T> {
   ok: boolean
@@ -282,36 +284,58 @@ export const admissionFormService = {
       return { ok: false, message: 'Admission form not found.' }
     }
 
+    const studentRow = db.prepare('SELECT * FROM students WHERE _id = ?').get(studentId) as any
+    if (!studentRow) {
+      return { ok: false, message: 'Student not found.' }
+    }
+
+    const isEmpty = (val: any) => val === null || val === undefined || val === ''
+
     const linkTransaction = db.transaction(() => {
-      // 1. Link to admission form
+      // 1. Link the admission form to student
       admissionFormRepo.linkStudent(formId, studentId)
 
-      // 2. Map existing form details onto the student record if student table exists
-      db.prepare(
-        `UPDATE students SET
-          admissionRefId = COALESCE(admissionRefId, ?),
-          name = COALESCE(studentName, ?),
-          gender = COALESCE(gender, ?),
-          dob = COALESCE(dob, ?),
-          mobileNumber = COALESCE(mobileNumber, ?),
-          fatherName = COALESCE(fatherName, ?),
-          motherName = COALESCE(motherName, ?),
-          currentAddress = COALESCE(currentAddress, ?),
-          motherTongue = COALESCE(motherTongue, ?),
-          community = COALESCE(community, ?),
-          updatedAt = ?
-         WHERE _id = ?`
-      ).run(
+      // 2. Parse existing JSON objects from students table
+      let mandatory: Record<string, any> = {}
+      let nonMandatory: Record<string, any> = {}
+      try {
+        mandatory = typeof studentRow.mandatory === 'string' ? JSON.parse(studentRow.mandatory) : (studentRow.mandatory || {})
+      } catch {
+        mandatory = {}
+      }
+
+      try {
+        nonMandatory = typeof studentRow.nonMandatory === 'string' ? JSON.parse(studentRow.nonMandatory) : (studentRow.nonMandatory || {})
+      } catch {
+        nonMandatory = {}
+      }
+
+      // 3. Fallback / Coalesce values into mandatory JSON
+      if (isEmpty(mandatory.gender)) mandatory.gender = form.gender || null
+      if (isEmpty(mandatory.dob)) mandatory.dob = form.dob || null
+      if (isEmpty(mandatory.motherName)) mandatory.motherName = form.motherName || null
+      if (isEmpty(mandatory.fatherName)) mandatory.fatherName = form.fatherName || null
+      if (isEmpty(mandatory.mobileNumber)) mandatory.mobileNumber = form.mobileNumber || null
+      if (isEmpty(mandatory.address)) mandatory.address = form.currentAddress || null
+      if (isEmpty(mandatory.motherTongue)) mandatory.motherTongue = form.motherTongue || null
+      if (isEmpty(mandatory.socialCategory)) mandatory.socialCategory = form.community || null
+
+      // 4. Update the student record in SQLite
+      const resolvedStudentName = isEmpty(studentRow.studentName) ? form.studentName : studentRow.studentName
+
+      db.prepare(`
+      UPDATE students SET
+        admissionRefId = COALESCE(admissionRefId, ?),
+        studentName = ?,
+        mandatory = ?,
+        nonMandatory = ?,
+        updatedAt = ?
+      WHERE _id = ?
+    `).run(
         formId,
-        form.studentName,
-        form.gender,
-        form.dob,
-        form.mobileNumber,
-        form.fatherName,
-        form.motherName,
-        form.currentAddress,
-        form.motherTongue,
-        form.community,
+        resolvedStudentName,
+        JSON.stringify(mandatory),
+        JSON.stringify(nonMandatory),
         new Date().toISOString(),
         studentId
       )

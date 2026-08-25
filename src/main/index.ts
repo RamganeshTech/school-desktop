@@ -13,6 +13,12 @@ import { pathToFileURL } from 'url'
 import { registerAdmissionBookIpc } from './ipc/admission_ipc/admissionBookIpc'
 import { registerAdmissionFormIpc } from './ipc/admission_ipc/admissionFormIpc'
 import { registerStudentIPC } from './ipc/studentIpc'
+import { registerStudentRecordIPC } from './ipc/studentRecordIPC'
+import { registerBillBookIPC } from './ipc/bill_book/billBookIPC'
+import { registerBillRecordIPC } from './ipc/bill_book/billRecordIPC'
+import { registerFeeTransactionIPC } from './ipc/feeTransactionIPC'
+import { registerFeeStructureConfigIPC } from './ipc/fee_structure/feeStructureConfigIPC'
+import { registerFeeStructureIPC } from './ipc/fee_structure/feeStructureIPC'
 // import { fixAdmissionTables } from './fixAdmissionTables'
 
 function createWindow(): void {
@@ -93,6 +99,12 @@ app.whenReady().then(() => {
   registerAdmissionBookIpc() // ← Add here
   registerAdmissionFormIpc() // ← Add here
   registerStudentIPC() // ← Add here
+  registerStudentRecordIPC() // ← Add here
+  registerFeeStructureConfigIPC()
+  registerFeeStructureIPC()
+  registerBillBookIPC()
+  registerBillRecordIPC()
+  registerFeeTransactionIPC()
   registerDialogIpc()
 
 

@@ -8,6 +8,12 @@ import type { UserCreateInput, UserUpdateInput } from '../main/db/repositories/u
 import { AdmissionFormFilter, AdmissionFormOutput, AdmissionFormStatus } from '../main/db/repositories/admission_repo/admissionFormRepo'
 import { CreateStudentPayload } from '../main/services/studentService'
 import { StudentFilters, StudentUpdateInput } from '../main/db/repositories/studentRepo'
+import { AssignStudentToClassPayload, GetAllStudentRecordsPayload, GetStudentRecordPayload, RemoveStudentFromClassPayload } from '../main/types/studentrecord.types'
+import { DeleteStudentRecordPayload, ToggleStudentRecordStatusPayload, UpdateStudentRecordNewOldTypePayload } from '../main/ipc/studentRecordIPC'
+import { GetBillRecordsPayload } from '../main/types/billRecord.types'
+import { CreateBillBookPayload, DeleteBillBookPayload, EditBillNumberPayload, UpdateBillBookPayload } from '../main/types/billbook.types'
+import { GetFeeConfigPayload, UpsertFeeConfigPayload } from '../main/types/feeStructureConfig.types'
+import { DeleteFeeStructurePayload, GetFeeStructureByClassPayload, SetFeeStructurePayload } from '../main/types/feeStructure.types'
 
 export const api = {
   school: {
@@ -159,6 +165,78 @@ export const api = {
 
     removeFromParent: (parentId: string, studentId: string) =>
       ipcRenderer.invoke('student:removeFromParent', parentId, studentId)
+  },
+
+
+  billBook: {
+    createBillBook: (payload: CreateBillBookPayload) =>
+      ipcRenderer.invoke('billBook:createBillBook', payload),
+    getAllBillBooks: (payload: { schoolId: string }) =>
+      ipcRenderer.invoke('billBook:getAllBillBooks', payload),
+    updateBillBook: (payload: UpdateBillBookPayload) =>
+      ipcRenderer.invoke('billBook:updateBillBook', payload),
+    editBillNumber: (payload: EditBillNumberPayload) =>
+      ipcRenderer.invoke('billBook:editBillNumber', payload),
+    deleteBillBook: (payload: DeleteBillBookPayload) =>
+      ipcRenderer.invoke('billBook:deleteBillBook', payload)
+  },
+
+  billRecord: {
+    getBillRecords: (payload: GetBillRecordsPayload) =>
+      ipcRenderer.invoke('billRecord:getBillRecords', payload)
+  },
+
+
+  studentRecord: {
+    getAll: (payload: GetAllStudentRecordsPayload) =>
+      ipcRenderer.invoke('studentRecord:getAll', payload),
+
+    getById: (payload: GetStudentRecordPayload) =>
+      ipcRenderer.invoke('studentRecord:getById', payload),
+
+    updateNewOldType: (payload: UpdateStudentRecordNewOldTypePayload) =>
+      ipcRenderer.invoke('studentRecord:updateNewOldType', payload),
+
+    deleteStudentRecord: (payload: DeleteStudentRecordPayload) =>
+      ipcRenderer.invoke('studentRecord:deleteStudentRecord', payload),
+
+    toggleStudentRecordStatus: (payload: ToggleStudentRecordStatusPayload) =>
+      ipcRenderer.invoke('studentRecord:toggleStudentRecordStatus', payload),
+
+    assignStudentToClass: (payload: AssignStudentToClassPayload) =>
+      ipcRenderer.invoke('studentRecord:assignStudentToClass', payload),
+
+    removeStudentFromClass: (payload: RemoveStudentFromClassPayload) =>
+      ipcRenderer.invoke('studentRecord:removeStudentFromClass', payload)
+  },
+
+  feeStructureConfig: {
+    upsertFeeConfig: (payload: UpsertFeeConfigPayload) =>
+      ipcRenderer.invoke('feeStructureConfig:upsertFeeConfig', payload),
+    getFeeConfig: (payload: GetFeeConfigPayload) =>
+      ipcRenderer.invoke('feeStructureConfig:getFeeConfig', payload)
+  },
+
+
+  feeStructure: {
+    setFeeStructure: (payload: SetFeeStructurePayload) =>
+      ipcRenderer.invoke('feeStructure:setFeeStructure', payload),
+    getFeeStructureByClass: (payload: GetFeeStructureByClassPayload) =>
+      ipcRenderer.invoke('feeStructure:getFeeStructureByClass', payload),
+    deleteFeeStructure: (payload: DeleteFeeStructurePayload) =>
+      ipcRenderer.invoke('feeStructure:deleteFeeStructure', payload)
+  },
+
+  // Add this inside your existing exposed API object in preload/index.ts
+  feeTransaction: {
+    getAll: (payload: any) =>
+      ipcRenderer.invoke('feeTransaction:getAll', payload),
+
+    getById: (id: string) =>
+      ipcRenderer.invoke('feeTransaction:getById', id),
+
+    updateChequeStatus: (payload: any) =>
+      ipcRenderer.invoke('feeTransaction:updateChequeStatus', payload)
   },
 
   dialog: {

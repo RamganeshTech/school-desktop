@@ -164,7 +164,7 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({
   return (
     <div ref={containerRef} className="w-full relative">
       {label && (
-        <Label htmlFor={inputId} required={required} size={size === 'lg' ? 'md' : 'sm'}>
+        <Label htmlFor={inputId} required={required} className='!mb-1' size={size === 'lg' ? 'md' : 'sm'}>
           {label}
         </Label>
       )}

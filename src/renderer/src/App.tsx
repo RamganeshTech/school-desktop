@@ -13,9 +13,9 @@ import { UserListMain } from './pages/user/UserListMain'
 import { authStore } from './state/authStore'
 import { LoginPage } from './pages/login/LoginPage'
 import { SchoolOutput } from './types/school.types'
-import { AdmissionFormSingle } from './pages/admission/AdmissionFormSingle'
 import StudentProfile from './pages/student/StudentProfile'
 import StudentMain from './pages/student/StudentMain'
+import AdmissionFormSingle from './pages/admission/AdmissionSingle'
 
 type AppStatus = 'checking' | 'no-school' | 'needs-login' | 'ready'
 
@@ -109,7 +109,8 @@ function App(): JSX.Element {
         <Route path="/classes" element={<ClassList />} />
         <Route path="/sections" element={<SectionList />} />
         <Route path="/admission" element={<AdmissionFormMain />} >
-          <Route path="single/:id" element={<AdmissionFormSingle />} />
+          {/* <Route path="single/:id" element={<AdmissionFormSingle />} /> */}
+          <Route path="single/:id" element={<AdmissionFormSingle isAdmin={true} />} />
         </Route>
         <Route path="/users" element={<UserListMain />} />
         <Route path="/students" element={<StudentMain />} >

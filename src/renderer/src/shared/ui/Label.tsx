@@ -14,7 +14,7 @@ export const Label = forwardRef<HTMLLabelElement, LabelProps>(
       <label
         ref={ref}
         className={cn(
-          'block font-medium text-heading mb-1.5',
+          'block !font-medium text-heading mb-1.5',
           size === 'sm' ? 'text-sm' : 'text-base',
           className
         )}

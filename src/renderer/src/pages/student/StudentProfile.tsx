@@ -11,9 +11,10 @@ const NO_IMAGE = '/no-image.png' // swap for your local asset path
 
 import {
     ArrowLeft, Camera, User, ClipboardList, FolderOpen, FileText,
-     UploadCloud, Trash2, Loader2, GraduationCap,
+    UploadCloud, Trash2, Loader2, GraduationCap,
     HeartPulse, Save, Pencil, Users
 } from 'lucide-react'
+import AdmissionFormCompo, { AdmissionFormData } from '../admission/AdmissionFormCompo'
 
 // ==========================================
 // Types (mirror src/main/db/repositories/studentRepo.ts)
@@ -213,12 +214,13 @@ export default function StudentProfile() {
     const [isSaving, setIsSaving] = useState(false)
 
     // --- Tabs / edit state ---
-    const [activeTab, setActiveTab] = useState<'mandatory' | 'nonMandatory' | 'documents'>('mandatory')
+    const [activeTab, setActiveTab] = useState<'mandatory' | 'nonMandatory' | 'documents' | 'admission'>('mandatory')
     const [isEditing, setIsEditing] = useState(false)
     const [editForm, setEditForm] = useState<any>({})
     const [selectedFile, setSelectedFile] = useState<File | null>(null)
     const [imagePreview, setImagePreview] = useState<string | null>(null)
     const fileInputRef = useRef<HTMLInputElement>(null)
+    const [isSubmittingAdmission, setIsSubmittingAdmission] = useState(false)
 
     // --- Document upload state ---
     const [selectedFiles, setSelectedFiles] = useState<File[]>([])
@@ -356,10 +358,40 @@ export default function StudentProfile() {
         }
     }
 
+
+    const handleUpdateAdmissionForm = async (data: AdmissionFormData) => {
+        if (!studentId) return
+        setIsSubmittingAdmission(true)
+        try {
+            // 🌟 Format the data to match the strict Partial<AdmissionFormOutput> type
+            const formattedUpdates = {
+                ...data,
+                age: data.age ? Number(data.age) : null, // Fixes the age number mismatch
+                status: data.status as "Pending" | "Approved" | "Rejected" | undefined // 🌟 Fixes the status string mismatch
+            }
+
+            const res = await window.api.admissionForm.updateDetails({
+                identifier: { studentId },
+                updates: formattedUpdates // 🌟 Pass the formatted object here
+            })
+
+            if (res.ok) {
+                toast.success('Admission form updated successfully!')
+            } else {
+                toast.error(res.message || 'Failed to update form')
+            }
+        } catch (error: any) {
+            toast.error(error?.message || 'Error updating form')
+        } finally {
+            setIsSubmittingAdmission(false)
+        }
+    }
+
+
     if (isLoading) {
         return (
             <div className="flex-1 flex items-center justify-center">
-                <Loader2 className="animate-spin text-primary" size={32}/>
+                <Loader2 className="animate-spin text-primary" size={32} />
             </div>
         )
     }
@@ -386,7 +418,7 @@ export default function StudentProfile() {
                         onClick={() => navigate(-1)}
                         className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-border/50 text-muted hover:text-primary transition-colors shrink-0"
                     >
-                        <ArrowLeft size={16}/>
+                        <ArrowLeft size={16} />
                     </button>
 
                     <div className="relative w-12 h-12 rounded-full border border-border bg-primary/5 flex items-center justify-center shrink-0 overflow-hidden group">
@@ -397,14 +429,14 @@ export default function StudentProfile() {
                                     className="absolute inset-0 bg-black/60 flex items-center justify-center cursor-pointer"
                                     onClick={() => fileInputRef.current?.click()}
                                 >
-                                    <Camera className="text-white" size={12}/>
+                                    <Camera className="text-white" size={12} />
                                 </div>
                                 <input type="file" ref={fileInputRef} onChange={handleImageChange} accept="image/*" className="hidden" />
                             </>
                         ) : student.studentImage?.url ? (
                             <img src={student.studentImage.url} alt="Student" className="w-full h-full object-cover" />
                         ) : (
-                           <User className="text-primary/50" size={24}/>
+                            <User className="text-primary/50" size={24} />
                         )}
                     </div>
 
@@ -528,9 +560,17 @@ export default function StudentProfile() {
                     className={`px-5  py-3  cursor-pointer text-xs flex gap-2  font-bold uppercase tracking-wider transition-colors border-b-2 whitespace-nowrap ${activeTab === 'documents' ? 'text-primary border-primary' : 'text-muted border-transparent hover:text-foreground'
                         }`}
                 >
-                    <FolderOpen className="mr-2" size={16}/>
-                     Documents
+                    <FolderOpen className="mr-2" size={16} />
+                    Documents
                 </button>
+
+                <button
+                    onClick={() => setActiveTab('admission')}
+                    className={`px-5 py-3 cursor-pointer text-xs font-bold uppercase tracking-wider transition-colors border-b-2 whitespace-nowrap ${activeTab === 'admission' ? 'text-primary border-primary' : 'text-muted border-transparent hover:text-foreground'}`}
+                >
+                    <ClipboardList className="inline mr-2 -mt-0.5" size={14} /> Admission Form
+                </button>
+
             </div>
 
             {/* --- Content --- */}
@@ -539,7 +579,7 @@ export default function StudentProfile() {
                     <div className="flex flex-col gap-8 w-full">
                         <section>
                             <h3 className="text-sm font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
-                                <User size={16}/> Demographics & Identification
+                                <User size={16} /> Demographics & Identification
                             </h3>
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-5">
                                 {isEditing ? (
@@ -593,7 +633,7 @@ export default function StudentProfile() {
 
                         <section>
                             <h3 className="text-sm font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
-                                <Users size={16}/>  Contact & Family Details
+                                <Users size={16} />  Contact & Family Details
                             </h3>
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-5">
                                 <EditableField label="Father's Name" category="mandatory" field="fatherName" {...fieldProps} />
@@ -611,7 +651,7 @@ export default function StudentProfile() {
 
                         <section>
                             <h3 className="text-sm font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
-                                <HeartPulse size={16}/> Social Status & CWSN (Medical)
+                                <HeartPulse size={16} /> Social Status & CWSN (Medical)
                             </h3>
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-5">
                                 <EditableField label="BPL Status" category="mandatory" field="bpl" {...fieldProps} />
@@ -632,7 +672,7 @@ export default function StudentProfile() {
                     <div className="flex flex-col gap-8 w-full">
                         <section>
                             <h3 className="text-sm font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
-                                <GraduationCap size={16}/> Enrollment & Academics
+                                <GraduationCap size={16} /> Enrollment & Academics
                             </h3>
 
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-5">
@@ -654,7 +694,7 @@ export default function StudentProfile() {
 
                         <section>
                             <h3 className="text-sm font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
-                               <ClipboardList size={16}/> UDISE & Health Screenings
+                                <ClipboardList size={16} /> UDISE & Health Screenings
                             </h3>
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-5">
                                 <EditableField label="Height (cm)" category="nonMandatory" field="heightInCm" type="number" {...fieldProps} />
@@ -685,7 +725,7 @@ export default function StudentProfile() {
                         {canEdit && (
                             <section>
                                 <h3 className="text-sm font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
-                                    <UploadCloud size={16}/> Upload New Documents
+                                    <UploadCloud size={16} /> Upload New Documents
                                 </h3>
 
                                 <div className="bg-surface border-2 border-dashed border-border rounded-xl p-6 transition-colors hover:border-primary/50 relative">
@@ -698,7 +738,7 @@ export default function StudentProfile() {
                                     />
                                     <label htmlFor="doc-upload" className="flex flex-col items-center justify-center cursor-pointer text-center w-full">
                                         <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3">
-                                            <UploadCloud className="text-primary" size={24}/>
+                                            <UploadCloud className="text-primary" size={24} />
                                         </div>
                                         <span className="text-sm font-semibold text-foreground">Click to browse files</span>
                                         <span className="text-xs text-muted mt-1">Attach admission forms, fee receipts, TCs, or certificates.</span>
@@ -745,7 +785,7 @@ export default function StudentProfile() {
 
                             {student.documents.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-10 bg-background/50 rounded-xl border border-border border-dashed">
-                                    <FolderOpen className="text-muted/30 mb-3" size={40}/>
+                                    <FolderOpen className="text-muted/30 mb-3" size={40} />
                                     <p className="text-sm font-medium text-muted">No documents uploaded yet.</p>
                                 </div>
                             ) : (
@@ -798,7 +838,7 @@ export default function StudentProfile() {
                                                             className="flex items-center gap-3 overflow-hidden flex-1 cursor-pointer"
                                                         >
                                                             <div className="w-10 h-10 rounded-lg bg-danger-soft text-danger flex items-center justify-center shrink-0">
-                                                                <FileText size={20}/>
+                                                                <FileText size={20} />
                                                             </div>
                                                             <div className="flex flex-col min-w-0 pr-2">
                                                                 <span className="text-sm font-semibold text-foreground truncate" title={doc.originalName || 'Uploaded Document'}>
@@ -818,9 +858,9 @@ export default function StudentProfile() {
                                                                 title="Delete Document"
                                                             >
                                                                 {deletingDocKey === doc.key ? (
-                                                                    <Loader2 className="animate-spin" size={12}/>
+                                                                    <Loader2 className="animate-spin" size={12} />
                                                                 ) : (
-                                                                    <Trash2 size={12}/>
+                                                                    <Trash2 size={12} />
                                                                 )}
                                                             </button>
                                                         )}
@@ -832,6 +872,21 @@ export default function StudentProfile() {
                                 </div>
                             )}
                         </section>
+                    </div>
+                )}
+
+
+                {activeTab === 'admission' && (
+                    <div>
+                        <AdmissionFormCompo 
+                            mode="view"
+                            studentId={studentId}
+                            enableLinking={true}
+                            canEdit={canEdit}
+                            onSubmit={handleUpdateAdmissionForm}
+                            isSubmitting={isSubmittingAdmission}
+                            onLinkSuccess={() => loadStudent()} // Refresh student profile when linked
+                        />
                     </div>
                 )}
             </div>
