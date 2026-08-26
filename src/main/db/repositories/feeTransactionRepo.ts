@@ -1,4 +1,5 @@
 // src/main/db/repositories/feeTransactionRepo.ts
+import { randomUUID } from 'crypto'
 import { db } from '../../config/db'
 import type { FeeTransactionRow, FeeTransactionOutput } from '../../types/feeTransaction.types'
 
@@ -12,6 +13,73 @@ export function parseFeeTransactionRow(row: FeeTransactionRow): FeeTransactionOu
 }
 
 export const feeTransactionRepo = {
+
+    createFeeTransaction(input: {
+    schoolId: string
+    studentId: string
+    recordId: string
+    academicYear: string | null
+    receiptNo: string
+    billNo: string | null
+    paymentDate: number
+    paymentMode: 'cash' | 'upi' | 'cheque' | 'bank_transfer'
+    amountPaid: number
+    allocation: { feeHead: string; amount: number }[]
+    cashDenominations: { label: string; count: number }[]
+    proofUpload: unknown[]
+    referenceNumber?: string
+    bankName?: string
+    chequeDate?: string
+    collectedBy: string
+    remarks?: string
+    status: 'success' | 'cancelled' | 'bounced' | 'pending' | 'draft'
+  }): FeeTransactionOutput {
+    const _id = randomUUID()
+    const now = Date.now()
+
+    db.prepare(
+      `
+      INSERT INTO fee_transactions (
+        _id, schoolId, studentId, recordId, academicYear,
+        receiptNo, billNo, paymentDate, paymentMode, amountPaid,
+        allocation, cashDenominations, proofUpload,
+        referenceNumber, bankName, chequeDate, collectedBy, remarks, status,
+        createdAt, updatedAt
+      ) VALUES (
+        @_id, @schoolId, @studentId, @recordId, @academicYear,
+        @receiptNo, @billNo, @paymentDate, @paymentMode, @amountPaid,
+        @allocation, @cashDenominations, @proofUpload,
+        @referenceNumber, @bankName, @chequeDate, @collectedBy, @remarks, @status,
+        @createdAt, @updatedAt
+      )
+    `
+    ).run({
+      _id,
+      schoolId: input.schoolId,
+      studentId: input.studentId,
+      recordId: input.recordId,
+      academicYear: input.academicYear,
+      receiptNo: input.receiptNo,
+      billNo: input.billNo,
+      paymentDate: input.paymentDate,
+      paymentMode: input.paymentMode,
+      amountPaid: input.amountPaid,
+      allocation: JSON.stringify(input.allocation),
+      cashDenominations: JSON.stringify(input.cashDenominations),
+      proofUpload: JSON.stringify(input.proofUpload),
+      referenceNumber: input.referenceNumber ?? null,
+      bankName: input.bankName ?? null,
+      chequeDate: input.chequeDate ?? null,
+      collectedBy: input.collectedBy,
+      remarks: input.remarks ?? null,
+      status: input.status,
+      createdAt: now,
+      updatedAt: now
+    })
+
+    return this.findById(_id) as FeeTransactionOutput
+  },
+
   findAll(schoolId: string, filters: { studentId?: string; recordId?: string }): FeeTransactionOutput[] {
     let query = `SELECT * FROM fee_transactions WHERE schoolId = @schoolId`
     const params: any = { schoolId }

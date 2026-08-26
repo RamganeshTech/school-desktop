@@ -14,6 +14,7 @@ import { GetBillRecordsPayload } from '../main/types/billRecord.types'
 import { CreateBillBookPayload, DeleteBillBookPayload, EditBillNumberPayload, UpdateBillBookPayload } from '../main/types/billbook.types'
 import { GetFeeConfigPayload, UpsertFeeConfigPayload } from '../main/types/feeStructureConfig.types'
 import { DeleteFeeStructurePayload, GetFeeStructureByClassPayload, SetFeeStructurePayload } from '../main/types/feeStructure.types'
+import { CollectFeePayload } from '../main/types/feeCollection.types'
 
 export const api = {
   school: {
@@ -208,6 +209,11 @@ export const api = {
 
     removeStudentFromClass: (payload: RemoveStudentFromClassPayload) =>
       ipcRenderer.invoke('studentRecord:removeStudentFromClass', payload)
+  },
+
+  feeCollection: {
+    collectFee: (payload: CollectFeePayload) =>
+      ipcRenderer.invoke('feeCollection:collectFee', payload)
   },
 
   feeStructureConfig: {

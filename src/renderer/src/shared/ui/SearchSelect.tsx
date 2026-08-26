@@ -120,7 +120,12 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation()
     setSearchTerm('')
-    onClear?.()
+    // onClear?.()
+    if (onClear) {
+      onClear()
+    } else {
+      onChange({ label: '', value: '' })
+    }
     inputRef.current?.focus()
   }
 
@@ -223,7 +228,7 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({
               type="button"
               onClick={handleClear}
               aria-label="Clear selection"
-              className="text-muted hover:text-body transition-colors p-0.5"
+              className="text-muted cursor-pointer hover:text-body transition-colors p-0.5"
             >
               <X size={size === 'sm' ? 14 : 16} />
             </button>
@@ -273,7 +278,7 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({
                 className={cn(
                   'flex items-center justify-between px-3.5 py-2.5 text-sm cursor-pointer select-none',
                   isHighlighted ? 'bg-surface-hover' : '',
-                  isSelected ? 'text-primary font-medium' : 'text-body'
+                  isSelected ? 'text-primary !font-medium' : 'text-body'
                 )}
               >
                 <span>{option.label}</span>

@@ -147,7 +147,7 @@ export function SectionList(): JSX.Element {
                         placeholder={isLoadingClasses ? 'Loading classes...' : 'Select a class'}
                         options={classOptions}
                         value={selectedClassId}
-                        onChange={(option) => setSelectedClassId(String(option.value))}
+                        onChange={(option) => setSelectedClassId(String(option!.value))}
                         onClear={() => setSelectedClassId(null)}
                         disabled={isLoadingClasses || classes.length === 0}
                         emptyMessage="No classes found"

@@ -302,6 +302,8 @@ export const studentRecordService = {
       newFeePaid[head] = 0     // explicit reset — strips any stale heads from a prior class's structure
     }
 
+    
+
     const savedRecord = studentRecordRepo.upsertStudentRecordClassAssignment({
       schoolId,
       studentId,

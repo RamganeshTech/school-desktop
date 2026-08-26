@@ -1,0 +1,352 @@
+import React, { useState } from 'react'
+import { AlertCircle, Wallet } from 'lucide-react'
+
+// UI Components
+import { SideModal } from '@renderer/shared/ui/SideModal'
+import { Input } from '@renderer/shared/ui/Input'
+import { Button } from '@renderer/shared/ui/Button'
+import { Toggle } from '@renderer/shared/ui/Toggle'
+import { toast } from '@renderer/shared/ui/ToastContext'
+import { Label } from '@renderer/shared/ui/Label'
+import { authStore } from '@renderer/state/authStore'
+
+interface FeeHeadItem {
+    feeHead: string;
+    associatedTerm: string | null;
+    isTerm: boolean;
+}
+
+interface CollectFeeModalProps {
+    isOpen: boolean
+    onClose: () => void
+    selectedAcademicYear: string
+    schoolId: string
+    // studentId: string
+    record: any
+    refetch: () => void
+    feeConfig: { feeHeads: FeeHeadItem[] } | null
+}
+
+export const BUS_FEE_HEADS = ["bus first term", "bus second term", "bus third term"]
+
+export default function CollectFeeModal({
+    isOpen,
+    onClose,
+    selectedAcademicYear,
+    schoolId,
+    // studentId,
+    record,
+    refetch,
+    feeConfig
+}: CollectFeeModalProps) {
+
+
+
+    const user = authStore.getUser()
+    const [isSubmitting, setIsSubmitting] = useState(false)
+
+    // --- Safe ID Extraction ---
+    const actualStudentId = typeof record?.studentId === 'object' ? record?.studentId?._id : record?.studentId
+    const actualClassId = typeof record?.classId === 'object' ? record?.classId?._id : record?.classId
+    const actualSectionId = typeof record?.sectionId === 'object' ? record?.sectionId?._id : record?.sectionId
+
+    const fDues = record?.dues || {}
+
+    // --- State Management ---
+    const [feeData, setFeeData] = useState({
+        amount: '',
+        paymentMode: 'cash',
+        referenceNumber: '',
+        bankName: '',
+        chequeDate: '',
+        remarks: '',
+        manualDueAllocation: false,
+        paidHeads: {} as Record<string, number>
+    })
+
+    const [denominations, setDenominations] = useState({
+        notes500: 0, notes200: 0, notes100: 0, notes50: 0, notes20: 0, notes10: 0
+    })
+
+    // --- Validations & Calculations ---
+    const calculatedManualTotal = Object.values(feeData.paidHeads).reduce((a, b) => a + (Number(b) || 0), 0)
+    const isManualValid = feeData.manualDueAllocation ? calculatedManualTotal === Number(feeData.amount) : true
+
+    const calculatedCashTotal =
+        (denominations.notes500 * 500) +
+        (denominations.notes200 * 200) +
+        (denominations.notes100 * 100) +
+        (denominations.notes50 * 50) +
+        (denominations.notes20 * 20) +
+        (denominations.notes10 * 10)
+
+    const isCashValid = feeData.paymentMode === 'cash' ? calculatedCashTotal === Number(feeData.amount) : true
+
+    const canSubmit = Number(feeData.amount) > 0 && isManualValid && isCashValid && actualClassId
+
+    // --- Dynamic Heads Calculation ---
+    const effectiveHeadsToRender = [...(feeConfig?.feeHeads?.map(h => h.feeHead) || [])]
+    const totalDues = effectiveHeadsToRender.reduce((sum, headName) => sum + Number(fDues?.[headName] ?? 0), 0) ?? 0
+
+    // --- Submit Handler ---
+    const handleFeeSubmit = async (e: React.FormEvent) => {
+        e.preventDefault()
+
+        if (!schoolId || !actualStudentId || !actualClassId) {
+            toast.error("Missing required IDs (School, Student, or Class).")
+            return
+        }
+
+        if (!selectedAcademicYear) {
+            toast.error("Select the Academic Year")
+            return
+        }
+
+        setIsSubmitting(true)
+
+        try {
+            // 1. Format Cash Denominations
+            let cashArray: any[] = []
+            if (feeData.paymentMode === 'cash') {
+                cashArray = [
+                    { label: "500", count: denominations.notes500 || 0 },
+                    { label: "200", count: denominations.notes200 || 0 },
+                    { label: "100", count: denominations.notes100 || 0 },
+                    { label: "50", count: denominations.notes50 || 0 },
+                    { label: "20", count: denominations.notes20 || 0 },
+                    { label: "10", count: denominations.notes10 || 0 },
+                ]
+            }
+
+            // 2. Build JSON Payload for IPC
+            const payload = {
+                schoolId,
+                studentId: actualStudentId,
+                studentName: record?.studentName || '',
+                classId: actualClassId,
+                sectionId: actualSectionId || null,
+                amount: Number(feeData.amount),
+                // paymentMode: feeData.paymentMode,
+                paymentMode: feeData.paymentMode as 'cash' | 'bank_transfer' | 'cheque' | 'upi',
+                remarks: feeData.remarks,
+                newOld: record?.newOld || 'new',
+                academicYear: selectedAcademicYear,
+                
+                // Bus bypassed for now per instructions
+                isBusApplicable: false, 
+                busPoint: null,
+
+                manualDueAllocation: feeData.manualDueAllocation,
+                paidHeads: feeData.manualDueAllocation ? feeData.paidHeads : {},
+
+                cashDenominations: cashArray,
+                referenceNumber: feeData.referenceNumber,
+                bankName: feeData.bankName,
+                chequeDate: feeData.paymentMode === 'cheque' ? feeData.chequeDate : undefined,
+                
+                // Hardcoding collectedBy for now, replace with actual user ID if available in auth
+                collectedBy: user?._id, 
+                files: [] // Ignored for IPC compatibility 
+            }
+
+            // 3. Trigger Backend
+            await window.api.feeCollection.collectFee(payload)
+
+            // 4. Reset & Close
+            setFeeData({
+                amount: '', paymentMode: 'cash', referenceNumber: '', bankName: '', chequeDate: '', remarks: '', manualDueAllocation: false, paidHeads: {}
+            })
+            setDenominations({ notes500: 0, notes200: 0, notes100: 0, notes50: 0, notes20: 0, notes10: 0 })
+            
+            toast.success("Fee collected successfully!")
+            refetch()
+            onClose()
+        } catch (err: any) {
+            toast.error(err?.message || "Fee collection failed. Please try again.")
+        } finally {
+            setIsSubmitting(false)
+        }
+    }
+
+    return (
+        <SideModal isOpen={isOpen} onClose={onClose} title="Collect Fee">
+            <form onSubmit={handleFeeSubmit} className="flex flex-col h-full gap-6 pr-2">
+                <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-5 pr-2">
+
+                    {/* Summary Box */}
+                    <div className="flex items-center gap-3 bg-primary-soft/50 border border-primary/20 rounded-xl p-4 shadow-sm">
+                        <Wallet className="text-primary" size={24} />
+                        <div className="flex flex-col">
+                            <p className="text-xs text-primary font-bold uppercase tracking-wider">Total Dues Available</p>
+                            <p className="text-xl font-bold text-heading">
+                                ₹{totalDues}
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Amount Input */}
+                    <Input
+                        id="amount" type="number" label="Amount Received (₹)"
+                        value={feeData.amount} onChange={(e) => setFeeData({ ...feeData, amount: e.target.value })}
+                        required min="1" placeholder="e.g., 5000"
+                    />
+
+                    {/* --- MANUAL ALLOCATION TOGGLE & UI --- */}
+                    <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-4 shadow-sm">
+                        <Toggle
+                            checked={feeData.manualDueAllocation}
+                            onChange={(checked) => setFeeData({ ...feeData, manualDueAllocation: checked })}
+                            label="Manual Fee Allocation"
+                            description="Turn off for Auto-FIFO (pays oldest dues first)."
+                        />
+
+                        {feeData.manualDueAllocation && (
+                            <div className="pt-4 border-t border-border-soft flex flex-col gap-3">
+                                <div className="flex justify-between items-center mb-1">
+                                    <h4 className="text-xs font-bold text-muted uppercase tracking-wider">Allocate to Heads</h4>
+                                    <span className={`text-xs font-bold px-2.5 py-1 rounded-md shadow-sm border ${isManualValid && feeData.amount ? 'bg-success-soft text-success border-success/20' : 'bg-danger-soft text-danger border-danger/20'}`}>
+                                        Allocated: ₹{calculatedManualTotal} / ₹{feeData.amount || 0}
+                                    </span>
+                                </div>
+
+                                {effectiveHeadsToRender.map((headName, index) => {
+                                    const due = Number(fDues?.[headName] ?? 0)
+                                    return (
+                                        <Input
+                                            key={`${headName}-${index}`}
+                                            id={`m_${headName.replace(/\s+/g, '_')}`}
+                                            type="number"
+                                            label={`${headName} (Max ₹${due})`}
+                                            value={feeData.paidHeads[headName] || ''}
+                                            onChange={(e) => setFeeData({
+                                                ...feeData,
+                                                paidHeads: {
+                                                    ...feeData.paidHeads,
+                                                    [headName]: Math.max(0, Number(e.target.value))
+                                                }
+                                            })}
+                                            max={due}
+                                        />
+                                    )
+                                })}
+
+                                {!isManualValid && feeData.amount && (
+                                    <div className="flex items-center gap-2 mt-1 text-xs text-danger bg-danger-soft p-2.5 rounded-lg border border-danger/20">
+                                        <AlertCircle size={14} />
+                                        <p className="font-medium">Allocation total does not match Amount Received.</p>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* --- PAYMENT MODE SELECTION --- */}
+                    <div className="flex flex-col gap-1.5 pt-2">
+                        <Label>Payment Mode</Label>
+                        <select 
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-heading focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors" 
+                            value={feeData.paymentMode} 
+                            onChange={(e) => setFeeData({ ...feeData, paymentMode: e.target.value })}
+                        >
+                            <option value="cash">Cash</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="cheque">Cheque</option>
+                            <option value="upi">UPI</option>
+                        </select>
+                    </div>
+
+                    {/* --- CASH DENOMINATIONS UI --- */}
+                    {feeData.paymentMode === 'cash' && (
+                        <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-4 shadow-sm">
+                            <div className="flex justify-between items-center border-b border-border-soft pb-3">
+                                <h4 className="text-xs font-bold text-heading uppercase tracking-wider">Cash Denominations</h4>
+                                <span className={`text-xs font-bold px-2.5 py-1 rounded-md shadow-sm border ${isCashValid && feeData.amount ? 'bg-success-soft text-success border-success/20' : 'bg-danger-soft text-danger border-danger/20'}`}>
+                                    Total: ₹{calculatedCashTotal} / ₹{feeData.amount || 0}
+                                </span>
+                            </div>
+                            
+                            <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                                {[500, 200, 100, 50, 20, 10].map((note) => (
+                                    <div key={note} className="flex items-center gap-3 bg-background border border-border px-3 py-2 rounded-lg">
+                                        <span className="text-xs font-bold text-muted w-10 shrink-0">₹{note}</span>
+                                        <span className="text-xs text-muted">x</span>
+                                        <input
+                                            type="number" min="0" placeholder="0"
+                                            className="w-full bg-transparent text-sm text-heading outline-none text-right font-medium"
+                                            value={denominations[`notes${note}` as keyof typeof denominations] || ''}
+                                            onChange={(e) => setDenominations({ ...denominations, [`notes${note}`]: Number(e.target.value) || 0 })}
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+
+                            {!isCashValid && feeData.amount && (
+                                <div className="flex items-center gap-2 mt-1 text-xs text-danger bg-danger-soft p-2.5 rounded-lg border border-danger/20">
+                                    <AlertCircle size={14} />
+                                    <p className="font-medium">Denomination total does not match Amount Received.</p>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {/* --- BANK / CHEQUE UI --- */}
+                    {(feeData.paymentMode === 'bank_transfer' || feeData.paymentMode === 'upi' || feeData.paymentMode === 'cheque') && (
+                        <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-4 shadow-sm">
+                            <Input 
+                                id="referenceNumber" 
+                                label={feeData.paymentMode === 'upi' ? "UPI Reference ID" : "Reference / Cheque Number"} 
+                                value={feeData.referenceNumber} 
+                                onChange={(e) => setFeeData({ ...feeData, referenceNumber: e.target.value })} 
+                                required 
+                            />
+                            <Input 
+                                id="bankName" 
+                                label="Bank Name" 
+                                value={feeData.bankName} 
+                                onChange={(e) => setFeeData({ ...feeData, bankName: e.target.value })} 
+                                required 
+                            />
+
+                            {feeData.paymentMode === 'cheque' && (
+                                <Input 
+                                    id="chequeDate" 
+                                    type="date" 
+                                    label="Cheque Date" 
+                                    value={feeData.chequeDate} 
+                                    onChange={(e) => setFeeData({ ...feeData, chequeDate: e.target.value })} 
+                                    required 
+                                />
+                            )}
+                        </div>
+                    )}
+
+                    {/* --- REMARKS --- */}
+                    <div className="flex flex-col gap-1.5 pt-2">
+                        <Input 
+                            id="remarks" 
+                            label="Remarks / Note (Optional)" 
+                            value={feeData.remarks} 
+                            onChange={(e) => setFeeData({ ...feeData, remarks: e.target.value })} 
+                        />
+                    </div>
+                </div>
+
+                {/* --- SUBMIT FOOTER --- */}
+                <div className="mt-auto pt-5 flex justify-end gap-3 border-t border-border shrink-0">
+                    <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
+                        Cancel
+                    </Button>
+                    <Button 
+                        type="submit" 
+                        variant="primary" 
+                        isLoading={isSubmitting} 
+                        disabled={!canSubmit || isSubmitting}
+                        title={!actualClassId ? "Disabled: Student is not assigned to a class" : ""}
+                    >
+                        Process Payment
+                    </Button>
+                </div>
+            </form>
+        </SideModal>
+    )
+}

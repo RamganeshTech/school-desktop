@@ -49,6 +49,11 @@ export const billBookRepo = {
     return rows.map(parseBillBookRow)
   },
 
+  findActiveBillBookForSchool(schoolId: string): BillBookOutput | null {
+    const row = db.prepare(`SELECT * FROM bill_books WHERE schoolId = ? AND isActive = 1 LIMIT 1`).get(schoolId)
+    return row ? parseBillBookRow(row) : null
+  },
+
   // Scope is caller-controlled on purpose — createBillBook passes an
   // academicYear, updateBillBook's activation branch passes null to match
   // the (possibly unintentional) whole-school scope in the source. See the

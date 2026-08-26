@@ -1,0 +1,804 @@
+import { useState, useEffect, useCallback } from 'react'
+import { useParams, useNavigate, Outlet, useLocation, useSearchParams } from 'react-router-dom'
+
+// Icons
+import {
+    ArrowLeft, BookOpen, Tags, IndianRupee, Trash2, CheckCircle,
+    AlertCircle, Pen, Check, X, CheckCheck, Clock, Wallet, Loader2,
+    Receipt,
+    ExternalLink,
+    Paperclip,
+    Undo
+} from 'lucide-react'
+
+// UI Components
+import { Button } from '@renderer/shared/ui/Button'
+import { SearchSelect } from '@renderer/shared/ui/SearchSelect'
+import { Toggle } from '@renderer/shared/ui/Toggle'
+import { toast } from '@renderer/shared/ui/ToastContext'
+
+// Utilities & Hooks
+import { useRoleCheck } from '@renderer/hooks/useRoleCheck'
+import { getAcademicYears } from '@renderer/lib/getAcademicYears'
+import InfoTooltip from '@renderer/shared/ui/InfoTooltip'
+
+// Sub-components (Ensure these are also converted to desktop IPCs later)
+import AssignClass from './AssignClass'
+import CollectFeeModal, { BUS_FEE_HEADS } from './CollectFeeModal'
+import ApplyConcession from './ApplyConcession'
+// import CollectFeeModal, { BUS_FEE_HEADS } from './CollectFeeModal'
+
+export default function StudentRecordSingle() {
+    const { studentId } = useParams<{ studentId: string }>()
+    const [searchParams] = useSearchParams()
+    const studentAcademicYear = searchParams.get("academicYear")
+
+    const navigate = useNavigate()
+    const location = useLocation()
+
+    // --- Permissions ---
+    const { isPrincipal, isCorrespondent, isAccountant, isVicePrincipal, isAdmin, isTeacher } = useRoleCheck()
+    const canCollectFee = isCorrespondent || isAccountant || isAdmin
+    const canAssignClass = isCorrespondent || isAccountant || isAdmin || isTeacher
+    const canRevertFee = isCorrespondent || isAccountant || isPrincipal || isAdmin
+    const canVerifyConcession = isCorrespondent || isAdmin || isPrincipal || isVicePrincipal
+    const canConcession = isCorrespondent || isAdmin || isPrincipal || isAccountant
+    const canDeleteStudentRecord = isCorrespondent
+    const canUpdateConcession = isCorrespondent
+
+    // --- State ---
+    const [schoolId, setSchoolId] = useState<string | null>(null)
+    const [schoolData, setSchoolData] = useState<any>(null)
+    const [selectedAcademicYear, setSelectedAcademicYear] = useState<string>(studentAcademicYear || "")
+
+    const [studentProfile, setStudentProfile] = useState<any>(null) // 🌟 ADD THIS
+    const [record, setRecord] = useState<any>(null)
+    const [feeConfig, setFeeConfig] = useState<any>(null)
+    const [isLoading, setIsLoading] = useState(true)
+    const [isFetching, setIsFetching] = useState(false)
+
+    // Modal & Interaction States
+    const [isFeeModalOpen, setIsFeeModalOpen] = useState(false)
+    const [isAssignModalOpen, setIsAssignModalOpen] = useState(false)
+    const [isConcessionModalOpen, setIsConcessionModalOpen] = useState(false)
+    const [concessionModalMode, setConcessionModalMode] = useState<'apply' | 'update'>('apply')
+
+    const [revertingReceiptId, setRevertingReceiptId] = useState<string | null>(null)
+
+    const [isEditingType, setIsEditingType] = useState(false)
+    const [pendingNewOld, setPendingNewOld] = useState<'new' | 'old'>('new')
+
+    // const [concessionData, setConcessionData] = useState({
+    //     type: 'amount',
+    //     value: '',
+    //     remark: '',
+    //     classId: '',
+    //     sectionId: '',
+    //     newOld: 'new',
+    //     busPoint: ''
+    // })
+
+    const academicYearOptions = getAcademicYears()
+
+    // --- Data Fetching ---
+    // --- Data Fetching ---
+    const loadRecordData = useCallback(async () => {
+        if (!schoolId || !studentId || !selectedAcademicYear) return
+
+        setIsFetching(true)
+        try {
+            // 1. Fetch Record
+            const res = await window.api.studentRecord.getById({
+                schoolId,
+                studentId,
+                academicYear: selectedAcademicYear
+            })
+
+            if (res) {
+                setRecord(res)
+                setPendingNewOld(res.newOld ?? 'new')
+
+                // setConcessionData(prev => ({
+                //     ...prev,
+                //     type: res.concession?.type || 'amount',
+                //     value: res.concession?.value || '',
+                //     remark: res.concession?.remark || '',
+                //     classId: res.classId || '',
+                //     sectionId: res.sectionId || '',
+                //     newOld: res.newOld || 'new',
+                // }))
+            }
+
+            // 🌟 2. Fetch standalone student profile to cover missing backend data
+            try {
+                const profileRes = await window.api.student.getById(studentId)
+                if (profileRes) setStudentProfile(profileRes.data || profileRes)
+            } catch (err) {
+                console.warn('Could not load standalone student profile', err)
+            }
+
+            // 3. Fetch Fee Config
+            try {
+                const config = await window.api.feeStructureConfig.getFeeConfig({ schoolId })
+                if (config) setFeeConfig(config)
+            } catch (err) {
+                console.warn('Fee configuration not loaded:', err)
+            }
+        } catch (error: any) {
+            toast.error(error.message || "Failed to load student record")
+        } finally {
+            setIsLoading(false)
+            setIsFetching(false)
+        }
+    }, [schoolId, studentId, selectedAcademicYear])
+
+
+    // Initial Setup
+    useEffect(() => {
+        window.api.school.getCurrent().then(school => {
+            if (school) {
+                setSchoolId(school._id)
+                setSchoolData(school)
+                if (!selectedAcademicYear) {
+                    setSelectedAcademicYear(school.currentAcademicYear || "")
+                }
+            } else {
+                setIsLoading(false)
+            }
+        })
+    }, [selectedAcademicYear])
+
+    // Trigger data load when dependencies are ready
+    useEffect(() => {
+        if (schoolId && selectedAcademicYear) {
+            loadRecordData()
+        }
+    }, [schoolId, selectedAcademicYear, loadRecordData])
+
+
+    // --- Derived Variables ---
+    // const isRecordCreated = !!record?._id
+
+    // Using the flat offline mapping properties
+    const fStruct = record?.feeStructure || {}
+    const fPaid = record?.feePaid || {}
+    const fDues = record?.dues || {}
+    const orderedHeads = feeConfig?.feeHeads || []
+
+    // const standardHeadNames = orderedHeads.map((h: any) => h.feeHead)
+    // const effectiveHeadNames = record?.isBusApplicable
+    //     ? [...standardHeadNames, ...BUS_FEE_HEADS]
+    //     : standardHeadNames
+
+    // 1. Pull heads from feeConfig if present, otherwise extract from the record's feeStructure keys
+    const rawHeadsFromConfig = (feeConfig?.feeHeads || []).map((h: any) => h.feeHead)
+    const rawHeadsFromRecord = Object.keys(fStruct || {})
+
+    // Combine both unique sets of heads
+    const combinedHeads = Array.from(new Set([...rawHeadsFromConfig, ...rawHeadsFromRecord]))
+
+    const effectiveHeadNames = record?.isBusApplicable
+        ? [...combinedHeads, ...BUS_FEE_HEADS]
+        : combinedHeads
+
+    const concession = record?.concession || {}
+    const receipts = record?.receipts || []
+    const profileImgUrl = record?.studentImage?.url || record?.studentId?.studentImage?.url
+    const actualRollNumber = record?.rollNumber || record?.nonMandatory?.rollNumber || 'N/A'
+
+    // 🌟 Safely fallback to the fetched profile if the record is missing them
+    const displayStudentName = record?.studentName || studentProfile?.studentName || 'Unknown Student'
+    const displaySrId = record?.srId || studentProfile?.srId || 'N/A'
+
+    const displayClassName = record?.className || record?.classId?.name || 'Unassigned'
+    const displaySectionName = record?.sectionName || record?.sectionId?.name || 'Unassigned'
+
+    const getActiveTermLabel = () => {
+        if (!schoolData?.currentAcademicYear || !schoolData?.academicTermDates?.length) return "Term Status"
+
+        const currentTimeline = schoolData.academicTermDates.find(
+            (timeline: any) => timeline?.academicYear === schoolData.currentAcademicYear
+        )
+        if (!currentTimeline) return "Term Status"
+
+        const today = new Date().getTime()
+        const firstTerm = currentTimeline?.firstTerm ? new Date(currentTimeline.firstTerm).getTime() : null
+        const secondTerm = currentTimeline?.secondTerm ? new Date(currentTimeline.secondTerm).getTime() : null
+        const thirdTerm = currentTimeline?.thirdTerm ? new Date(currentTimeline.thirdTerm).getTime() : null
+
+        if (thirdTerm && today >= thirdTerm) return "III Term Status"
+        if (secondTerm && today >= secondTerm) return "II Term Status"
+        if (firstTerm && today >= firstTerm) return "I Term Status"
+
+        return "Term Status"
+    }
+    const termLabel = getActiveTermLabel()
+
+    // --- Handlers ---
+    const handleToggleStatus = async (newStatus: boolean) => {
+        if (!record || !schoolId || !studentId) return
+        try {
+            await window.api.studentRecord.toggleStudentRecordStatus({
+                schoolId,
+                studentId,
+                isActive: newStatus,
+                academicYear: selectedAcademicYear
+            })
+            toast.success("Status Updated!")
+            loadRecordData()
+        } catch (error: any) {
+            toast.error(error.message || "Status not updated!")
+        }
+    }
+
+    const handleSaveNewOld = async () => {
+        // if (!record || pendingNewOld === record.newOld) {
+        if (!record || !schoolId || !studentId || pendingNewOld === record.newOld) {
+            setIsEditingType(false)
+            return
+        }
+        try {
+            await window.api.studentRecord.updateNewOldType({
+                schoolId: schoolId!,
+                studentId,
+                newOld: pendingNewOld,
+                academicYear: selectedAcademicYear
+            })
+            toast.success("Student Record Updated!")
+            setIsEditingType(false)
+            loadRecordData()
+        } catch (error: any) {
+            toast.error(error.message || "Failed to update type!")
+        }
+    }
+
+    const handleRevertFee = async (receiptId: string) => {
+        const remarks = window.prompt("Enter reason for reverting this transaction:")
+        if (remarks === null) return // User cancelled
+
+        setRevertingReceiptId(receiptId)
+        try {
+            // Note: Update this IPC call if your backend route is named differently
+            await window.api.feeTransaction.revert({
+                receiptId,
+                status: 'cancelled',
+                remarks: remarks || 'Reverted by admin'
+            })
+            toast.success("Transaction reverted successfully!")
+            loadRecordData() // Reload the data
+        } catch (error: any) {
+            toast.error(error?.message || "Failed to revert transaction.")
+        } finally {
+            setRevertingReceiptId(null)
+        }
+    }
+
+    const totalSuccessfullyPaid = receipts
+        .filter((tx: any) => tx.status === 'success')
+        .reduce((sum: number, tx: any) => sum + (Number(tx.amountPaid) || 0), 0)
+
+    const handleDelete = async (id: string, name: string) => {
+        if (window.confirm(`Are you sure you want to permanently delete records for ${name} for this academic year ${selectedAcademicYear}? This action cannot be undone.`)) {
+            try {
+                await window.api.studentRecord.deleteStudentRecord({ id })
+                toast.success(`Student data for ${name} has been reset for academic year ${selectedAcademicYear}`)
+                loadRecordData()
+            } catch (error: any) {
+                toast.error(error.message || "Operation failed")
+            }
+        }
+    }
+
+    // NOTE: Concession handlers are mapped to hypothetical window.api.concession IPC calls.
+    // If you haven't built these IPCs yet, these functions will need adjustments once you do.
+    const openUpdateConcessionModal = () => {
+        setConcessionModalMode('update')
+        setIsConcessionModalOpen(true)
+    }
+
+    // const handleConcessionSubmit = async (e: React.FormEvent) => {
+    //     e.preventDefault()
+    //     toast.info("Concession submission needs to be wired to the new local backend.")
+    //     setIsConcessionModalOpen(false)
+    // }
+
+    const handleVerify = async () => {
+        toast.info("Concession verification needs to be wired to the new local backend.")
+    }
+
+    // --- Renders ---
+    if (isLoading) return (
+        <div className="w-full h-64 flex flex-col items-center justify-center bg-surface rounded-xl border border-border">
+            <Loader2 className="animate-spin text-primary mb-4" size={32} />
+            <p className="text-muted text-sm font-medium">Loading record...</p>
+        </div>
+    )
+
+    if (!record) return (
+        <div className="p-6 text-center text-danger bg-danger-soft border border-danger/20 rounded-xl">
+            Failed to load record details.
+        </div>
+    )
+
+    if (location.pathname.includes("fee-transaction")) {
+        return <Outlet />
+    }
+
+    return (
+        // <div className="w-full h-full flex flex-col space-y-6 animate-in fade-in duration-300 overflow-y-auto custom-scrollbar p-2 pb-10">
+        <div className="w-full h-full flex flex-col gap-3 animate-in fade-in duration-300 overflow-y-auto custom-scrollbar p-2 pb-10">
+
+            {/* --- Header & Quick Actions --- */}
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-surface p-6 rounded-xl border border-border shadow-sm shrink-0">
+                <div className="flex items-center gap-4">
+                    <button onClick={() => navigate(-1)} className="w-10 h-10 cursor-pointer rounded-lg border border-border flex items-center justify-center text-muted hover:bg-surface-hover transition-colors">
+                        <ArrowLeft size={16} />
+                    </button>
+                    <div className="w-16 h-16 rounded-full bg-primary-soft text-primary flex items-center justify-center font-bold text-xl border border-primary/20 overflow-hidden shrink-0">
+                        {profileImgUrl ? (
+                            <img src={profileImgUrl} alt="profile" className="w-full h-full object-cover" />
+                        ) : (
+                            record?.studentName?.charAt(0).toUpperCase() || 'S'
+                        )}
+                    </div>
+                    <div className="min-w-0">
+                        <h1 className="text-xl lg:text-2xl font-bold text-heading flex items-center gap-3 truncate">
+                            {displayStudentName}
+                        </h1>
+                        <p className="text-sm text-muted mt-1 truncate">
+                            SR-ID: {displaySrId}
+                        </p>
+                    </div>
+                </div>
+
+                {/* Right Action Cluster */}
+                <div className="flex flex-wrap items-center justify-start lg:justify-end gap-3 w-full lg:w-auto">
+
+                    <div className="w-full sm:w-48 relative -top-[9px]">
+                        <SearchSelect
+                            label="Academic Year"
+                            options={academicYearOptions}
+                            value={selectedAcademicYear}
+                            onChange={(opt) => setSelectedAcademicYear(String(opt?.value || ''))}
+                            placeholder="Select Year..."
+                        />
+                    </div>
+
+                    {canConcession && (
+                        <div className="h-10 flex items-center bg-surface-raised px-4 rounded-lg border border-border transition-colors hover:bg-surface-hover">
+                            <Toggle
+                                checked={record?.isActive || false}
+                                onChange={handleToggleStatus}
+                                label="Active Status"
+                                disabled={isFetching}
+                            // isLoading={isFetching}
+                            // className="border border-border bg-surface-hover peer-checked:bg-primary"
+                            // thumbClassName="border border-border"
+                            />
+                        </div>
+                    )}
+
+                    {canAssignClass && (
+                        <Button
+                            variant="outline"
+                            className="h-10 text-sm font-bold tracking-wide"
+                            onClick={() => setIsAssignModalOpen(true)}
+                            leftIcon={<BookOpen size={15} />}
+                        >
+                            Manage Class
+                        </Button>
+                    )}
+
+                    {canConcession && (
+                        <Button
+                            variant="outline"
+                            className="h-10 text-sm font-bold tracking-wide"
+                            onClick={() => {
+                                setConcessionModalMode('apply')
+                                setIsConcessionModalOpen(true)
+                            }}
+                            leftIcon={<Tags size={15} />}
+                        >
+                            Concession
+                        </Button>
+                    )}
+
+                    {canCollectFee && (
+                        <Button
+                            variant="primary"
+                            className="h-10 text-sm font-bold tracking-wide shadow-sm"
+                            onClick={() => setIsFeeModalOpen(true)}
+                            leftIcon={<IndianRupee size={15} />}
+                        >
+                            Collect Fee
+                        </Button>
+                    )}
+
+                    {(canDeleteStudentRecord && record?._id) && (
+                        <div className='flex gap-2 items-center'>
+                            <Button
+                                variant="danger"
+                                className="h-10 text-sm font-bold tracking-wide shadow-sm text-danger bg-danger/10"
+                                leftIcon={<Trash2 size={15} />}
+                                onClick={() => handleDelete(record._id, record.studentName)}
+                                title="Delete Record"
+                            >
+                                Reset Data
+                            </Button>
+                            <InfoTooltip description={`This will reset all data (along with fee receipts) for ${selectedAcademicYear} which cannot be retained`} />
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* --- Top Info Grids (Academic & Concession) --- */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                {/* Academic & Class Details */}
+                <section className="bg-surface p-6 rounded-xl border border-border shadow-sm flex flex-col gap-4">
+                    <div className="flex items-center justify-between border-b border-border-soft pb-3 mb-2">
+                        <div className="flex items-center gap-2">
+                            <BookOpen className="text-primary" size={16} />
+                            <h3 className="font-bold text-heading tracking-wider uppercase text-xs">Academic Information</h3>
+                        </div>
+
+                        <div className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border flex items-center gap-1.5 shadow-sm ${record?.feeStatus === "paid"
+                            ? 'bg-success-soft text-success border-success/20'
+                            : 'bg-danger-soft text-danger border-danger/20'
+                            }`}>
+                            {record?.feeStatus === "paid" ? <CheckCircle size={12} /> : <AlertCircle size={12} />}
+                            {termLabel}: {record?.feeStatus || 'not paid'}
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-y-5 gap-x-6">
+                        <div className='flex flex-col gap-4'>
+                            <div>
+                                <p className="text-muted text-[11px] font-bold uppercase tracking-wider">Class & Section</p>
+                                <p className="font-semibold text-body text-sm mt-1">
+                                    {displayClassName} - {displaySectionName}
+                                </p>
+                            </div>
+                            <div>
+                                <p className="text-muted text-[11px] font-bold uppercase tracking-wider">Bus Point</p>
+                                <p className="font-semibold text-body text-sm mt-1">
+                                    {record?.busPoint?.routeName || "No bus point mentioned"}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className='flex flex-col gap-4'>
+                            <div>
+                                <p className="text-muted text-[11px] font-bold uppercase tracking-wider">Roll Number</p>
+                                <p className="font-semibold text-body text-sm mt-1">{actualRollNumber}</p>
+                            </div>
+
+                            <div className="flex items-center gap-2 mt-1">
+                                {!isEditingType ? (
+                                    <>
+                                        <p className="text-xs text-muted font-medium capitalize">
+                                            Admission: <span className="font-bold text-heading">{record?.newOld || 'N/A'}</span>
+                                        </p>
+                                        <button
+                                            onClick={() => {
+                                                setPendingNewOld(record?.newOld ?? 'new')
+                                                setIsEditingType(true)
+                                            }}
+                                            className="cursor-pointer text-muted hover:text-primary transition-colors p-1"
+                                        >
+                                            <Pen size={12} />
+                                        </button>
+                                    </>
+                                ) : (
+                                    <div className="flex items-center gap-2">
+                                        <select
+                                            value={pendingNewOld}
+                                            onChange={(e) => setPendingNewOld(e.target.value as 'new' | 'old')}
+                                            disabled={isFetching}
+                                            className="text-xs font-medium border border-border rounded-md px-2 py-1.5 bg-surface-raised text-body outline-none focus:border-primary disabled:opacity-50"
+                                        >
+                                            <option value="new">New</option>
+                                            <option value="old">Old</option>
+                                        </select>
+
+                                        <button onClick={handleSaveNewOld} disabled={isFetching} className="text-success hover:text-success/80 p-1">
+                                            {isFetching ? <Loader2 className="animate-spin" size={14} /> : <Check size={16} />}
+                                        </button>
+                                        <button onClick={() => setIsEditingType(false)} disabled={isFetching} className="text-danger hover:text-danger/80 p-1">
+                                            <X size={16} />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* BOTTOM TAGS */}
+                        <div className="col-span-2 flex flex-wrap gap-3 pt-3 border-t border-border-soft">
+                            <span className={`px-2.5 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider border flex items-center gap-1.5 shadow-sm ${record?.isFullyPaid ? 'bg-success-soft text-success border-success/20' : 'bg-surface-raised text-muted border-border'
+                                }`}>
+                                {record?.isFullyPaid ? <CheckCheck size={14} /> : <Clock size={14} />}
+                                Fully Paid: {record?.isFullyPaid ? 'Yes' : 'Pending'}
+                            </span>
+                        </div>
+                    </div>
+                </section>
+
+                {/* Concession Details */}
+                <div className="bg-surface p-6 rounded-xl border border-border shadow-sm flex flex-col gap-4">
+                    <div className="flex items-center justify-between gap-2 border-b border-border-soft pb-3 mb-2">
+                        <div className="flex items-center gap-2">
+                            <Tags className="text-primary" size={16} />
+                            <h3 className="font-bold text-heading tracking-wider uppercase text-xs">Concession Details</h3>
+                        </div>
+
+                        {concession?.isApplied && (
+                            <div className="flex items-center gap-2">
+                                {canUpdateConcession && (
+                                    <Button variant="outline" size="sm" onClick={openUpdateConcessionModal} leftIcon={<Pen size={12} />}>
+                                        Update
+                                    </Button>
+                                )}
+
+                                {concession?.approvedBy ? (
+                                    <div className="flex items-center gap-1.5 text-success bg-success-soft border border-success/20 px-2.5 py-1 rounded-md text-[10px] uppercase font-bold tracking-wider shadow-sm">
+                                        <CheckCircle size={12} /> Verified
+                                    </div>
+                                ) : (canVerifyConcession ? (
+                                    <Button variant="primary" size="sm" onClick={handleVerify} leftIcon={<Check size={14} />}>
+                                        Approve
+                                    </Button>
+                                ) : null)}
+                            </div>
+                        )}
+                    </div>
+
+                    {concession?.isApplied ? (
+                        <div className="space-y-4">
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p className="text-muted text-[11px] font-bold uppercase tracking-wider">Type</p>
+                                    <p className="font-semibold text-body text-sm mt-1 capitalize">{concession?.type || 'N/A'}</p>
+                                </div>
+                                <div>
+                                    <p className="text-muted text-[11px] font-bold uppercase tracking-wider">Discount Value</p>
+                                    <p className="font-bold text-primary text-sm mt-1">
+                                        {concession?.type === 'percentage' ? `${concession?.value || 0}%` : `₹${concession?.value || 0}`}
+                                        <span className="text-[11px] text-muted ml-1.5 font-medium">(Value: ₹{concession?.inAmount || 0})</span>
+                                    </p>
+                                </div>
+                            </div>
+                            <div>
+                                <p className="text-muted text-[11px] font-bold uppercase tracking-wider">Remarks / Reason</p>
+                                <p className="text-sm text-body bg-surface-raised p-2.5 rounded-lg border border-border mt-1.5 capitalize">
+                                    {concession?.remark || 'No remarks provided'}
+                                </p>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="flex-1 flex flex-col items-center justify-center text-center text-muted h-32">
+                            <Tags size={32} className="mb-3 opacity-20" />
+                            <p className="text-sm font-medium">No concession applied to this record.</p>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* --- UNIFIED FINANCIAL SUMMARY TABLE --- */}
+            <div className="bg-surface p-0 rounded-xl border border-border shadow-sm overflow-hidden">
+                <div className="flex items-center justify-between border-b border-border-strong p-5">
+                    <div className="flex items-center gap-2">
+                        <Wallet className="text-primary" size={18} />
+                        <h3 className="font-bold text-heading tracking-wider uppercase text-xs">Financial Summary</h3>
+                    </div>
+                </div>
+
+                <div className="overflow-x-auto custom-scrollbar">
+                    <table className="w-full text-left text-sm whitespace-nowrap">
+                        <thead className="bg-background text-heading uppercase text-[11px] font-bold tracking-wider border-b border-border-strong">
+                            <tr>
+                                <th className="px-5 py-4">Fee Category</th>
+                                <th className="px-5 py-4 text-right">Total Fee (Structure)</th>
+                                <th className="px-5 py-4 text-right text-success">Amount Paid</th>
+                                <th className="px-5 py-4 text-right text-danger">Current Due</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border-soft">
+                            {effectiveHeadNames.length === 0 ? (
+                                <tr>
+                                    <td colSpan={4} className="py-6 text-center text-xs text-muted font-medium">
+                                        No fee structure defined or assigned for this student yet.
+                                    </td>
+                                </tr>
+                            ) : (
+                                <>
+                                    {effectiveHeadNames.map((headName: string, index: number) => (
+                                        <tr key={`${headName}-${index}`} className="hover:bg-surface-hover transition-colors group">
+                                            <td className="px-5 py-3.5 font-semibold text-body">{headName}</td>
+                                            <td className="px-5 py-3.5 text-right font-medium">₹{fStruct?.[headName] ?? 0}</td>
+                                            <td className="px-5 py-3.5 text-right text-success font-bold">₹{fPaid?.[headName] ?? 0}</td>
+                                            <td className="px-5 py-3.5 text-right text-danger font-bold">₹{fDues?.[headName] ?? 0}</td>
+                                        </tr>
+                                    ))}
+
+                                    {/* Totals Row */}
+                                    <tr className="bg-primary-soft/30 border-t-2 border-border-strong">
+                                        <td className="px-5 py-4 font-bold text-heading uppercase tracking-wider text-xs">Grand Total</td>
+                                        <td className="px-5 py-4 text-right font-bold text-heading">
+                                            ₹{effectiveHeadNames.reduce((sum: number, headName: string) => sum + Number(fStruct?.[headName] ?? 0), 0)}
+                                        </td>
+                                        <td className="px-5 py-4 text-right text-success font-bold">
+                                            ₹{effectiveHeadNames.reduce((sum: number, headName: string) => sum + Number(fPaid?.[headName] ?? 0), 0)}
+                                        </td>
+                                        <td className="px-5 py-4 text-right text-danger font-bold">
+                                            ₹{effectiveHeadNames.reduce((sum: number, headName: string) => sum + Number(fDues?.[headName] ?? 0), 0)}
+                                        </td>
+                                    </tr>
+                                </>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+
+            {/* =========================================================
+                TRANSACTION HISTORY (FEE TRANSCRIPT)
+            ========================================================= */}
+            <div className="bg-surface p-0 rounded-xl border border-border shadow-sm overflow-hidden mt-6">
+                <section className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-strong p-5 gap-4">
+                    <div className="flex items-center gap-2">
+                        <Receipt className="text-primary" size={18} />
+                        <h3 className="font-bold text-heading tracking-wider uppercase text-xs">Transaction History</h3>
+                    </div>
+
+                    <div className='flex flex-wrap items-center gap-3'>
+                        {/* Right Side: Total Amount Paid */}
+                        {receipts.length > 0 && (
+                            <div className="flex items-center gap-3 bg-surface-raised border-l-4 border-primary px-4 py-2 rounded-r-xl shadow-sm shrink-0">
+                                <div className="w-9 h-9 rounded-lg bg-primary-soft flex items-center justify-center text-primary shadow-inner">
+                                    <Wallet size={16} />
+                                </div>
+                                <div className="flex flex-col gap-0.5">
+                                    <span className="text-[10px] font-bold text-muted uppercase tracking-wider">
+                                        Total Amount
+                                    </span>
+                                    <span className="text-sm font-bold text-heading leading-tight">
+                                        ₹{totalSuccessfullyPaid.toLocaleString('en-IN')}
+                                    </span>
+                                </div>
+
+                                <div className="flex flex-col gap-0.5 ml-2 pl-3 border-l border-border">
+                                    <span className="text-[10px] font-bold text-muted uppercase tracking-wider">
+                                        Transactions
+                                    </span>
+                                    <span className="text-sm font-bold text-heading leading-tight">
+                                        {receipts.length} Receipts
+                                    </span>
+                                </div>
+                            </div>
+                        )}
+
+                        <button
+                            className="flex items-center gap-1.5 cursor-pointer text-primary hover:text-primary/80 transition-colors bg-primary-soft px-3 py-2 rounded-lg"
+                            onClick={() => navigate(`fee-transaction`)}
+                        >
+                            <span className="text-xs font-bold tracking-wide uppercase">Full View</span>
+                            <ExternalLink size={14} />
+                        </button>
+                    </div>
+                </section>
+
+                <div className="overflow-x-auto custom-scrollbar">
+                    {receipts.length > 0 ? (
+                        <table className="w-full text-left text-sm whitespace-nowrap">
+                            <thead className="bg-background text-heading uppercase text-[11px] font-bold tracking-wider border-b border-border-strong">
+                                <tr>
+                                    <th className="px-5 py-4">Receipt No</th>
+                                    <th className="px-5 py-4">Bill No</th>
+                                    <th className="px-5 py-4">Payment Mode</th>
+                                    <th className="px-5 py-4">Collected By</th>
+                                    <th className="px-5 py-4 text-right">Amount</th>
+                                    <th className="px-5 py-4 text-center">Status</th>
+                                    <th className="px-5 py-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-border-soft">
+                                {receipts.map((tx: any) => (
+                                    <tr key={tx._id} className="hover:bg-surface-hover transition-colors">
+                                        <td className="px-5 py-3">
+                                            <p className="font-semibold text-body">{tx.receiptNo || 'N/A'}</p>
+                                            <p className="text-[11px] font-medium text-muted mt-0.5">{new Date(tx.paymentDate).toLocaleString()}</p>
+                                        </td>
+                                        <td className="px-5 py-3">
+                                            <p className="font-semibold text-body">{tx?.billNo || 'N/A'}</p>
+                                        </td>
+                                        <td className="px-5 py-3">
+                                            <p className="text-xs font-bold text-body capitalize">{tx.paymentMode.replace('_', ' ')}</p>
+                                            {(tx.referenceNumber || tx.bankName) && (
+                                                <p className="text-[11px] font-medium text-muted mt-0.5 truncate max-w-[150px]">Ref: {tx.referenceNumber} | {tx.bankName}</p>
+                                            )}
+                                        </td>
+                                        <td className="px-5 py-3 text-xs font-medium text-body">
+                                            {tx.collectedBy || 'System'}
+                                        </td>
+                                        <td className="px-5 py-3 text-right font-bold text-heading">
+                                            ₹{tx.amountPaid || 0}
+                                        </td>
+                                        <td className="px-5 py-3 text-center">
+                                            <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border shadow-sm ${tx.status === 'success' ? 'bg-success-soft text-success border-success/20' :
+                                                tx.status === 'pending' || tx.status === 'draft' ? 'bg-warning-soft text-warning border-warning/20' :
+                                                    'bg-danger-soft text-danger border-danger/20'
+                                                }`}>
+                                                {tx.status}
+                                            </span>
+                                        </td>
+                                        <td className="px-5 py-3 text-right">
+                                            <div className="flex items-center justify-end gap-3">
+                                                {tx.proofUpload?.length > 0 && (
+                                                    <a href={tx.proofUpload[0].url} target="_blank" rel="noopener noreferrer" className="text-primary hover:text-primary/80 transition-colors p-1" title="View Attachment">
+                                                        <Paperclip size={14} />
+                                                    </a>
+                                                )}
+                                                {(canRevertFee && tx.status === 'success') && (
+                                                    revertingReceiptId === tx._id ? (
+                                                        <Loader2 className="animate-spin text-muted" size={14} />
+                                                    ) : (
+                                                        <button
+                                                            onClick={() => handleRevertFee(tx._id)}
+                                                            disabled={revertingReceiptId !== null}
+                                                            className="text-danger hover:text-danger/80 transition-colors p-1 disabled:opacity-50"
+                                                            title="Revert Transaction"
+                                                        >
+                                                            <Undo size={14} />
+                                                        </button>
+                                                    )
+                                                )}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    ) : (
+                        <div className="flex flex-col items-center justify-center text-center text-muted py-12">
+                            <Receipt size={32} className="mb-3 opacity-20" />
+                            <p className="text-sm font-medium">No transactions recorded yet.</p>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+
+            <CollectFeeModal
+                isOpen={isFeeModalOpen}
+                onClose={() => setIsFeeModalOpen(false)}
+                selectedAcademicYear={selectedAcademicYear}
+                schoolId={schoolId!}
+                record={record}
+                refetch={loadRecordData}
+                feeConfig={feeConfig}
+            />
+
+
+            <ApplyConcession
+                isOpen={isConcessionModalOpen}
+                onClose={() => setIsConcessionModalOpen(false)}
+                mode={concessionModalMode}
+                record={record}
+                schoolId={schoolId!}
+                selectedAcademicYear={selectedAcademicYear}
+                onSuccess={loadRecordData}
+            />
+
+            <AssignClass
+                isOpen={isAssignModalOpen}
+                onClose={() => setIsAssignModalOpen(false)}
+                record={record} // Pass the data from useGetStudentRecordById
+                schoolId={schoolId!}
+                refetch={loadRecordData} // Pass the refetch function so the table updates
+                selectedAcademicYear={selectedAcademicYear}
+            />
+
+        </div>
+    )
+}

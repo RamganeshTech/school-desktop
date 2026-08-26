@@ -16,6 +16,8 @@ import { SchoolOutput } from './types/school.types'
 import StudentProfile from './pages/student/StudentProfile'
 import StudentMain from './pages/student/StudentMain'
 import AdmissionFormSingle from './pages/admission/AdmissionSingle'
+import StudentRecordMain from './pages/student_record/StudentRecordMain'
+import StudentRecordSingle from './pages/student_record/StudentRecordSingle'
 
 type AppStatus = 'checking' | 'no-school' | 'needs-login' | 'ready'
 
@@ -113,10 +115,13 @@ function App(): JSX.Element {
           <Route path="single/:id" element={<AdmissionFormSingle isAdmin={true} />} />
         </Route>
         <Route path="/users" element={<UserListMain />} />
+        <Route path="/student-record" element={<StudentRecordMain />} >
+          <Route path="single/:studentId" element={<StudentRecordSingle />} />
+        </Route>
         <Route path="/students" element={<StudentMain />} >
           <Route path="profile/:studentId" element={<StudentProfile />} />
-
         </Route>
+        <Route path="*" element={<div>no page found</div>} />
       </Route>
     </Routes>
   )

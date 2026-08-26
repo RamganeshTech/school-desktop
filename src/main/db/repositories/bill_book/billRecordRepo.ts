@@ -1,4 +1,5 @@
 // src/main/db/repos/billRecordRepo.ts
+import { randomUUID } from 'crypto';
 import { db } from '../../../config/db'
 import type { BillRecordListFilters, BillRecordListItem } from '../../../types/billRecord.types'
 
@@ -83,5 +84,43 @@ export const billRecordRepo = {
     }))
 
     return { records, total }
+  },
+
+    findLastBillRecordForBook(schoolId: string, billBookId: string): { billNumber: string } | null {
+    const row = db
+      .prepare(
+        `SELECT billNumber FROM bill_records WHERE schoolId = ? AND billBookId = ? ORDER BY createdAt DESC LIMIT 1`
+      )
+      .get(schoolId, billBookId)
+    return (row as { billNumber: string } | undefined) ?? null
+  },
+
+  createBillRecord(input: {
+    schoolId: string
+    academicYear: string | null
+    billBookId: string
+    studentId: string
+    feeReceiptId: string
+    billNumber: string
+  }): void {
+    db.prepare(
+      `
+      INSERT INTO bill_records (
+        _id, schoolId, academicYear, billBookId, studentId, feeReceiptId, billNumber, createdAt, updatedAt
+      ) VALUES (
+        @_id, @schoolId, @academicYear, @billBookId, @studentId, @feeReceiptId, @billNumber, @createdAt, @updatedAt
+      )
+    `
+    ).run({
+      _id: randomUUID(),
+      schoolId: input.schoolId,
+      academicYear: input.academicYear,
+      billBookId: input.billBookId,
+      studentId: input.studentId,
+      feeReceiptId: input.feeReceiptId,
+      billNumber: input.billNumber,
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    })
   }
 }

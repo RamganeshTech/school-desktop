@@ -13,7 +13,8 @@ import {
     Pencil,
     X,
     Save,
-    ImagePlus
+    ImagePlus,
+    Settings
 } from 'lucide-react'
 import { toast } from '@renderer/shared/ui/ToastContext'
 import { Tabs, type TabItem } from '@renderer/shared/ui/Tabs'
@@ -26,12 +27,14 @@ import { getAcademicYears } from '@renderer/lib/getAcademicYears'
 import type { SchoolOutput } from '@renderer/types/school.types'
 import { AcademicDateTimelineConfig } from './AcademicDateTimelineConfig'
 import { AdmissionBookConfiguration } from './admission/AdmissionBookConfiguration'
+import BillBookConfig from './billBook/BillBookConfig'
 
 const TABS: TabItem[] = [
     { id: 'general', label: 'General' },
     { id: 'social', label: 'Social' },
     { id: 'academic-term-date', label: 'Academic Dates' },
-    { id: 'admission', label: 'Admission Book' }
+    { id: 'admission', label: 'Admission Book' },
+    { id: 'billBook', label: 'Bill Book' }
 ]
 
 function InfoRow({ icon, label, value }: { icon?: ReactNode; label: string; value: ReactNode }): JSX.Element {
@@ -246,6 +249,20 @@ export function SchoolConfiguration(): JSX.Element {
 
     return (
         <div className="w-full max-w-full mx-auto flex flex-col gap-6">
+
+            {/* --- PAGE HEADING --- */}
+            <div className="flex items-center gap-3 border-b border-border pb-4 shrink-0 mt-2">
+                <div className="w-10 h-10 rounded-lg flex items-center justify-center text-primary">
+                    <Settings size={20} strokeWidth={2.5} />
+                </div>
+                <div className="flex flex-col">
+                    <h1 className="text-xl !font-bold text-heading">School Configuration</h1>
+                    <p className="text-xs text-muted !font-medium mt-0.5">
+                        Manage general settings, academic terms, admission books, and bill books.
+                    </p>
+                </div>
+            </div>
+
             <Tabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
 
             {activeTab === 'general' && (
@@ -442,6 +459,10 @@ export function SchoolConfiguration(): JSX.Element {
 
             {activeTab === 'admission' && (
                 <AdmissionBookConfiguration />
+            )}
+
+            {activeTab === 'billBook' && (
+                <BillBookConfig />
             )}
         </div>
     )

@@ -406,5 +406,89 @@ export const studentRecordRepo = {
     ).run({ _id: recordId, updatedAt: Date.now() })
 
     return this.findById(recordId)
+  },
+
+
+    upsertStudentRecordFeeCollection(params: {
+    schoolId: string
+    studentId: string
+    academicYear: string
+    studentName: string | null
+    classId: string
+    className: string | null
+    sectionId: string | null
+    sectionName: string
+    newOld: string
+    isActive: boolean
+    feeStructure: Record<string, number>
+    feePaid: Record<string, number>
+    dues: Record<string, number>
+    isBusApplicable: boolean
+    busPoint: string | null
+    isFullyPaid: boolean
+    feeStatus: string | null
+  }): StudentRecordOutput {
+    const now = Date.now()
+    const defaultConcession = JSON.stringify({
+      isApplied: false, type: null, value: 0, inAmount: 0, remark: null, proof: null, approvedBy: null
+    })
+
+    db.prepare(
+      `
+      INSERT INTO student_records (
+        _id, schoolId, studentId, academicYear, studentName,
+        classId, className, sectionId, sectionName, newOld,
+        feeStructure, feePaid, dues, concession,
+        isActive, isBusApplicable, isFullyPaid, busPoint, feeStatus,
+        createdAt, updatedAt
+      ) VALUES (
+        @_id, @schoolId, @studentId, @academicYear, @studentName,
+        @classId, @className, @sectionId, @sectionName, @newOld,
+        @feeStructure, @feePaid, @dues, @concession,
+        @isActive, @isBusApplicable, @isFullyPaid, @busPoint, @feeStatus,
+        @createdAt, @updatedAt
+      )
+      ON CONFLICT(studentId, academicYear) DO UPDATE SET
+        studentName = @studentName,
+        classId = @classId,
+        className = @className,
+        sectionId = @sectionId,
+        sectionName = @sectionName,
+        newOld = @newOld,
+        feeStructure = @feeStructure,
+        feePaid = @feePaid,
+        dues = @dues,
+        isActive = @isActive,
+        isBusApplicable = @isBusApplicable,
+        isFullyPaid = @isFullyPaid,
+        busPoint = @busPoint,
+        feeStatus = @feeStatus,
+        updatedAt = @updatedAt
+    `
+    ).run({
+      _id: randomUUID(),
+      schoolId: params.schoolId,
+      studentId: params.studentId,
+      academicYear: params.academicYear,
+      studentName: params.studentName,
+      classId: params.classId,
+      className: params.className,
+      sectionId: params.sectionId,
+      sectionName: params.sectionName,
+      newOld: params.newOld,
+      feeStructure: JSON.stringify(params.feeStructure),
+      feePaid: JSON.stringify(params.feePaid),
+      dues: JSON.stringify(params.dues),
+      concession: defaultConcession, // only used on INSERT — untouched on conflict since not in SET clause
+      isActive: params.isActive ? 1 : 0,
+      isBusApplicable: params.isBusApplicable ? 1 : 0,
+      isFullyPaid: params.isFullyPaid ? 1 : 0,
+      busPoint: params.busPoint,
+      feeStatus: params.feeStatus,
+      createdAt: now,
+      updatedAt: now
+    })
+
+    return this.findByStudentAndYear(params.studentId, params.academicYear) as StudentRecordOutput
   }
 }

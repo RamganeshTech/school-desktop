@@ -233,8 +233,11 @@ export default function AdmissionFormCompo({
                                     </Button>
                                 )}
                                 {onUpdateStatus && formData.status !== 'Approved' && (
-                                    <Button variant="ghost" size="sm" onClick={() => onUpdateStatus('Approved')} isLoading={isUpdatingStatus} className="hover:text-success hover:bg-success-soft">
-                                        <CheckCircle size={14} className="mr-1.5 text-success" /> Approve
+                                    <Button variant="ghost" size="sm" onClick={() => onUpdateStatus('Approved')}
+                                    
+                                    leftIcon={<CheckCircle size={14} className="mr-1.5 text-success" />}
+                                    isLoading={isUpdatingStatus} className="hover:text-success hover:bg-success-soft">
+                                         Approve
                                     </Button>
                                 )}
                                 {canEdit && (
