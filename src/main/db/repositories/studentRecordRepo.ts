@@ -490,5 +490,122 @@ export const studentRecordRepo = {
     })
 
     return this.findByStudentAndYear(params.studentId, params.academicYear) as StudentRecordOutput
+  },
+
+
+    applyFeeTransactionRevertToStudentRecord(
+    recordId: string,
+    feePaid: Record<string, number>,
+    dues: Record<string, number>,
+    isFullyPaid: boolean,
+    feeStatus: string | null
+  ): StudentRecordOutput {
+    const existing = this.findById(recordId)
+    if (!existing) throw new Error('Linked Student Record not found')
+
+    db.prepare(
+      `UPDATE student_records
+       SET feePaid = @feePaid, dues = @dues, isFullyPaid = @isFullyPaid, feeStatus = @feeStatus, updatedAt = @updatedAt
+       WHERE _id = @_id`
+    ).run({
+      _id: recordId,
+      feePaid: JSON.stringify(feePaid),
+      dues: JSON.stringify(dues),
+      isFullyPaid: isFullyPaid ? 1 : 0,
+      feeStatus,
+      updatedAt: Date.now()
+    })
+
+    return this.findById(recordId) as StudentRecordOutput
+  },
+
+
+    applyConcessionToStudentRecord(
+    recordId: string,
+    concession: {
+      isApplied: boolean
+      type: 'amount' | 'percentage'
+      value: number
+      inAmount: number
+      remark: string | null
+      proof: unknown | null
+      approvedBy: string | null
+    }
+  ): StudentRecordOutput {
+    const existing = this.findById(recordId)
+    if (!existing) throw new Error('Student record not found')
+
+    db.prepare(
+      `UPDATE student_records
+       SET concession = @concession, isFullyPaid = 0, isActive = 0, updatedAt = @updatedAt
+       WHERE _id = @_id`
+    ).run({
+      _id: recordId,
+      concession: JSON.stringify(concession),
+      updatedAt: Date.now()
+    })
+
+    return this.findById(recordId) as StudentRecordOutput
+  },
+
+    // Distinct from applyConcessionToStudentRecord — that one (first-time
+  // apply) also flips isActive false; this one (editing an existing
+  // concession) leaves isActive untouched, matching the source exactly.
+  updateStudentRecordConcessionDetails(
+    recordId: string,
+    concession: {
+      isApplied: boolean
+      type: 'amount' | 'percentage'
+      value: number
+      inAmount: number
+      remark: string | null
+      proof: unknown | null
+      approvedBy: string | null
+    }
+  ): StudentRecordOutput {
+    const existing = this.findById(recordId)
+    if (!existing) throw new Error('Student Record not found')
+
+    db.prepare(
+      `UPDATE student_records SET concession = @concession, isFullyPaid = 0, updatedAt = @updatedAt WHERE _id = @_id`
+    ).run({
+      _id: recordId,
+      concession: JSON.stringify(concession),
+      updatedAt: Date.now()
+    })
+
+    return this.findById(recordId) as StudentRecordOutput
+  },
+
+  // Read-modify-write on just the .proof key, preserving the rest of the
+  // concession object (type/value/remark/approvedBy untouched).
+  updateStudentRecordConcessionProof(recordId: string, proof: unknown): StudentRecordOutput {
+    const existing = this.findById(recordId)
+    if (!existing) throw new Error('Record not found')
+
+     const concession = {
+      ...existing.concession,
+      proof
+    }
+
+
+    db.prepare(
+      `UPDATE student_records SET concession = @concession, updatedAt = @updatedAt WHERE _id = @_id`
+    ).run({ _id: recordId, concession: JSON.stringify(concession), updatedAt: Date.now() })
+
+    return this.findById(recordId) as StudentRecordOutput
+  },
+
+  setStudentRecordConcessionApprover(recordId: string, approverId: string): StudentRecordOutput {
+    const existing = this.findById(recordId)
+    if (!existing || !existing.concession) throw new Error('Student Record not found.')
+
+    const concession = { ...existing.concession, approvedBy: approverId }
+
+    db.prepare(
+      `UPDATE student_records SET concession = @concession, updatedAt = @updatedAt WHERE _id = @_id`
+    ).run({ _id: recordId, concession: JSON.stringify(concession), updatedAt: Date.now() })
+
+    return this.findById(recordId) as StudentRecordOutput
   }
 }

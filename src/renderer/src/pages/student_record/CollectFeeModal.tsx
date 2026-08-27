@@ -7,8 +7,10 @@ import { Input } from '@renderer/shared/ui/Input'
 import { Button } from '@renderer/shared/ui/Button'
 import { Toggle } from '@renderer/shared/ui/Toggle'
 import { toast } from '@renderer/shared/ui/ToastContext'
-import { Label } from '@renderer/shared/ui/Label'
+// import { Label } from '@renderer/shared/ui/Label'
 import { authStore } from '@renderer/state/authStore'
+import { PaymentModeType } from '@renderer/types/studentrecord.types'
+import { SearchSelect } from '@renderer/shared/ui/SearchSelect'
 
 interface FeeHeadItem {
     feeHead: string;
@@ -27,7 +29,25 @@ interface CollectFeeModalProps {
     feeConfig: { feeHeads: FeeHeadItem[] } | null
 }
 
+interface FeeFormState {
+        amount: string
+        paymentMode: PaymentModeType
+        referenceNumber: string
+        bankName: string
+        chequeDate: string
+        remarks: string
+        manualDueAllocation: boolean
+        paidHeads: Record<string, number>
+    }
+
 export const BUS_FEE_HEADS = ["bus first term", "bus second term", "bus third term"]
+
+const PAYMENT_MODE_OPTIONS = [
+  { label: 'Cash', value: 'cash' },
+  { label: 'Bank Transfer', value: 'bank_transfer' },
+  { label: 'Cheque', value: 'cheque' },
+  { label: 'UPI', value: 'upi' }
+]
 
 export default function CollectFeeModal({
     isOpen,
@@ -53,7 +73,7 @@ export default function CollectFeeModal({
     const fDues = record?.dues || {}
 
     // --- State Management ---
-    const [feeData, setFeeData] = useState({
+    const [feeData, setFeeData] = useState<FeeFormState>({
         amount: '',
         paymentMode: 'cash',
         referenceNumber: '',
@@ -119,38 +139,70 @@ export default function CollectFeeModal({
             }
 
             // 2. Build JSON Payload for IPC
+            // const payload = {
+            //     schoolId,
+            //     studentId: actualStudentId,
+            //     studentName: record?.studentName || '',
+            //     classId: actualClassId,
+            //     sectionId: actualSectionId || null,
+            //     amount: Number(feeData.amount),
+            //     // paymentMode: feeData.paymentMode,
+            //     paymentMode: feeData.paymentMode as 'cash' | 'bank_transfer' | 'cheque' | 'upi',
+            //     remarks: feeData.remarks,
+            //     newOld: record?.newOld || 'new',
+            //     academicYear: selectedAcademicYear,
+                
+            //     // Bus bypassed for now per instructions
+            //     isBusApplicable: false, 
+            //     busPoint: null,
+
+            //     manualDueAllocation: feeData.manualDueAllocation,
+            //     paidHeads: feeData.manualDueAllocation ? feeData.paidHeads : {},
+
+            //     cashDenominations: cashArray,
+            //     referenceNumber: feeData.referenceNumber,
+            //     bankName: feeData.bankName,
+            //     chequeDate: feeData.paymentMode === 'cheque' ? feeData.chequeDate : undefined,
+                
+            //     // Hardcoding collectedBy for now, replace with actual user ID if available in auth
+            //     collectedBy: user?._id, 
+            //     files: [] // Ignored for IPC compatibility 
+            // }
+
+
+            // 2. Build JSON Payload for IPC
             const payload = {
                 schoolId,
                 studentId: actualStudentId,
-                studentName: record?.studentName || '',
+                studentName: record?.studentName || null, // Backend accepts string | null
                 classId: actualClassId,
                 sectionId: actualSectionId || null,
                 amount: Number(feeData.amount),
-                // paymentMode: feeData.paymentMode,
-                paymentMode: feeData.paymentMode as 'cash' | 'bank_transfer' | 'cheque' | 'upi',
-                remarks: feeData.remarks,
+                paymentMode: feeData.paymentMode,
+                remarks: feeData.remarks || undefined,
                 newOld: record?.newOld || 'new',
                 academicYear: selectedAcademicYear,
                 
-                // Bus bypassed for now per instructions
                 isBusApplicable: false, 
                 busPoint: null,
 
                 manualDueAllocation: feeData.manualDueAllocation,
-                paidHeads: feeData.manualDueAllocation ? feeData.paidHeads : {},
+                paidHeads: feeData.manualDueAllocation ? feeData.paidHeads : undefined, // Backend expects undefined if not manual
 
-                cashDenominations: cashArray,
-                referenceNumber: feeData.referenceNumber,
-                bankName: feeData.bankName,
+                // Only send cash denominations if payment mode is cash
+                cashDenominations: feeData.paymentMode === 'cash' ? cashArray : undefined,
+                
+                // Only send reference info if it's NOT cash
+                referenceNumber: feeData.paymentMode !== 'cash' ? feeData.referenceNumber : undefined,
+                bankName: feeData.paymentMode !== 'cash' ? feeData.bankName : undefined,
                 chequeDate: feeData.paymentMode === 'cheque' ? feeData.chequeDate : undefined,
                 
-                // Hardcoding collectedBy for now, replace with actual user ID if available in auth
-                collectedBy: user?._id, 
-                files: [] // Ignored for IPC compatibility 
+                collectedBy: user?._id || 'admin', // Fallback to 'admin' to prevent undefined errors
+                files: undefined // Backend processes files, passing undefined safely skips it
             }
 
             // 3. Trigger Backend
-            await window.api.feeCollection.collectFee(payload)
+            await window.api.studentRecord.collectFee(payload)
 
             // 4. Reset & Close
             setFeeData({
@@ -162,6 +214,7 @@ export default function CollectFeeModal({
             refetch()
             onClose()
         } catch (err: any) {
+            console.log("err", err)
             toast.error(err?.message || "Fee collection failed. Please try again.")
         } finally {
             setIsSubmitting(false)
@@ -197,7 +250,7 @@ export default function CollectFeeModal({
                             checked={feeData.manualDueAllocation}
                             onChange={(checked) => setFeeData({ ...feeData, manualDueAllocation: checked })}
                             label="Manual Fee Allocation"
-                            description="Turn off for Auto-FIFO (pays oldest dues first)."
+                            // description="Turn off for Auto-FIFO (pays oldest dues first)."
                         />
 
                         {feeData.manualDueAllocation && (
@@ -241,18 +294,22 @@ export default function CollectFeeModal({
                     </div>
 
                     {/* --- PAYMENT MODE SELECTION --- */}
+                    {/* --- PAYMENT MODE SELECTION --- */}
+                    {/* --- PAYMENT MODE SELECTION --- */}
                     <div className="flex flex-col gap-1.5 pt-2">
-                        <Label>Payment Mode</Label>
-                        <select 
-                            className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-heading focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors" 
-                            value={feeData.paymentMode} 
-                            onChange={(e) => setFeeData({ ...feeData, paymentMode: e.target.value })}
-                        >
-                            <option value="cash">Cash</option>
-                            <option value="bank_transfer">Bank Transfer</option>
-                            <option value="cheque">Cheque</option>
-                            <option value="upi">UPI</option>
-                        </select>
+                        <SearchSelect
+                            label="Payment Mode"
+                            options={PAYMENT_MODE_OPTIONS}
+                            value={feeData.paymentMode}
+                            onChange={(opt: any) => {
+                                const selectedMode = (opt?.value || 'cash') as 'cash' | 'cheque' | 'upi' | 'bank_transfer'
+                                setFeeData((prev) => ({
+                                    ...prev,
+                                    paymentMode: selectedMode
+                                }))
+                            }}
+                            placeholder="Select Payment Mode..."
+                        />
                     </div>
 
                     {/* --- CASH DENOMINATIONS UI --- */}

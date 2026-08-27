@@ -18,6 +18,10 @@ import StudentMain from './pages/student/StudentMain'
 import AdmissionFormSingle from './pages/admission/AdmissionSingle'
 import StudentRecordMain from './pages/student_record/StudentRecordMain'
 import StudentRecordSingle from './pages/student_record/StudentRecordSingle'
+import FeeStructureConfig from './pages/feeStructureConfig/FeeStructureConfig'
+import FeeStructureMain from './pages/feeStructure/FeeStructureMain'
+import FeeStructureSingle from './pages/feeStructure/FeeStructureSingle'
+import FeeTransactionMain from './pages/student_record/fee_transaction/FeeTransactionMain'
 
 type AppStatus = 'checking' | 'no-school' | 'needs-login' | 'ready'
 
@@ -110,13 +114,21 @@ function App(): JSX.Element {
         <Route path="/school" element={<SchoolConfiguration />} />
         <Route path="/classes" element={<ClassList />} />
         <Route path="/sections" element={<SectionList />} />
+        <Route path="/feestructure-config" element={<FeeStructureConfig />} />
+
+        <Route path="/feestructure" element={<FeeStructureMain />} >
+          <Route path="single/:classId" element={<FeeStructureSingle />} />
+        </Route>
+
         <Route path="/admission" element={<AdmissionFormMain />} >
           {/* <Route path="single/:id" element={<AdmissionFormSingle />} /> */}
           <Route path="single/:id" element={<AdmissionFormSingle isAdmin={true} />} />
         </Route>
         <Route path="/users" element={<UserListMain />} />
         <Route path="/student-record" element={<StudentRecordMain />} >
-          <Route path="single/:studentId" element={<StudentRecordSingle />} />
+          <Route path="single/:studentId" element={<StudentRecordSingle />} >
+            <Route path="fee-transaction/:studentRecordId" element={<FeeTransactionMain />} />
+          </Route>
         </Route>
         <Route path="/students" element={<StudentMain />} >
           <Route path="profile/:studentId" element={<StudentProfile />} />

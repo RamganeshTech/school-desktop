@@ -10,9 +10,9 @@ export interface CashDenominationInput {
 export interface PaidHeadsInput {
   [feeHead: string]: number
 }
-
 export interface ProofFileInput {
   path: string
+  fileBuffer?: Uint8Array
   originalName: string
   mimeType: string
 }
@@ -62,7 +62,5 @@ export interface ApplyConcessionPayload {
   remark?: string | null
   academicYear: string
   newOld: 'new' | 'old'
-  requestedByRole?: string // TODO: see flag — no server-side auth context offline
-  proofFile?: ProofFileInput | null
+  proofFile: ProofFileInput // mandatory for every role, no exemption
 }
-

@@ -8,13 +8,13 @@ import type { UserCreateInput, UserUpdateInput } from '../main/db/repositories/u
 import { AdmissionFormFilter, AdmissionFormOutput, AdmissionFormStatus } from '../main/db/repositories/admission_repo/admissionFormRepo'
 import { CreateStudentPayload } from '../main/services/studentService'
 import { StudentFilters, StudentUpdateInput } from '../main/db/repositories/studentRepo'
-import { AssignStudentToClassPayload, GetAllStudentRecordsPayload, GetStudentRecordPayload, RemoveStudentFromClassPayload } from '../main/types/studentrecord.types'
+import { ApproveConcessionPayload, AssignStudentToClassPayload, GetAllStudentRecordsPayload, GetStudentRecordPayload, RemoveStudentFromClassPayload, RevertFeeTransactionPayload, UpdateConcessionDetailsPayload, UploadConcessionProofPayload } from '../main/types/studentrecord.types'
 import { DeleteStudentRecordPayload, ToggleStudentRecordStatusPayload, UpdateStudentRecordNewOldTypePayload } from '../main/ipc/studentRecordIPC'
 import { GetBillRecordsPayload } from '../main/types/billRecord.types'
 import { CreateBillBookPayload, DeleteBillBookPayload, EditBillNumberPayload, UpdateBillBookPayload } from '../main/types/billbook.types'
 import { GetFeeConfigPayload, UpsertFeeConfigPayload } from '../main/types/feeStructureConfig.types'
 import { DeleteFeeStructurePayload, GetFeeStructureByClassPayload, SetFeeStructurePayload } from '../main/types/feeStructure.types'
-import { CollectFeePayload } from '../main/types/feeCollection.types'
+import { ApplyConcessionPayload, CollectFeePayload } from '../main/types/feeCollection.types'
 
 export const api = {
   school: {
@@ -208,12 +208,23 @@ export const api = {
       ipcRenderer.invoke('studentRecord:assignStudentToClass', payload),
 
     removeStudentFromClass: (payload: RemoveStudentFromClassPayload) =>
-      ipcRenderer.invoke('studentRecord:removeStudentFromClass', payload)
-  },
+      ipcRenderer.invoke('studentRecord:removeStudentFromClass', payload),
 
-  feeCollection: {
     collectFee: (payload: CollectFeePayload) =>
-      ipcRenderer.invoke('feeCollection:collectFee', payload)
+      ipcRenderer.invoke('studentRecord:collectFee', payload),
+
+    revertFeeTransaction: (payload: RevertFeeTransactionPayload) =>
+      ipcRenderer.invoke('studentRecord:revertFeeTransaction', payload),
+
+    applyConcession: (payload: ApplyConcessionPayload) =>
+      ipcRenderer.invoke('studentRecord:applyConcession', payload),
+
+    updateConcessionDetails: (payload: UpdateConcessionDetailsPayload) =>
+      ipcRenderer.invoke('studentRecord:updateConcessionDetails', payload),
+    uploadConcessionProof: (payload: UploadConcessionProofPayload) =>
+      ipcRenderer.invoke('studentRecord:uploadConcessionProof', payload),
+    approveConcession: (payload: ApproveConcessionPayload) =>
+      ipcRenderer.invoke('studentRecord:approveConcession', payload)
   },
 
   feeStructureConfig: {

@@ -2,6 +2,7 @@
 import { randomUUID } from 'crypto'
 import { db } from '../../config/db'
 import type { FeeTransactionRow, FeeTransactionOutput } from '../../types/feeTransaction.types'
+import { StoredFile } from '../../services/fileStorageService'
 
 export function parseFeeTransactionRow(row: FeeTransactionRow): FeeTransactionOutput {
   return {
@@ -14,7 +15,7 @@ export function parseFeeTransactionRow(row: FeeTransactionRow): FeeTransactionOu
 
 export const feeTransactionRepo = {
 
-    createFeeTransaction(input: {
+  createFeeTransaction(input: {
     schoolId: string
     studentId: string
     recordId: string
@@ -26,7 +27,7 @@ export const feeTransactionRepo = {
     amountPaid: number
     allocation: { feeHead: string; amount: number }[]
     cashDenominations: { label: string; count: number }[]
-    proofUpload: unknown[]
+    proofUpload: StoredFile[]
     referenceNumber?: string
     bankName?: string
     chequeDate?: string
@@ -93,7 +94,7 @@ export const feeTransactionRepo = {
     }
 
     query += ` ORDER BY createdAt DESC`
-    
+
     const rows = db.prepare(query).all(params) as FeeTransactionRow[]
     return rows.map(parseFeeTransactionRow)
   },
@@ -101,6 +102,26 @@ export const feeTransactionRepo = {
   findById(_id: string): FeeTransactionOutput | null {
     const row = db.prepare(`SELECT * FROM fee_transactions WHERE _id = ?`).get(_id) as FeeTransactionRow | undefined
     return row ? parseFeeTransactionRow(row) : null
+  },
+
+
+  revertFeeTransactionStatus(
+    _id: string,
+    params: { status: string; remarks: string; penaltyAmount?: number }
+  ): FeeTransactionOutput {
+    db.prepare(
+      `UPDATE fee_transactions
+       SET status = @status, remarks = @remarks,  updatedAt = @updatedAt
+       WHERE _id = @_id`
+    ).run({
+      _id,
+      status: params.status,
+      remarks: params.remarks,
+      // penaltyAmount: params.penaltyAmount ?? null,
+      updatedAt: Date.now()
+    })
+
+    return this.findById(_id) as FeeTransactionOutput
   },
 
   updateStatusAndRemarks(_id: string, status: string, remarks: string | null): void {

@@ -18,6 +18,13 @@ interface ApplyConcessionProps {
     onSuccess: () => void // Triggers refetch/loadRecordData
 }
 
+interface ConcessionFormState {
+    type: 'amount' | 'percentage'
+    value: string
+    remark: string
+    busPoint: string
+}
+
 export default function ApplyConcession({
     isOpen,
     onClose,
@@ -31,7 +38,7 @@ export default function ApplyConcession({
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [concessionFile, setConcessionFile] = useState<File | null>(null)
     
-    const [concessionData, setConcessionData] = useState({
+    const [concessionData, setConcessionData] = useState<ConcessionFormState>({
         type: 'amount',
         value: '',
         remark: '',
@@ -59,8 +66,14 @@ export default function ApplyConcession({
 
         if (!record || !schoolId) return
         if (!selectedAcademicYear) {
-            toast.error("Academic Year is missing")
-            return
+            return toast.error("Academic Year is missing")
+        }
+
+        const isVerified = !!record.concession?.approvedBy
+
+        // 1. Proof is mandatory ONLY for new applications
+        if (mode === 'apply' && !concessionFile) {
+            return toast.error("Proof document is mandatory.")
         }
 
         setIsSubmitting(true)
@@ -68,33 +81,56 @@ export default function ApplyConcession({
         try {
             const targetStudentId = typeof record.studentId === 'object' ? record.studentId._id : record.studentId
 
-            // NOTE FOR ELECTRON: Web FormData cannot be sent over IPC directly. 
-            // If you need to upload a file, you usually pass the file.path (Electron specific) 
-            // or convert the file to a Base64 string before sending it to the main process.
-            const payload = {
-                schoolId,
-                studentId: targetStudentId,
-                studentRecordId: record._id, // Needed for update
-                academicYear: selectedAcademicYear,
-                studentName: record.studentName || '',
-                concessionType: concessionData.type,
-                concessionValue: Number(concessionData.value),
-                remark: concessionData.remark,
-                busPoint: concessionData.busPoint,
-                // filePath: concessionFile ? concessionFile.path : null // Example of Electron file handling
+            // 2. Prepare the file payload if a file was selected
+            let proofFilePayload: any = null
+            if (concessionFile) {
+                const fileBuffer = await concessionFile.arrayBuffer()
+                proofFilePayload = {
+                    path: (concessionFile as any).path || '',
+                    fileBuffer: new Uint8Array(fileBuffer),
+                    originalName: concessionFile.name,
+                    mimeType: concessionFile.type,
+                    size: concessionFile.size
+                }
             }
 
             if (mode === 'update') {
-                // Update Existing Concession
-                await window.api.studentRecord.updateConcessionDetails(payload)
+                // --- UPDATE MODE ---
+                // A. Update the text details (type and value)
+                await window.api.studentRecord.updateConcessionDetails({
+                    schoolId,
+                    studentRecordId: record._id,
+                    academicYear: selectedAcademicYear,
+                    concessionType: concessionData.type as 'amount' | 'percentage',
+                    concessionValue: Number(concessionData.value)
+                })
+
+                // B. Upload new proof ONLY if a file is provided AND it's not already verified
+                if (concessionFile && !isVerified) {
+                    await window.api.studentRecord.uploadConcessionProof({
+                        schoolId,
+                        studentRecordId: record._id,
+                        proofFile: proofFilePayload
+                    })
+                }
                 toast.success("Concession updated successfully!")
+
             } else {
-                // Apply New Concession
-                await window.api.studentRecord.applyConcession(payload)
+                // --- APPLY MODE ---
+                await window.api.studentRecord.applyConcession({
+                    schoolId,
+                    studentId: targetStudentId,
+                    academicYear: selectedAcademicYear,
+                    newOld: record.newOld, 
+                    concessionType: concessionData.type as 'amount' | 'percentage',
+                    concessionValue: Number(concessionData.value),
+                    remark: concessionData.remark || null,
+                    proofFile: proofFilePayload
+                })
                 toast.success("Concession applied successfully!")
             }
 
-            onSuccess() // Refetch data
+            onSuccess() 
             onClose()
         } catch (err: any) {
             toast.error(err?.message || `Failed to ${mode} concession.`)
@@ -211,12 +247,26 @@ export default function ApplyConcession({
                             </div>
 
                             {/* File Upload */}
-                            <div className="flex flex-col gap-1.5 p-4 border border-border bg-surface rounded-xl shadow-sm">
+                            {/* <div className="flex flex-col gap-1.5 p-4 border border-border bg-surface rounded-xl shadow-sm">
                                 <Label>Upload Proof Document (Optional)</Label>
                                 <input
                                     type="file"
                                     onChange={(e) => setConcessionFile(e.target.files ? e.target.files[0] : null)}
                                     className="w-full text-xs text-muted file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:bg-primary-soft file:text-primary file:font-bold file:cursor-pointer cursor-pointer"
+                                />
+                            </div> */}
+
+                            {/* File Upload (Mandatory) */}
+                            <div className="flex flex-col gap-2 p-4 border border-border bg-surface rounded-xl shadow-sm">
+                                <Label className="flex items-center gap-1">
+                                    Upload Proof Document <span className="text-danger">*</span>
+                                </Label>
+                                <input
+                                    type="file"
+                                    accept=".pdf,.png,.jpg,.jpeg"
+                                    onChange={(e) => setConcessionFile(e.target.files ? e.target.files[0] : null)}
+                                    className="w-full text-xs text-muted file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:bg-primary-soft file:text-primary file:font-bold file:cursor-pointer cursor-pointer"
+                                    required
                                 />
                             </div>
 

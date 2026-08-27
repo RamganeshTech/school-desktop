@@ -47,13 +47,31 @@ export function ClassList(): JSX.Element {
     })
   }, [loadClasses])
 
+  // const openCreateModal = (): void => {
+  //   setEditingClass(null)
+  //   setForm(EMPTY_FORM)
+  //   setNameError(undefined)
+  //   setIsModalOpen(true)
+  // }
+
+
   const openCreateModal = (): void => {
     setEditingClass(null)
-    setForm(EMPTY_FORM)
+
+    // Calculate the next logical order number based on existing classes
+    const highestOrder = classes.reduce((max, cls) => Math.max(max, cls.order || 0), 0)
+    const nextOrder = highestOrder + 1
+
+    setForm({
+      name: '',
+      order: String(nextOrder), // Automatically prefill the next order
+      hasSections: true
+    })
+    
     setNameError(undefined)
     setIsModalOpen(true)
   }
-
+  
   const openEditModal = (cls: ClassOutput): void => {
     setEditingClass(cls)
     setForm({ name: cls.name, order: String(cls.order), hasSections: cls.hasSections })

@@ -1,7 +1,8 @@
 // src/main/ipc/studentRecordIPC.ts
 import { ipcMain } from 'electron'
 import { studentRecordService } from '../services/studentRecordService'
-import { GetAllStudentRecordsPayload, GetStudentRecordPayload } from '../types/studentrecord.types'
+import { ApproveConcessionPayload, GetAllStudentRecordsPayload, GetStudentRecordPayload, RevertFeeTransactionPayload, UpdateConcessionDetailsPayload, UploadConcessionProofPayload } from '../types/studentrecord.types'
+import { ApplyConcessionPayload, CollectFeePayload } from '../types/feeCollection.types'
 
 export interface UpdateStudentRecordNewOldTypePayload {
     schoolId: string
@@ -54,5 +55,29 @@ export function registerStudentRecordIPC(): void {
 
     ipcMain.handle('studentRecord:removeStudentFromClass', (_event, payload) => {
         return studentRecordService.removeStudentFromClass(payload)
+    })
+
+    ipcMain.handle('studentRecord:collectFee', (_event, payload: CollectFeePayload) => {
+        return studentRecordService.collectFeeAndManageRecord(payload)
+    })
+
+    ipcMain.handle('studentRecord:revertFeeTransaction', (_event, payload: RevertFeeTransactionPayload) => {
+        return studentRecordService.revertFeeTransaction(payload)
+    })
+
+    ipcMain.handle('studentRecord:applyConcession', (_event, payload: ApplyConcessionPayload) => {
+        return studentRecordService.applyConcession(payload)
+    })
+
+    ipcMain.handle('studentRecord:updateConcessionDetails', (_event, payload: UpdateConcessionDetailsPayload) => {
+        return studentRecordService.updateConcessionDetails(payload)
+    })
+
+    ipcMain.handle('studentRecord:uploadConcessionProof', (_event, payload: UploadConcessionProofPayload) => {
+        return studentRecordService.uploadConcessionProof(payload)
+    })
+
+    ipcMain.handle('studentRecord:approveConcession', (_event, payload: ApproveConcessionPayload) => {
+        return studentRecordService.approveConcession(payload)
     })
 }

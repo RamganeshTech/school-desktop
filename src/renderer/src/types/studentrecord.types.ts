@@ -111,6 +111,8 @@ export interface GetAllStudentRecordsPayload {
   hasBusPoint?: boolean
 }
 
+export type PaymentModeType = 'cash' | 'cheque' | 'upi' | 'bank_transfer'
+
 export interface GetStudentRecordPayload {
   schoolId: string
   studentId: string

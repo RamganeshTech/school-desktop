@@ -1,13 +1,52 @@
 // src/main/types/studentRecord.types.ts
 
+import { StoredFile } from "../services/fileStorageService"
+
 export interface ConcessionData {
   isApplied: boolean
   type: 'percentage' | 'amount' | null
   value: number
   inAmount: number
   remark?: string | null
-  proof?: unknown | null
+  proof?: StoredFile | null
   approvedBy?: string | null
+}
+
+export interface UpdateConcessionDetailsPayload {
+  schoolId: string
+  studentRecordId: string
+  concessionType: 'amount' | 'percentage'
+  concessionValue: number
+  academicYear: string
+}
+
+export interface ConcessionProofFileInput {
+  path: string
+  originalName: string
+  mimeType: string
+}
+
+export interface UploadConcessionProofPayload {
+  schoolId: string
+  studentRecordId: string
+  proofFile: ConcessionProofFileInput
+}
+
+export interface ApproveConcessionPayload {
+  studentId: string
+  academicYear: string
+  approverId: string
+}
+
+
+
+
+
+export interface RevertFeeTransactionPayload {
+  receiptId: string
+  status: 'cancelled' | 'bounced'
+  remarks?: string
+  penaltyAmount?: number
 }
 
 export interface AssignStudentToClassPayload {
