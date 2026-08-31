@@ -82,7 +82,13 @@ export const feeTransactionRepo = {
   },
 
   findAll(schoolId: string, filters: { studentId?: string; recordId?: string }): FeeTransactionOutput[] {
-    let query = `SELECT * FROM fee_transactions WHERE schoolId = @schoolId`
+    // let query = `SELECT * FROM fee_transactions WHERE schoolId = @schoolId`
+    let query = `
+      SELECT t.*, u.userName as collectorName, u.role as collectorRole 
+      FROM fee_transactions t
+      LEFT JOIN users u ON t.collectedBy = u._id
+      WHERE t.schoolId = @schoolId
+    `
     const params: any = { schoolId }
 
     if (filters.recordId) {
@@ -95,8 +101,22 @@ export const feeTransactionRepo = {
 
     query += ` ORDER BY createdAt DESC`
 
-    const rows = db.prepare(query).all(params) as FeeTransactionRow[]
-    return rows.map(parseFeeTransactionRow)
+    const rows = db.prepare(query).all(params) as any[]
+    // return rows.map(parseFeeTransactionRow)
+
+    return rows.map(row => {
+      // Keep your existing base parser
+      const tx = parseFeeTransactionRow(row) 
+      
+      // Inject the resolved user object into the output
+      return {
+        ...tx,
+        collectedByUser: row.collectorName ? {
+          userName: row.collectorName,
+          role: row.collectorRole
+        } : null
+      }
+    })
   },
 
   findById(_id: string): FeeTransactionOutput | null {
@@ -107,7 +127,7 @@ export const feeTransactionRepo = {
 
   revertFeeTransactionStatus(
     _id: string,
-    params: { status: string; remarks: string; penaltyAmount?: number }
+    params: { status: string; remarks: string }
   ): FeeTransactionOutput {
     db.prepare(
       `UPDATE fee_transactions

@@ -134,33 +134,42 @@ export function SectionList(): JSX.Element {
 
     return (
         <div className="w-full max-w-full mx-auto flex flex-col gap-6">
-            <section className='flex justify-between'>
-
+            <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 shrink-0 pb-2">
                 <div>
-                    <h2 className="text-lg font-semibold text-heading">Sections</h2>
-                    <p className="text-sm text-muted mt-0.5">Select a class to view and manage its sections</p>
+                    <h1 className="text-2xl !font-bold text-heading flex items-center gap-3">
+                        <Layers className="text-primary" size={28} strokeWidth={2.5} />
+                        Sections
+                    </h1>
+                    <p className="text-sm text-muted !font-medium mt-1">
+                        Select a class to view and manage its sections.
+                    </p>
                 </div>
 
-                <div className="max-w-xs flex gap-2  items-center ">
-                    <SearchSelect
-                        label="Class"
-                        placeholder={isLoadingClasses ? 'Loading classes...' : 'Select a class'}
-                        options={classOptions}
-                        value={selectedClassId}
-                        onChange={(option) => setSelectedClassId(String(option!.value))}
-                        onClear={() => setSelectedClassId(null)}
-                        disabled={isLoadingClasses || classes.length === 0}
-                        emptyMessage="No classes found"
-                    />
+                <div className="w-full md:w-auto flex flex-col sm:flex-row gap-3 items-end">
+                    <div className="w-full sm:w-64">
+                        <SearchSelect
+                            label="Class Filter"
+                            placeholder={isLoadingClasses ? 'Loading classes...' : 'Select a class'}
+                            options={classOptions}
+                            value={selectedClassId}
+                            onChange={(option) => setSelectedClassId(String(option!.value))}
+                            onClear={() => setSelectedClassId(null)}
+                            disabled={isLoadingClasses || classes.length === 0}
+                            emptyMessage="No classes found"
+                        />
+                    </div>
 
-
-                    {selectedClassId && <Button size="sm" className='!mt-5' leftIcon={<Plus size={16} />} onClick={openCreateModal}>
-                        Add section
-                    </Button>}
-
+                    {selectedClassId && (
+                        <Button
+                            variant="primary"
+                            leftIcon={<Plus size={16} strokeWidth={2.5} />}
+                            onClick={openCreateModal}
+                        >
+                            Add Section
+                        </Button>
+                    )}
                 </div>
-
-            </section>
+            </header>
 
             {!selectedClassId ? (
                 <div className="flex flex-col items-center justify-center gap-2 py-16 text-center border border-dashed border-border rounded-xl">
@@ -170,8 +179,8 @@ export function SectionList(): JSX.Element {
             ) : (
                 <>
                     <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-medium text-heading">
-                            Sections in <span className="text-primary">{selectedClass?.name}</span>
+                        <h3 className="text-sm !font-medium text-heading">
+                            Sections in <span className="text-primary !font-bold">{selectedClass?.name}</span>
                         </h3>
 
                     </div>
@@ -180,8 +189,8 @@ export function SectionList(): JSX.Element {
                         <p className="text-sm text-muted text-center py-8">Loading sections...</p>
                     ) : sections.length === 0 ? (
                         <div className="flex flex-col items-center justify-center gap-2 py-12 text-center border border-dashed border-border rounded-xl">
-                            <p className="text-sm text-muted">No sections added for this class yet</p>
-                            <Button size="sm" variant="outline" leftIcon={<Plus size={16} />} onClick={openCreateModal}>
+                            <p className="text-sm text-muted !font-bold ">No sections added for this class yet</p>
+                            <Button size="sm" variant="outline"  leftIcon={<Plus size={16} />} onClick={openCreateModal}>
                                 Add the first section
                             </Button>
                         </div>

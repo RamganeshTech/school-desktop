@@ -17,6 +17,7 @@ export function createUserTable(): void {
       fcmTokens TEXT DEFAULT '[]', -- Serialized JSON array
       assignments TEXT DEFAULT '[]', -- Serialized JSON array: [{ classId, sectionId }]
       studentId TEXT DEFAULT '[]',   -- Serialized JSON array of student IDs (for parent role)
+      permissions TEXT DEFAULT '{}',
       createdAt INTEGER NOT NULL,
       updatedAt INTEGER NOT NULL,
       FOREIGN KEY (schoolId) REFERENCES schools(_id) ON DELETE CASCADE

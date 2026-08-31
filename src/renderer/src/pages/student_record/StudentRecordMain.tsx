@@ -2,7 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
     Search, Filter, X, Loader2, FolderOpen,
-    Eye, Tags, GraduationCap, Circle
+    Eye, Tags, GraduationCap, Circle,
+    FileSpreadsheet
 } from 'lucide-react'
 
 // Hooks & UI
@@ -32,6 +33,7 @@ export default function StudentRecordMain() {
     // const canDelete = isCorrespondent // Uncomment if you want to restrict deletion
 
     // --- State ---
+    const [isImporting, setIsImporting] = useState(false)
     const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false)
     const [isLoading, setIsLoading] = useState(true)
     const [isFetchingNextPage, setIsFetchingNextPage] = useState(false)
@@ -164,6 +166,39 @@ export default function StudentRecordMain() {
         setFilters(prev => ({ ...prev, [key]: value }))
     }
 
+    const handleImportClick = async () => {
+        if (!schoolId) return
+
+        try {
+            setIsImporting(true)
+
+            // 1. Trigger the native Electron file dialog
+            const filePath = await window.api.studentRecord.pickImportFile()
+            if (!filePath) return // User cancelled
+
+            // 2. Send the real file path to the backend for processing
+            const summary = await window.api.studentRecord.importRecords({
+                schoolId,
+                filePath,
+                academicYear: filters.academicYear // Fallback for rows missing a year
+            })
+
+            // 3. Handle the response summary
+            if (summary.insertedCount > 0) {
+                toast.success(`Successfully imported ${summary.insertedCount} student records.`)
+                loadRecords(1, false) // Refresh the table
+            }
+            if (summary.skippedCount > 0) {
+                toast.warning(`Skipped ${summary.skippedCount} rows due to errors. Check console for details.`)
+                console.warn('Import Errors:', summary.errors)
+            }
+        } catch (error: any) {
+            toast.error(error?.message || 'Failed to import records')
+        } finally {
+            setIsImporting(false)
+        }
+    }
+
     const clearFilters = () => {
         setSearchInput('')
         setFilters(prev => ({ ...defaultFilters, academicYear: prev.academicYear }))
@@ -222,18 +257,16 @@ export default function StudentRecordMain() {
                         </Button>
                     </div>
 
-                    {/* {canExport && (
-                        <Button
-                            onClick={handleExport}
-                            leftIcon={<FileSpreadsheet size={16} />}
-                            variant="outline"
-                            className="flex-1 sm:flex-none justify-center"
-                            isLoading={isExporting}
-                        >
-                            <span className="hidden md:block">Export Excel</span>
-                            <span className="block md:hidden">Export</span>
-                        </Button>
-                    )} */}
+                    <Button
+                        onClick={handleImportClick}
+                        leftIcon={<FileSpreadsheet size={16} />}
+                        variant="outline"
+                        className="flex-1 sm:flex-none justify-center"
+                        isLoading={isImporting}
+                    >
+                        <span className="hidden md:block">Import Records</span>
+                        <span className="block md:hidden">Import</span>
+                    </Button>
                 </div>
             </header>
 
@@ -241,14 +274,14 @@ export default function StudentRecordMain() {
             <div className="flex-1 flex flex-col lg:flex-row gap-2 h-[calc(100%-80px)] relative overflow-hidden">
                 {isMobileFilterOpen && (
                     <div
-                        className="fixed inset-0 bg-black/40 z-40 lg:hidden backdrop-blur-sm transition-opacity"
+                        className="fixed inset-0 bg-black/40 z-20 lg:hidden backdrop-blur-sm transition-opacity"
                         onClick={() => setIsMobileFilterOpen(false)}
                     />
                 )}
 
                 {/* --- Left Panel: Filters --- */}
                 <div className={`
-                    fixed inset-y-0 left-0 z-50 w-[280px] bg-surface border border-border rounded-xl p-5 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out
+                    fixed inset-y-0 left-0 z-20 w-[280px] bg-surface border border-border rounded-xl p-5 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out
                     lg:static lg:w-[25%] lg:min-w-[260px] lg:shrink-0 lg:shadow-sm lg:translate-x-0
                     ${isMobileFilterOpen ? 'translate-x-0' : '-translate-x-full'}
                     overflow-hidden

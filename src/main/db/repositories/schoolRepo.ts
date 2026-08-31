@@ -173,6 +173,43 @@ export const schoolRepo = {
     return row ? mapRow(row) : null
   },
 
+  saveSigningKeys(schoolId: string, publicKey: string, privateKey: string): void {
+    db.prepare(
+      `UPDATE schools SET
+            signingPublicKey = @publicKey,
+            signingPrivateKey = @privateKey,
+            signingKeyGeneratedAt = @generatedAt,
+            updatedAt = @updatedAt
+         WHERE _id = @_id`
+    ).run({
+      _id: schoolId,
+      publicKey,
+      privateKey,
+      generatedAt: Date.now(),
+      updatedAt: Date.now()
+    })
+  },
+
+  // Internal use only (signing) — never expose privateKey to the renderer.
+  getSigningKeyPair(schoolId: string): { publicKey: string; privateKey: string } | null {
+    const row = db
+      .prepare(`SELECT signingPublicKey, signingPrivateKey FROM schools WHERE _id = ?`)
+      .get(schoolId) as { signingPublicKey: string | null; signingPrivateKey: string | null } | undefined
+    if (!row || !row.signingPublicKey || !row.signingPrivateKey) return null
+    return { publicKey: row.signingPublicKey, privateKey: row.signingPrivateKey }
+  },
+
+  // Safe to expose — this is what gets registered with DailyGrades later.
+  getSigningKeyInfo(schoolId: string): { publicKey: string | null; generatedAt: number | null } {
+    const row = db
+      .prepare(`SELECT signingPublicKey, signingKeyGeneratedAt FROM schools WHERE _id = ?`)
+      .get(schoolId) as { signingPublicKey: string | null; signingKeyGeneratedAt: number | null } | undefined
+    return {
+      publicKey: row?.signingPublicKey ?? null,
+      generatedAt: row?.signingKeyGeneratedAt ?? null
+    }
+  },
+
   delete(id: string): boolean {
     const result = db.prepare('DELETE FROM schools WHERE _id = ?').run(id)
     return result.changes > 0

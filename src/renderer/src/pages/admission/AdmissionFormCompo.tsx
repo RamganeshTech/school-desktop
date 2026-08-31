@@ -124,9 +124,19 @@ export default function AdmissionFormCompo({
 
     // --- Handlers ---
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        setFormData(prev => ({ ...prev, [e.target.id]: e.target.value }))
-    }
+        const { id, value } = e.target
 
+        if (id === 'mobileNumber') {
+            // Strip all non-numeric characters and limit to exactly 10 digits
+            const cleanedValue = value.replace(/\D/g, '').slice(0, 10)
+            setFormData(prev => ({ ...prev, [id]: cleanedValue }))
+            return
+        }
+
+        // Default handler for all other inputs
+        setFormData(prev => ({ ...prev, [id]: value }))
+    }
+    
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
         if (onSubmit) {

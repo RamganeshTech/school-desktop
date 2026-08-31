@@ -1,16 +1,24 @@
 // src/main/db/initDb.ts
 
+// import { addStudentRecordGeneratedByColumns } from "./migrations/addStudentRecordGeneratedByColumns"
+import { createFinanceLedgerTable } from "./financeLedger"
+import { addStudentRecordGeneratedByColumns } from "./migrations/addStudentRecordGeneratedByColumns"
+import { addUserPermissionsColumn } from "./migrations/addUserPermissionsColumn"
 import { createAdmissionTables } from "./migrations/admission/admissionForm"
 import { createBillBookTable } from "./migrations/bill_books/billBooks"
 import { createBillRecordTable } from "./migrations/bill_books/billRecords"
 import { createClassTable } from "./migrations/class"
+import { createEmployeeProfilesTable } from "./migrations/employeeProfiles"
 import { createFeeStructureConfigTable } from "./migrations/fee_structure/feeStructureConfig"
 import { createFeeStructureTable } from "./migrations/fee_structure/feeStructures"
 import { createFeeTransactionTable } from "./migrations/feeTransactions"
 import { createSchoolTable } from "./migrations/school"
+// import { addSchoolSigningKeyColumns } from "./migrations/schoolSigningKeys"
 import { createSectionTable } from "./migrations/section"
 import { createSessionTable } from "./migrations/sessions"
+// import { addStudentRecordActivationCodeColumns } from "./migrations/studentRecordActivationCode"
 import { createStudentRecordTable } from "./migrations/studentrecords"
+// import { addStudentRecordUnlockedModulesColumn } from "./migrations/studentRecordUnlockedModules"
 import { createStudentTable } from "./migrations/students"
 import { createUserTable } from "./migrations/users"
 
@@ -28,6 +36,14 @@ export function initDatabase(): void {
   createFeeStructureTable()
   createAdmissionTables()
   createFeeStructureConfigTable()
+  createEmployeeProfilesTable()
+
+  // addSchoolSigningKeyColumns()
+  // addStudentRecordUnlockedModulesColumn()
+  // addStudentRecordActivationCodeColumns()
+  addUserPermissionsColumn()
+  addStudentRecordGeneratedByColumns()
+  createFinanceLedgerTable()
 }
 
 

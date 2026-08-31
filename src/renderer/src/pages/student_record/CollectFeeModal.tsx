@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { AlertCircle, Wallet } from 'lucide-react'
+import React, { useRef, useState } from 'react'
+import { AlertCircle, FileText, ImageIcon, Paperclip, Wallet, X } from 'lucide-react'
 
 // UI Components
 import { SideModal } from '@renderer/shared/ui/SideModal'
@@ -48,6 +48,7 @@ const PAYMENT_MODE_OPTIONS = [
   { label: 'Cheque', value: 'cheque' },
   { label: 'UPI', value: 'upi' }
 ]
+export const DENOM_ORDER = ['500', '200', '100', '50', '20', '10']
 
 export default function CollectFeeModal({
     isOpen,
@@ -59,6 +60,7 @@ export default function CollectFeeModal({
     refetch,
     feeConfig
 }: CollectFeeModalProps) {
+
 
 
 
@@ -87,6 +89,10 @@ export default function CollectFeeModal({
     const [denominations, setDenominations] = useState({
         notes500: 0, notes200: 0, notes100: 0, notes50: 0, notes20: 0, notes10: 0
     })
+    const [proofFiles, setProofFiles] = useState<File[]>([])
+    const fileInputRef = useRef<HTMLInputElement>(null)
+
+   
 
     // --- Validations & Calculations ---
     const calculatedManualTotal = Object.values(feeData.paidHeads).reduce((a, b) => a + (Number(b) || 0), 0)
@@ -138,37 +144,20 @@ export default function CollectFeeModal({
                 ]
             }
 
-            // 2. Build JSON Payload for IPC
-            // const payload = {
-            //     schoolId,
-            //     studentId: actualStudentId,
-            //     studentName: record?.studentName || '',
-            //     classId: actualClassId,
-            //     sectionId: actualSectionId || null,
-            //     amount: Number(feeData.amount),
-            //     // paymentMode: feeData.paymentMode,
-            //     paymentMode: feeData.paymentMode as 'cash' | 'bank_transfer' | 'cheque' | 'upi',
-            //     remarks: feeData.remarks,
-            //     newOld: record?.newOld || 'new',
-            //     academicYear: selectedAcademicYear,
-                
-            //     // Bus bypassed for now per instructions
-            //     isBusApplicable: false, 
-            //     busPoint: null,
-
-            //     manualDueAllocation: feeData.manualDueAllocation,
-            //     paidHeads: feeData.manualDueAllocation ? feeData.paidHeads : {},
-
-            //     cashDenominations: cashArray,
-            //     referenceNumber: feeData.referenceNumber,
-            //     bankName: feeData.bankName,
-            //     chequeDate: feeData.paymentMode === 'cheque' ? feeData.chequeDate : undefined,
-                
-            //     // Hardcoding collectedBy for now, replace with actual user ID if available in auth
-            //     collectedBy: user?._id, 
-            //     files: [] // Ignored for IPC compatibility 
-            // }
-
+            // 2. Process Files for IPC
+            let processedFiles: any[] = []
+            if (proofFiles.length > 0) {
+                processedFiles = await Promise.all(proofFiles.map(async (file) => {
+                    const fileBuffer = await file.arrayBuffer()
+                    return {
+                        path: (file as any).path || '',
+                        fileBuffer: new Uint8Array(fileBuffer),
+                        originalName: file.name,
+                        mimeType: file.type,
+                        size: file.size
+                    }
+                }))
+            }
 
             // 2. Build JSON Payload for IPC
             const payload = {
@@ -198,7 +187,8 @@ export default function CollectFeeModal({
                 chequeDate: feeData.paymentMode === 'cheque' ? feeData.chequeDate : undefined,
                 
                 collectedBy: user?._id || 'admin', // Fallback to 'admin' to prevent undefined errors
-                files: undefined // Backend processes files, passing undefined safely skips it
+                // files: undefined // Backend processes files, passing undefined safely skips it
+                files: processedFiles.length > 0 ? processedFiles : undefined // Attach processed files
             }
 
             // 3. Trigger Backend
@@ -219,6 +209,19 @@ export default function CollectFeeModal({
         } finally {
             setIsSubmitting(false)
         }
+    }
+
+
+     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files) {
+            const newFiles = Array.from(e.target.files)
+            setProofFiles(prev => [...prev, ...newFiles])
+        }
+        if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+
+    const removeFile = (index: number) => {
+        setProofFiles(prev => prev.filter((_, i) => i !== index))
     }
 
     return (
@@ -323,7 +326,7 @@ export default function CollectFeeModal({
                             </div>
                             
                             <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-                                {[500, 200, 100, 50, 20, 10].map((note) => (
+                                {DENOM_ORDER.map((note) => (
                                     <div key={note} className="flex items-center gap-3 bg-background border border-border px-3 py-2 rounded-lg">
                                         <span className="text-xs font-bold text-muted w-10 shrink-0">₹{note}</span>
                                         <span className="text-xs text-muted">x</span>
@@ -386,7 +389,62 @@ export default function CollectFeeModal({
                             onChange={(e) => setFeeData({ ...feeData, remarks: e.target.value })} 
                         />
                     </div>
+
+
+                    {/* --- PROOF UPLOAD --- */}
+                    <div className="flex flex-col gap-3 pt-2">
+                        <div className="flex items-center justify-between border-t border-border-soft pt-4">
+                            <h4 className="text-xs font-bold text-heading uppercase tracking-wider flex items-center gap-1.5">
+                                <Paperclip size={14} className="text-primary"/> Attach Proof
+                            </h4>
+                            <Button 
+                                type="button" 
+                                variant="outline" 
+                                size="sm" 
+                                onClick={() => fileInputRef.current?.click()}
+                                className="h-7 text-[10px]"
+                            >
+                                Browse Files
+                            </Button>
+                            <input 
+                                type="file" 
+                                ref={fileInputRef} 
+                                className="hidden" 
+                                multiple 
+                                accept=".pdf,.png,.jpg,.jpeg" 
+                                onChange={handleFileChange} 
+                            />
+                        </div>
+                        
+                        {proofFiles.length > 0 && (
+                            <div className="flex flex-col gap-2">
+                                {proofFiles.map((file, idx) => (
+                                    <div key={idx} className="flex items-center justify-between bg-surface-raised border border-border p-2 rounded-lg shadow-sm">
+                                        <div className="flex items-center gap-2 overflow-hidden">
+                                            <div className="w-8 h-8 rounded bg-primary-soft text-primary flex items-center justify-center shrink-0">
+                                                {file.type.includes('pdf') ? <FileText size={14} /> : <ImageIcon size={14} />}
+                                            </div>
+                                            <div className="truncate flex flex-col">
+                                                <span className="text-[11px] font-semibold text-heading truncate">{file.name}</span>
+                                                <span className="text-[9px] text-muted font-bold uppercase tracking-wider">{(file.size / 1024).toFixed(1)} KB</span>
+                                            </div>
+                                        </div>
+                                        <button 
+                                            type="button" 
+                                            onClick={() => removeFile(idx)} 
+                                            className="w-6 h-6 flex items-center justify-center text-muted hover:text-danger hover:bg-danger-soft rounded transition-colors shrink-0 cursor-pointer"
+                                        >
+                                            <X size={14} />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
                 </div>
+
+
+                
 
                 {/* --- SUBMIT FOOTER --- */}
                 <div className="mt-auto pt-5 flex justify-end gap-3 border-t border-border shrink-0">

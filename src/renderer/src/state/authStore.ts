@@ -5,6 +5,11 @@ export interface AuthUser {
   role: string | null
 }
 
+export type UserRole = "correspondent" | "principal" | "teacher" | "administrator" | "accountant" | "viceprincipal" | null;
+
+
+
+
 let currentToken: string | null = null
 let currentUser: AuthUser | null = null
 let listeners: Array<() => void> = []

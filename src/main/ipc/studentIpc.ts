@@ -36,9 +36,15 @@ export function registerStudentIPC(): void {
         (
             _event,
             studentId: string,
-            files: { path: string; originalName: string; mimeType: string }[]
+            files: { path: string; fileBuffer?: Uint8Array; originalName: string; mimeType: string }[]
         ) => {
-            return studentService.uploadDocuments(studentId, files)
+            const normalizedFiles = files.map((f) => ({
+            path: f.path || '',
+            fileBuffer: f.fileBuffer ? Buffer.from(f.fileBuffer) : undefined,  // Converts to Node.js Buffer
+            originalName: f.originalName,
+            mimeType: f.mimeType
+        }))
+            return studentService.uploadDocuments(studentId, normalizedFiles)
         }
     )
 
@@ -72,4 +78,20 @@ export function registerStudentIPC(): void {
     ipcMain.handle('student:removeFromParent', (_event, parentId: string, studentId: string) => {
         return studentService.removeFromParent(parentId, studentId)
     })
+
+
+    ipcMain.handle('student:pickImportFile', async () => {
+    const { dialog } = await import('electron')
+    const result = await dialog.showOpenDialog({
+        title: 'Select student import file',
+        filters: [{ name: 'Excel Files', extensions: ['xlsx', 'xls'] }],
+        properties: ['openFile']
+    })
+    if (result.canceled || result.filePaths.length === 0) return null
+    return result.filePaths[0]
+})
+
+ipcMain.handle('student:import', (_event, payload: { schoolId: string; filePath: string }) => {
+    return studentService.importStudentsFromFile(payload.schoolId, payload.filePath)
+})
 }

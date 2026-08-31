@@ -19,11 +19,18 @@ export interface BillRecordListItem {
   student: {
     _id: string
     studentName: string
-    currentClassId: string | null
-    currentSectionId: string | null
+    className: string | null
+    sectionName: string | null
   } | null
   feeReceiptId: string
-  feeReceipt: null // TODO: populate once a fee_transactions table exists offline
+  // feeReceipt: null // TODO: populate once a fee_transactions table exists offline
+  feeReceipt: {
+    _id: string
+    receiptNo: string | null
+    amountPaid: number
+    paymentMode: string
+    status: string
+  } | null
   billNumber: string
   createdAt: number
   updatedAt: number

@@ -25,10 +25,20 @@ export const billRecordRepo = {
 
     const whereClause = `WHERE ${where.join(' AND ')}`
 
+    // const baseFrom = `
+    //   FROM bill_records br
+    //   LEFT JOIN students s ON s._id = br.studentId
+    //   LEFT JOIN bill_books bb ON bb._id = br.billBookId
+    //   ${whereClause}
+    // `
+
     const baseFrom = `
       FROM bill_records br
       LEFT JOIN students s ON s._id = br.studentId
       LEFT JOIN bill_books bb ON bb._id = br.billBookId
+      LEFT JOIN fee_transactions ft ON ft._id = br.feeReceiptId
+      LEFT JOIN classes c ON c._id = s.currentClassId
+      LEFT JOIN sections sec ON sec._id = s.currentSectionId
       ${whereClause}
     `
 
@@ -40,7 +50,7 @@ export const billRecordRepo = {
     const rows = db
       .prepare(
         `
-        SELECT
+      SELECT
           br._id,
           br.schoolId,
           br.academicYear,
@@ -48,12 +58,16 @@ export const billRecordRepo = {
           bb.bookName,
           br.studentId,
           s.studentName,
-          s.currentClassId,
-          s.currentSectionId,
+        c.name AS className,        
+          sec.name AS sectionName,    
           br.feeReceiptId,
           br.billNumber,
           br.createdAt,
-          br.updatedAt
+          br.updatedAt,
+          ft.receiptNo,
+          ft.amountPaid,
+          ft.paymentMode,
+          ft.status
         ${baseFrom}
         ORDER BY br.createdAt DESC
         LIMIT @limit OFFSET @offset
@@ -72,12 +86,19 @@ export const billRecordRepo = {
         ? {
             _id: r.studentId,
             studentName: r.studentName,
-            currentClassId: r.currentClassId,
-            currentSectionId: r.currentSectionId
+            className: r.className || null,       /* 🌟 Updated */
+            sectionName: r.sectionName || null
           }
         : null,
       feeReceiptId: r.feeReceiptId,
-      feeReceipt: null, // TODO: join fee_transactions once it exists offline
+      // feeReceipt: null, // TODO: join fee_transactions once it exists offline
+      feeReceipt: r.feeReceiptId ? {
+        _id: r.feeReceiptId,
+        receiptNo: r.receiptNo,
+        amountPaid: r.amountPaid,
+        paymentMode: r.paymentMode,
+        status: r.status
+      } : null,
       billNumber: r.billNumber,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt

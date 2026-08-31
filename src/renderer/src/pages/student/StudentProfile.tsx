@@ -10,11 +10,12 @@ import { useNavigate, useParams } from 'react-router-dom'
 const NO_IMAGE = '/no-image.png' // swap for your local asset path
 
 import {
-    ArrowLeft, Camera, User, ClipboardList, FolderOpen, FileText,
+    ArrowLeft, Camera, User, ClipboardList, FolderOpen,
     UploadCloud, Trash2, Loader2, GraduationCap,
     HeartPulse, Save, Pencil, Users
 } from 'lucide-react'
 import AdmissionFormCompo, { AdmissionFormData } from '../admission/AdmissionFormCompo'
+import { DocumentAttachment } from '@renderer/shared/components/DocumentAttachment'
 
 // ==========================================
 // Types (mirror src/main/db/repositories/studentRepo.ts)
@@ -173,9 +174,9 @@ const EditableField: React.FC<EditableFieldProps> = ({
 
         return (
             <div className="flex flex-col">
-                <span className="text-[12px] text-primary-active font-bold uppercase tracking-wider mb-0.5">{label}</span>
-                <span className="text-sm font-semibold text-foreground truncate" title={displayValue}>
-                    {value && value !== 'null' ? displayValue : <span className="text-muted/40 font-normal italic">N/A</span>}
+                <span className="text-[12px] text-primary-active !font-bold uppercase tracking-wider mb-0.5">{label}</span>
+                <span className="text-sm !font-medium text-foreground truncate" title={displayValue}>
+                    {value && value !== 'null' ? displayValue : <span className="text-muted/40 !font-medium italic">N/A</span>}
                 </span>
             </div>
         )
@@ -281,11 +282,23 @@ export default function StudentProfile() {
         if (!studentId || selectedFiles.length === 0) return
         setIsUploadingDocs(true)
         try {
-            const files = selectedFiles.map((f) => ({
-                path: getFilePath(f),
-                originalName: f.name,
-                mimeType: f.type
+            // const files = selectedFiles.map((f) => ({
+            //     path: getFilePath(f),
+            //     originalName: f.name,
+            //     mimeType: f.type
+            // }))
+
+            const files = await Promise.all(selectedFiles.map(async (f) => {
+                const fileBuffer = await f.arrayBuffer()
+                return {
+                    path: (f as any).path || '', // Fallback path
+                    fileBuffer: new Uint8Array(fileBuffer), // 🌟 Send the actual raw data!
+                    originalName: f.name,
+                    mimeType: f.type
+                }
             }))
+
+            console.log("files frm the forntend ", files)
             await window.api.student.uploadDocuments(studentId, files)
             toast.success('Documents uploaded successfully!')
             setSelectedFiles([])
@@ -452,19 +465,19 @@ export default function StudentProfile() {
                                     />
                                 </div>
                             ) : (
-                                <h1 className="text-lg font-bold text-foreground leading-tight">{student.studentName}</h1>
+                                <h1 className="text-lg !font-bold text-foreground leading-tight">{student.studentName}</h1>
                             )}
 
                             {!isEditing && (
                                 <div className="flex items-center gap-1.5">
                                     <span
-                                        className={`px-1.5 py-0.5 text-[9px] font-bold uppercase rounded ${student.isActive ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'
+                                        className={`px-1.5 py-0.5 text-[9px] !font-bold uppercase rounded ${student.isActive ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'
                                             }`}
                                     >
                                         {student.isActive ? 'Active' : 'Inactive'}
                                     </span>
                                     {student.newOld && (
-                                        <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-primary/10 text-primary border border-primary/20">
+                                        <span className="px-1.5 py-0.5 text-[9px] !font-bold uppercase rounded bg-primary/10 text-primary border border-primary/20">
                                             {student.newOld}
                                         </span>
                                     )}
@@ -472,7 +485,7 @@ export default function StudentProfile() {
                             )}
                         </div>
 
-                        <div className="flex items-center gap-3 text-xs text-muted font-medium mt-0.5">
+                        <div className="flex items-center gap-3 text-xs text-muted !font-medium mt-0.5">
                             {isEditing ? (
                                 <div className="w-32">
                                     <Input
@@ -491,7 +504,7 @@ export default function StudentProfile() {
 
                             {isEditing && (
                                 <div className="flex items-center gap-3 bg-background border border-border px-3 py-1 rounded-lg h-[34px]">
-                                    <label className="flex items-center gap-1.5 text-xs font-medium text-foreground cursor-pointer">
+                                    <label className="flex items-center gap-1.5 text-xs !font-medium text-foreground cursor-pointer">
                                         <input
                                             type="radio"
                                             name="newOld"
@@ -502,7 +515,7 @@ export default function StudentProfile() {
                                         />
                                         New
                                     </label>
-                                    <label className="flex items-center gap-1.5 text-xs font-medium text-foreground cursor-pointer">
+                                    <label className="flex items-center gap-1.5 text-xs !font-medium text-foreground cursor-pointer">
                                         <input
                                             type="radio"
                                             name="newOld"
@@ -543,21 +556,21 @@ export default function StudentProfile() {
             <div className="shrink-0 flex border-b border-border bg-background/20 px-4 mb-3">
                 <button
                     onClick={() => setActiveTab('mandatory')}
-                    className={`px-5  py-3  cursor-pointer text-xs font-bold uppercase tracking-wider transition-colors border-b-2 ${activeTab === 'mandatory' ? 'text-primary border-primary' : 'text-muted border-transparent hover:text-foreground'
+                    className={`px-5  py-3  cursor-pointer text-xs !font-bold uppercase tracking-wider transition-colors border-b-2 ${activeTab === 'mandatory' ? 'text-primary border-primary' : 'text-muted border-transparent hover:text-foreground'
                         }`}
                 >
                     Mandatory Info
                 </button>
                 <button
                     onClick={() => setActiveTab('nonMandatory')}
-                    className={`px-5  py-3  cursor-pointer text-xs font-bold uppercase tracking-wider transition-colors border-b-2 ${activeTab === 'nonMandatory' ? 'text-primary border-primary' : 'text-muted border-transparent hover:text-foreground'
+                    className={`px-5  py-3  cursor-pointer text-xs !font-bold uppercase tracking-wider transition-colors border-b-2 ${activeTab === 'nonMandatory' ? 'text-primary border-primary' : 'text-muted border-transparent hover:text-foreground'
                         }`}
                 >
                     Non-Mandatory Info
                 </button>
                 <button
                     onClick={() => setActiveTab('documents')}
-                    className={`px-5  py-3  cursor-pointer text-xs flex gap-2  font-bold uppercase tracking-wider transition-colors border-b-2 whitespace-nowrap ${activeTab === 'documents' ? 'text-primary border-primary' : 'text-muted border-transparent hover:text-foreground'
+                    className={`px-5  py-3  cursor-pointer text-xs flex gap-2  !font-bold uppercase tracking-wider transition-colors border-b-2 whitespace-nowrap ${activeTab === 'documents' ? 'text-primary border-primary' : 'text-muted border-transparent hover:text-foreground'
                         }`}
                 >
                     <FolderOpen className="mr-2" size={16} />
@@ -566,7 +579,7 @@ export default function StudentProfile() {
 
                 <button
                     onClick={() => setActiveTab('admission')}
-                    className={`px-5 py-3 cursor-pointer text-xs font-bold uppercase tracking-wider transition-colors border-b-2 whitespace-nowrap ${activeTab === 'admission' ? 'text-primary border-primary' : 'text-muted border-transparent hover:text-foreground'}`}
+                    className={`px-5 py-3 cursor-pointer text-xs !font-bold uppercase tracking-wider transition-colors border-b-2 whitespace-nowrap ${activeTab === 'admission' ? 'text-primary border-primary' : 'text-muted border-transparent hover:text-foreground'}`}
                 >
                     <ClipboardList className="inline mr-2 -mt-0.5" size={14} /> Admission Form
                 </button>
@@ -578,7 +591,7 @@ export default function StudentProfile() {
                 {activeTab === 'mandatory' && (
                     <div className="flex flex-col gap-8 w-full">
                         <section>
-                            <h3 className="text-sm font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
+                            <h3 className="text-sm !font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
                                 <User size={16} /> Demographics & Identification
                             </h3>
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-5">
@@ -632,7 +645,7 @@ export default function StudentProfile() {
                         </section>
 
                         <section>
-                            <h3 className="text-sm font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
+                            <h3 className="text-sm !font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
                                 <Users size={16} />  Contact & Family Details
                             </h3>
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-5">
@@ -650,7 +663,7 @@ export default function StudentProfile() {
                         </section>
 
                         <section>
-                            <h3 className="text-sm font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
+                            <h3 className="text-sm !font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
                                 <HeartPulse size={16} /> Social Status & CWSN (Medical)
                             </h3>
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-5">
@@ -671,7 +684,7 @@ export default function StudentProfile() {
                 {activeTab === 'nonMandatory' && (
                     <div className="flex flex-col gap-8 w-full">
                         <section>
-                            <h3 className="text-sm font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
+                            <h3 className="text-sm !font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
                                 <GraduationCap size={16} /> Enrollment & Academics
                             </h3>
 
@@ -693,7 +706,7 @@ export default function StudentProfile() {
                         </section>
 
                         <section>
-                            <h3 className="text-sm font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
+                            <h3 className="text-sm !font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
                                 <ClipboardList size={16} /> UDISE & Health Screenings
                             </h3>
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-5">
@@ -724,7 +737,7 @@ export default function StudentProfile() {
                     <div className="flex flex-col gap-8 w-full">
                         {canEdit && (
                             <section>
-                                <h3 className="text-sm font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
+                                <h3 className="text-sm !font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
                                     <UploadCloud size={16} /> Upload New Documents
                                 </h3>
 
@@ -740,20 +753,20 @@ export default function StudentProfile() {
                                         <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3">
                                             <UploadCloud className="text-primary" size={24} />
                                         </div>
-                                        <span className="text-sm font-semibold text-foreground">Click to browse files</span>
+                                        <span className="text-sm !font-semibold text-foreground">Click to browse files</span>
                                         <span className="text-xs text-muted mt-1">Attach admission forms, fee receipts, TCs, or certificates.</span>
                                     </label>
 
                                     {selectedFiles.length > 0 && (
                                         <div className="mt-6 pt-5 border-t border-border">
-                                            <p className="text-xs font-bold text-muted uppercase tracking-wider mb-3">
+                                            <p className="text-xs !font-bold text-muted uppercase tracking-wider mb-3">
                                                 Selected Files ({selectedFiles.length})
                                             </p>
                                             <ul className="flex flex-col gap-2 !mb-4">
                                                 {selectedFiles.map((f, idx) => (
                                                     <li key={idx} className="flex items-center gap-3 text-sm bg-background border border-border px-3 py-2 rounded-lg">
                                                         <i className={`fas ${f.type.includes('pdf') ? 'fa-file-pdf text-danger' : 'fa-image text-primary'}`}></i>
-                                                        <span className="truncate flex-1 text-foreground font-medium">{f.name}</span>
+                                                        <span className="truncate flex-1 text-foreground !font-medium">{f.name}</span>
                                                         <span className="text-xs text-muted">{(f.size / 1024 / 1024).toFixed(2)} MB</span>
                                                     </li>
                                                 ))}
@@ -767,7 +780,7 @@ export default function StudentProfile() {
                                                     size="sm"
                                                     onClick={handleFileUploadSubmit}
                                                     isLoading={isUploadingDocs}
-                                                    leftIcon="fas fa-upload"
+                                                    leftIcon={<UploadCloud className="text-primary" size={24} />}
                                                 >
                                                     Upload Files
                                                 </Button>
@@ -779,20 +792,20 @@ export default function StudentProfile() {
                         )}
 
                         <section>
-                            <h3 className="text-sm font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
+                            <h3 className="text-sm !font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
                                 <i className="fas fa-archive"></i> Student Records & Files
                             </h3>
 
                             {student.documents.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-10 bg-background/50 rounded-xl border border-border border-dashed">
                                     <FolderOpen className="text-muted/30 mb-3" size={40} />
-                                    <p className="text-sm font-medium text-muted">No documents uploaded yet.</p>
+                                    <p className="text-sm !font-medium text-muted">No documents uploaded yet.</p>
                                 </div>
                             ) : (
                                 <div className="flex flex-col gap-8">
                                     {imageDocuments.length > 0 && (
                                         <div>
-                                            <p className="text-xs font-bold text-muted uppercase tracking-wider mb-3">Image Records</p>
+                                            <p className="text-xs !font-bold text-muted uppercase tracking-wider mb-3">Image Records</p>
                                             <div className="flex flex-wrap gap-3">
                                                 {imageDocuments.map((doc) => (
                                                     <div
@@ -824,43 +837,74 @@ export default function StudentProfile() {
 
                                     {pdfDocuments.length > 0 && (
                                         <div>
-                                            <p className="text-xs font-bold text-muted uppercase tracking-wider mb-3">PDF Documents</p>
+                                            <p className="text-xs !font-bold text-muted uppercase tracking-wider mb-3">PDF Documents</p>
                                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                                                 {pdfDocuments.map((doc, index) => (
-                                                    <div
-                                                        key={doc.key || index}
-                                                        className="group flex items-center justify-between bg-surface border border-border rounded-xl p-3 hover:shadow-sm hover:border-danger/40 transition-all"
-                                                    >
-                                                        <a
-                                                            href={doc.url}
-                                                            target="_blank"
-                                                            rel="noreferrer"
-                                                            className="flex items-center gap-3 overflow-hidden flex-1 cursor-pointer"
-                                                        >
-                                                            <div className="w-10 h-10 rounded-lg bg-danger-soft text-danger flex items-center justify-center shrink-0">
-                                                                <FileText size={20} />
-                                                            </div>
-                                                            <div className="flex flex-col min-w-0 pr-2">
-                                                                <span className="text-sm font-semibold text-foreground truncate" title={doc.originalName || 'Uploaded Document'}>
-                                                                    {doc.originalName || `PDF Document ${index + 1}`}
-                                                                </span>
-                                                                <span className="text-[10px] text-muted">
-                                                                    {doc.uploadedAt ? new Date(doc.uploadedAt).toLocaleDateString() : 'Record File'}
-                                                                </span>
-                                                            </div>
-                                                        </a>
+                                                    // <div
+                                                    //     key={doc.key || index}
+                                                    //     className="group flex items-center justify-between bg-surface border border-border rounded-xl p-3 hover:shadow-sm hover:border-danger/40 transition-all"
+                                                    // >
+                                                    //     <a
+                                                    //         href={doc.url}
+                                                    //         target="_blank"
+                                                    //         rel="noreferrer"
+                                                    //         className="flex items-center gap-3 overflow-hidden flex-1 cursor-pointer"
+                                                    //     >
+                                                    //         <div className="w-10 h-10 rounded-lg bg-danger-soft text-danger flex items-center justify-center shrink-0">
+                                                    //             <FileText size={20} />
+                                                    //         </div>
+                                                    //         <div className="flex flex-col min-w-0 pr-2">
+                                                    //             <span className="text-sm !font-semibold text-foreground truncate" title={doc.originalName || 'Uploaded Document'}>
+                                                    //                 {doc.originalName || `PDF Document ${index + 1}`}
+                                                    //             </span>
+                                                    //             <span className="text-[10px] text-muted">
+                                                    //                 {doc.uploadedAt ? new Date(doc.uploadedAt).toLocaleDateString() : 'Record File'}
+                                                    //             </span>
+                                                    //         </div>
+                                                    //     </a>
 
+                                                    //     {canDeleteDocument && (
+                                                    //         <button
+                                                    //             onClick={() => handleDocumentDelete(doc.key)}
+                                                    //             disabled={deletingDocKey === doc.key}
+                                                    //             className="w-8 h-8 rounded-full bg-background flex items-center justify-center text-muted hover:bg-danger-soft hover:text-danger transition-colors shrink-0"
+                                                    //             title="Delete Document"
+                                                    //         >
+                                                    //             {deletingDocKey === doc.key ? (
+                                                    //                 <Loader2 className="animate-spin" size={12} />
+                                                    //             ) : (
+                                                    //                 <Trash2 size={12} />
+                                                    //             )}
+                                                    //         </button>
+                                                    //     )}
+                                                    // </div>
+
+
+                                                    <div 
+                                                        key={doc.key || index} 
+                                                        className="flex items-center gap-2 group"
+                                                    >
+                                                        {/* Reusable Component for Native Opening */}
+                                                        <div className="flex-1 min-w-0">
+                                                            <DocumentAttachment 
+                                                                doc={doc} 
+                                                                bgClass="bg-danger-soft border-danger/20"
+                                                                iconClass="text-danger"
+                                                            />
+                                                        </div>
+
+                                                        {/* Delete Button */}
                                                         {canDeleteDocument && (
                                                             <button
                                                                 onClick={() => handleDocumentDelete(doc.key)}
                                                                 disabled={deletingDocKey === doc.key}
-                                                                className="w-8 h-8 rounded-full bg-background flex items-center justify-center text-muted hover:bg-danger-soft hover:text-danger transition-colors shrink-0"
+                                                                className="w-8 h-8 rounded-full bg-surface border border-border flex items-center justify-center text-muted hover:bg-danger-soft hover:text-danger hover:border-danger/30 transition-all shrink-0 shadow-sm opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                                                                 title="Delete Document"
                                                             >
                                                                 {deletingDocKey === doc.key ? (
-                                                                    <Loader2 className="animate-spin" size={12} />
+                                                                    <Loader2 className="animate-spin" size={14} />
                                                                 ) : (
-                                                                    <Trash2 size={12} />
+                                                                    <Trash2 size={14} />
                                                                 )}
                                                             </button>
                                                         )}

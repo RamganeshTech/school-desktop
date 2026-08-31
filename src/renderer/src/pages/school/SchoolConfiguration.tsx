@@ -28,13 +28,15 @@ import type { SchoolOutput } from '@renderer/types/school.types'
 import { AcademicDateTimelineConfig } from './AcademicDateTimelineConfig'
 import { AdmissionBookConfiguration } from './admission/AdmissionBookConfiguration'
 import BillBookConfig from './billBook/BillBookConfig'
+import { ActivationKeyConfig } from './schoolFeeKey/ActivationKeyConfig'
 
 const TABS: TabItem[] = [
     { id: 'general', label: 'General' },
     { id: 'social', label: 'Social' },
     { id: 'academic-term-date', label: 'Academic Dates' },
     { id: 'admission', label: 'Admission Book' },
-    { id: 'billBook', label: 'Bill Book' }
+    { id: 'billBook', label: 'Bill Book' },
+    { id: 'activation', label: 'Activation Keys' } // <-- ADD THIS
 ]
 
 function InfoRow({ icon, label, value }: { icon?: ReactNode; label: string; value: ReactNode }): JSX.Element {
@@ -230,21 +232,26 @@ export function SchoolConfiguration(): JSX.Element {
     function getSafeMediaUrl(url?: string): string | undefined {
         if (!url) return undefined;
 
-        // If already starts with media://, return as is
-        if (url.startsWith('media://')) return url;
+        // Normalize all backslashes to forward slashes first
+        let cleanUrl = url.replace(/\\/g, '/');
 
-        // Convert old file:// URLs
-        if (url.startsWith('file://')) {
-            const cleanPath = url.replace(/^file:\/\/\/?/, '');
-            return `media://${decodeURIComponent(cleanPath)}`;
+        // 1. Convert raw Windows disk paths (e.g., C:/Users/...) to 3-slash media URLs
+        if (/^[a-zA-Z]:\//.test(cleanUrl)) {
+            return `media:///${cleanUrl}`;
         }
 
-        // Convert raw Windows disk path (e.g. C:\Users\...)
-        if (/^[a-zA-Z]:[\\/]/.test(url)) {
-            return `media://${url}`;
+        // 2. Fix broken 2-slash media URLs (e.g., media://C:/...) by adding the 3rd slash
+        if (/^media:\/\/[a-zA-Z]:\//i.test(cleanUrl)) {
+            return cleanUrl.replace(/^media:\/\//i, 'media:///');
         }
 
-        return url;
+        // 3. Convert old file:// URLs
+        if (cleanUrl.startsWith('file://')) {
+            const rawPath = cleanUrl.replace(/^file:\/\/\/?/i, '');
+            return `media:///${decodeURIComponent(rawPath)}`;
+        }
+
+        return cleanUrl;
     }
 
     return (
@@ -463,6 +470,10 @@ export function SchoolConfiguration(): JSX.Element {
 
             {activeTab === 'billBook' && (
                 <BillBookConfig />
+            )}
+
+            {activeTab === 'activation' && school && (
+                <ActivationKeyConfig schoolId={school._id} />
             )}
         </div>
     )

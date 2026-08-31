@@ -1,6 +1,6 @@
 // src/main/ipc/studentRecordIPC.ts
 import { ipcMain } from 'electron'
-import { studentRecordService } from '../services/studentRecordService'
+import { ImportStudentRecordsPayload, studentRecordService } from '../services/studentRecordService'
 import { ApproveConcessionPayload, GetAllStudentRecordsPayload, GetStudentRecordPayload, RevertFeeTransactionPayload, UpdateConcessionDetailsPayload, UploadConcessionProofPayload } from '../types/studentrecord.types'
 import { ApplyConcessionPayload, CollectFeePayload } from '../types/feeCollection.types'
 
@@ -79,5 +79,30 @@ export function registerStudentRecordIPC(): void {
 
     ipcMain.handle('studentRecord:approveConcession', (_event, payload: ApproveConcessionPayload) => {
         return studentRecordService.approveConcession(payload)
+    })
+
+
+    ipcMain.handle('studentRecord:pickImportFile', async () => {
+        const { dialog } = await import('electron')
+        const result = await dialog.showOpenDialog({
+            title: 'Select student records import file',
+            filters: [{ name: 'Excel Files', extensions: ['xlsx', 'xls'] }],
+            properties: ['openFile']
+        })
+        if (result.canceled || result.filePaths.length === 0) return null
+        return result.filePaths[0]
+    })
+
+    ipcMain.handle('studentRecord:import', (_event, payload: ImportStudentRecordsPayload) => {
+        return studentRecordService.importStudentRecordsFromFile(payload)
+    })
+
+
+    ipcMain.handle('studentRecord:generateUnlockCode', (_event, payload: { schoolId: string; recordId: string }) => {
+        return studentRecordService.generateUnlockCode(payload)
+    })
+
+    ipcMain.handle('studentRecord:recomputeUnlockedModules', (_event, recordId: string) => {
+        return studentRecordService.recomputeUnlockedModules(recordId)
     })
 }

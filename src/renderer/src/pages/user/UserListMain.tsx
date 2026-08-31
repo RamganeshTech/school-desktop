@@ -8,6 +8,7 @@ import { TableContainer, THead, TBody, Tr, Th, Td } from '@renderer/shared/ui/Ta
 import { Input } from '@renderer/shared/ui/Input'
 import { toast } from '@renderer/shared/ui/ToastContext'
 import { ROLE_OPTIONS, StaffRole, UserOutput } from '@renderer/types/user.types'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 interface CreateFormState {
   userName: string
@@ -23,6 +24,9 @@ const ROLE_FILTER_OPTIONS: SelectOption[] = [{ label: 'All roles', value: 'all' 
 
 export function UserListMain(): JSX.Element {
   const [schoolId, setSchoolId] = useState<string | null>(null)
+  const location = useLocation()
+  const navigate = useNavigate()
+
   const [users, setUsers] = useState<UserOutput[]>([])
   const [isLoading, setIsLoading] = useState(true)
 
@@ -156,6 +160,13 @@ export function UserListMain(): JSX.Element {
     }
   }
 
+
+
+  const isChild = location.pathname.includes("permission") || location.pathname.includes("single")
+  if (isChild) {
+    return <Outlet />
+  }
+
   return (
     <div className="w-full flex flex-col gap-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -202,18 +213,18 @@ export function UserListMain(): JSX.Element {
         <TableContainer ariaLabel="Staff list">
           <THead>
             <tr>
-              <Th>S.No</Th>
-              <Th>Name</Th>
-              <Th>Email / Phone</Th>
-              <Th>Role</Th>
-              <Th className="text-right">Actions</Th>
+              <Th className='!font-medium'>S.No</Th>
+              <Th className='!font-medium'>Name</Th>
+              <Th className='!font-medium'>Email / Phone</Th>
+              <Th className='!font-medium'>Role</Th>
+              <Th className="!font-medium text-center">Actions</Th>
             </tr>
           </THead>
           <TBody>
             {filteredUsers.map((user, idx) => (
               <Tr key={user._id}>
                 <Td>
-                  <div>{idx+ 1}</div>
+                  <div>{idx + 1}</div>
                 </Td>
 
                 <Td>
@@ -238,8 +249,18 @@ export function UserListMain(): JSX.Element {
                   </span>
                 </Td>
                 <Td>
-                  <div className="flex justify-end gap-2">
-                    <Button variant="outline" size="sm" leftIcon={<UserCog size={14} />} onClick={() => openRoleModal(user)}>
+                  <div className="flex justify-center gap-2">
+
+                    <Button variant="outline" size="sm" leftIcon={<UserCog size={14} />}
+                      onClick={() => navigate(`single/${user._id}`)}>
+                      View
+                    </Button>
+                    <Button variant="outline" size="sm" leftIcon={<UserCog size={14} />}
+                      onClick={() => navigate(`permission/${user._id}`)}>
+                      Permissions
+                    </Button>
+                    <Button variant="secondary" size="sm" leftIcon={<UserCog size={14} />}
+                      onClick={() => openRoleModal(user)}>
                       Role
                     </Button>
                     <Button

@@ -57,6 +57,15 @@ export function registerSchoolIpc(): void {
     return schoolService.getSocialPlatforms(id)
   })
 
+
+  ipcMain.handle('school:generateSigningKeys', (_event, payload: { schoolId: string; force?: boolean }) => {
+    return schoolService.generateSigningKeys(payload.schoolId, payload.force ?? false)
+  })
+
+  ipcMain.handle('school:getSigningKeyInfo', (_event, schoolId: string) => {
+    return schoolService.getSigningKeyInfo(schoolId)
+  })
+
   ipcMain.handle('school:delete', (_event, id: string) => {
     return schoolService.delete(id)
   })

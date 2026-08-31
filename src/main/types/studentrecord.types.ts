@@ -99,6 +99,7 @@ export interface StudentRecordOutput extends Omit<
   feePaid: Record<string, number>
   dues: Record<string, number>
   concession: ConcessionData
+  lastActivationCodeGeneratedBy: string  | null
   createdAt: number
   updatedAt: number
 }

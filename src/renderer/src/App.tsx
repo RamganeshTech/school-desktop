@@ -22,6 +22,11 @@ import FeeStructureConfig from './pages/feeStructureConfig/FeeStructureConfig'
 import FeeStructureMain from './pages/feeStructure/FeeStructureMain'
 import FeeStructureSingle from './pages/feeStructure/FeeStructureSingle'
 import FeeTransactionMain from './pages/student_record/fee_transaction/FeeTransactionMain'
+import FeeCollectionReport from './pages/report/FeeCollectionReport'
+import FinanceLedgerMain from './pages/finance_ledger/FinanceLedgerMain'
+import UserPermissionsEditor from './pages/user/UserPermissionsEditor'
+import UserSingle from './pages/user/UserSingle'
+import UserProfile from './pages/user/UserProfile'
 
 type AppStatus = 'checking' | 'no-school' | 'needs-login' | 'ready'
 
@@ -120,16 +125,22 @@ function App(): JSX.Element {
           <Route path="single/:classId" element={<FeeStructureSingle />} />
         </Route>
 
+        <Route path="/fee-collection-report" element={<FeeCollectionReport />} />
         <Route path="/admission" element={<AdmissionFormMain />} >
           {/* <Route path="single/:id" element={<AdmissionFormSingle />} /> */}
           <Route path="single/:id" element={<AdmissionFormSingle isAdmin={true} />} />
         </Route>
-        <Route path="/users" element={<UserListMain />} />
+        <Route path="/user-profile" element={<UserProfile />} />
+        <Route path="/users" element={<UserListMain />} >
+          <Route path="permission/:userId" element={<UserPermissionsEditor />} />
+          <Route path="single/:userId" element={<UserSingle />} />
+        </Route>
         <Route path="/student-record" element={<StudentRecordMain />} >
           <Route path="single/:studentId" element={<StudentRecordSingle />} >
             <Route path="fee-transaction/:studentRecordId" element={<FeeTransactionMain />} />
           </Route>
         </Route>
+        <Route path="/finance-ledger" element={<FinanceLedgerMain />} />
         <Route path="/students" element={<StudentMain />} >
           <Route path="profile/:studentId" element={<StudentProfile />} />
         </Route>

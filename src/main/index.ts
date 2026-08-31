@@ -1,5 +1,5 @@
-import { app, shell, BrowserWindow, ipcMain, protocol, net } from 'electron'
-import { join } from 'path'
+import { app, shell, BrowserWindow, ipcMain, protocol } from 'electron'
+import path, { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { initDatabase } from './db/initDb'
@@ -9,7 +9,7 @@ import { registerSectionIpc } from './ipc/sectionIpc'
 import { registerDialogIpc } from './ipc/dialogIpc'
 import { registerUserIpc } from './ipc/userIpc'
 import { registerAuthIpc } from './ipc/authIpc'
-import { pathToFileURL } from 'url'
+// import { pathToFileURL } from 'url'
 import { registerAdmissionBookIpc } from './ipc/admission_ipc/admissionBookIpc'
 import { registerAdmissionFormIpc } from './ipc/admission_ipc/admissionFormIpc'
 import { registerStudentIPC } from './ipc/studentIpc'
@@ -19,7 +19,12 @@ import { registerBillRecordIPC } from './ipc/bill_book/billRecordIPC'
 import { registerFeeTransactionIPC } from './ipc/feeTransactionIPC'
 import { registerFeeStructureConfigIPC } from './ipc/fee_structure/feeStructureConfigIPC'
 import { registerFeeStructureIPC } from './ipc/fee_structure/feeStructureIPC'
+import { registerFeeReportIPC } from './ipc/feeReportIPC'
 // import { fixAdmissionTables } from './fixAdmissionTables'
+import fs from 'fs'
+import { registerFinanceLedgerIPC } from './ipc/financeLedgerIPc'
+import { registerGlobalSearchIPC } from './ipc/globalSearchIPC'
+import { registerEmployeeProfileIpc } from './ipc/employeeProfileIpc'
 
 function createWindow(): void {
   // Create the browser window.
@@ -61,7 +66,7 @@ protocol.registerSchemesAsPrivileged([
     privileges: {
       secure: true,
       supportFetchAPI: true,
-      standard: true,
+      standard: false,
       bypassCSP: true,
       stream: true
     }
@@ -105,28 +110,110 @@ app.whenReady().then(() => {
   registerBillBookIPC()
   registerBillRecordIPC()
   registerFeeTransactionIPC()
+  registerFeeReportIPC()
+  registerFinanceLedgerIPC()
+  registerEmployeeProfileIpc()
+  registerGlobalSearchIPC()
   registerDialogIpc()
 
 
+
+// Add this alongside your other IPC handlers
+ipcMain.handle('system:openPath', async (_event, filePath: string) => {
+    // shell.openPath asks the OS to open the file in its default program
+    const errorMessage = await shell.openPath(filePath)
+    if (errorMessage) {
+        console.error('Failed to open file:', errorMessage)
+        throw new Error(errorMessage)
+    }
+    return { ok: true }
+})
+
+
   // Register handler BEFORE creating window
-  protocol.handle('media', (request) => {
+  // protocol.handle('media', async (request) => {
+  //   try {
+  //     const cleanUrl = request.url.split('?')[0]
+
+  //     // 1. Strip the protocol name, leaving the absolute path intact
+  //     let filePath = cleanUrl.replace(/^media:\/\//i, '')
+
+  //     // 2. Fix Windows pathing (remove the extra leading slash if it's '/C:/...')
+  //     if (process.platform === 'win32' && filePath.startsWith('/')) {
+  //       filePath = filePath.slice(1)
+  //     }
+
+  //     // 3. Decode URI components (handles spaces like 'Prabhu%20Kumar')
+  //     const absolutePath = decodeURIComponent(filePath)
+
+  //     // 4. Stream the file
+  //     return net.fetch(pathToFileURL(absolutePath).toString())
+  //   } catch (error) {
+  //     console.error('Failed to load media file:', error)
+  //     return new Response('File not found', { status: 404 })
+  //   }
+  // })
+
+
+  protocol.handle('media', async (request) => {
     try {
-      // 1. Strip out query params like '?t=12345'
-      const cleanUrl = request.url.split('?')[0]
+      // 1. Strip query string (e.g. ?t=1787923708161)
+      const urlWithoutQuery = request.url.split('?')[0]
 
-      // 2. Remove 'media://' or 'media:///' prefix
-      let filePath = cleanUrl.replace(/^media:\/\/+/i, '')
+      // 2. Strip "media://" or "media:///" prefix
+      let filePath = urlWithoutQuery.replace(/^media:\/\/+/i, '')
 
-      // 3. Decode URI components (handles spaces like 'Prabhu%20Kumar')
+      // 3. Decode URI components (e.g., Prabhu%20Kumar -> Prabhu Kumar)
       filePath = decodeURIComponent(filePath)
 
-      // 4. On Windows, ensure it starts cleanly with 'C:/' or 'C:\'
-      return net.fetch(pathToFileURL(filePath).toString())
+      // 4. Fix Windows path if it received /C:/ or c/
+      if (process.platform === 'win32') {
+        // Remove leading slash if present (/C:/ -> C:/)
+        if (filePath.startsWith('/')) {
+          filePath = filePath.slice(1)
+        }
+        // If Chromium turned 'C:' into 'c/', restore the colon
+        if (/^[a-zA-Z]\//.test(filePath)) {
+          filePath = filePath.charAt(0).toUpperCase() + ':' + filePath.slice(1)
+        }
+      }
+
+      filePath = path.normalize(filePath)
+
+      // 5. Verify file exists on disk
+      if (!fs.existsSync(filePath)) {
+        console.error('[media protocol] File does not exist on disk:', filePath)
+        return new Response('File not found', { status: 404 })
+      }
+
+      // 6. Read and serve binary data directly
+      const buffer = await fs.promises.readFile(filePath)
+
+      // Determine MIME type based on extension
+      const ext = path.extname(filePath).toLowerCase()
+      const mimeTypes: Record<string, string> = {
+        '.jpg': 'image/jpeg',
+        '.jpeg': 'image/jpeg',
+        '.png': 'image/png',
+        '.webp': 'image/webp',
+        '.svg': 'image/svg+xml',
+        '.gif': 'image/gif'
+      }
+      const contentType = mimeTypes[ext] || 'application/octet-stream'
+
+      return new Response(buffer, {
+        status: 200,
+        headers: {
+          'Content-Type': contentType,
+          'Cache-Control': 'no-cache'
+        }
+      })
     } catch (error) {
-      console.error('Failed to load media file:', error)
-      return new Response('File not found', { status: 404 })
+      console.error('[media protocol] Error loading file:', error)
+      return new Response('Internal Server Error', { status: 500 })
     }
   })
+
 
   createWindow()
   //   this createWindow() Server Ready / Port Listen (app.listen())

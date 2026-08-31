@@ -37,6 +37,11 @@ export function createStudentRecordTable(): void {
 
       feeStatus TEXT DEFAULT 'unpaid', -- "paid" | "unpaid"
 
+      unlockedModules TEXT DEFAULT '[]',
+      lastActivationCode TEXT DEFAULT NULL,
+      lastActivationCodeGeneratedAt INTEGER DEFAULT NULL,
+      lastActivationCodeGeneratedBy TEXT DEFAULT NULL,
+
       createdAt INTEGER NOT NULL,
       updatedAt INTEGER NOT NULL,
 
@@ -59,3 +64,4 @@ export function createStudentRecordTable(): void {
       ON student_records(studentId, academicYear);
   `)
 }
+

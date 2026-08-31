@@ -16,6 +16,11 @@ export function createSchoolTable(): void {
       isActive INTEGER DEFAULT 1, -- 1 = true, 0 = false
       socialPlatform TEXT,     -- Serialized JSON: { facebook, linkedin, instagram, youtube }
       academicTermDates TEXT,  -- Serialized JSON Array: [{ academicYear, firstTerm, secondTerm, thirdTerm }]
+
+      signingPublicKey TEXT DEFAULT NULL,
+      signingPrivateKey TEXT DEFAULT NULL,
+      signingKeyGeneratedAt INTEGER DEFAULT NULL,
+      
       createdAt INTEGER NOT NULL,
       updatedAt INTEGER NOT NULL
     );
@@ -25,6 +30,10 @@ export function createSchoolTable(): void {
 }
 
 
+// -- === NEW SIGNING KEY COLUMNS shodu eb mentioend  before the createdAt ===
+//       signingPublicKey TEXT DEFAULT NULL,
+//       signingPrivateKey TEXT DEFAULT NULL,
+//       signingKeyGeneratedAt INTEGER DEFAULT NULL,
 
 // SQLite columns only hold flat values.  so for the social platform , 
 // So we store nested objects as a string using JSON.stringify() when saving, 

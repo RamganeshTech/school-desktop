@@ -2,6 +2,7 @@
 import { schoolRepo } from '../db/repositories/schoolRepo'
 import { fileStorageService } from './fileStorageService'
 import type { AcademicTermDate, SchoolInput, SchoolOutput } from '../db/repositories/schoolRepo'
+import crypto from 'crypto'
 
 function isValidEmail(email: string): boolean {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
@@ -166,6 +167,32 @@ export const schoolService = {
         }
 
         return { ok: true, data: { name: school.name, socialPlatform: school.socialPlatform } }
+    },
+
+
+    generateSigningKeys(schoolId: string, force = false): ServiceResult<{ publicKey: string; generatedAt: number }> {
+        const existing = schoolRepo.getSigningKeyInfo(schoolId)
+        if (existing.publicKey && !force) {
+            return {
+                ok: false,
+                message: 'Signing keys already exist for this school. Pass force=true to regenerate (old issued codes will still verify against the OLD public key already registered online — only do this if you also plan to re-register the new public key with DailyGrades).'
+            }
+        }
+
+        const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519', {
+            publicKeyEncoding: { type: 'spki', format: 'pem' },
+            privateKeyEncoding: { type: 'pkcs8', format: 'pem' }
+        })
+
+        schoolRepo.saveSigningKeys(schoolId, publicKey, privateKey)
+        const info = schoolRepo.getSigningKeyInfo(schoolId)
+
+        return { ok: true, data: { publicKey: info.publicKey!, generatedAt: info.generatedAt! } }
+    },
+
+    getSigningKeyInfo(schoolId: string): ServiceResult<{ hasKeys: boolean; publicKey: string | null; generatedAt: number | null }> {
+        const info = schoolRepo.getSigningKeyInfo(schoolId)
+        return { ok: true, data: { hasKeys: !!info.publicKey, publicKey: info.publicKey, generatedAt: info.generatedAt } }
     },
 
     delete(id: string): ServiceResult<null> {

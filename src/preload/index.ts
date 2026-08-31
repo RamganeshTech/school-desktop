@@ -15,6 +15,8 @@ import { CreateBillBookPayload, DeleteBillBookPayload, EditBillNumberPayload, Up
 import { GetFeeConfigPayload, UpsertFeeConfigPayload } from '../main/types/feeStructureConfig.types'
 import { DeleteFeeStructurePayload, GetFeeStructureByClassPayload, SetFeeStructurePayload } from '../main/types/feeStructure.types'
 import { ApplyConcessionPayload, CollectFeePayload } from '../main/types/feeCollection.types'
+import { GetFeeReportPayload } from '../main/types/feeReport.types'
+import { ImportStudentRecordsPayload } from '../main/services/studentRecordService'
 
 export const api = {
   school: {
@@ -34,6 +36,10 @@ export const api = {
     // add to schoolIpc.ts
 
     getSocialPlatforms: (id: string) => ipcRenderer.invoke('school:getSocialPlatforms', id),
+
+    generateSigningKeys: (payload: { schoolId: string; force?: boolean }) => ipcRenderer.invoke('school:generateSigningKeys', payload),
+    getSigningKeyInfo: (schoolId: string) => ipcRenderer.invoke('school:getSigningKeyInfo', schoolId),
+
     delete: (id: string) => ipcRenderer.invoke('school:delete', id)
   },
 
@@ -59,12 +65,24 @@ export const api = {
     create: (data: UserCreateInput) => ipcRenderer.invoke('user:create', data),
     update: (id: string, data: UserUpdateInput) =>
       ipcRenderer.invoke('user:update', { id, data }),
+    updateProfileImage: (userId: string, fileData: any) => ipcRenderer.invoke('user:updateProfileImage', userId, fileData), 
     resetPassword: (id: string, newPassword: string) =>
       ipcRenderer.invoke('user:resetPassword', { id, newPassword }),
     getById: (id: string) => ipcRenderer.invoke('user:getById', id),
     getAll: (schoolId: string, role?: string) =>
       ipcRenderer.invoke('user:getAll', { schoolId, role }),
+    updatePermissions: (userId: string, permissions: any) => 
+    ipcRenderer.invoke('user:updatePermissions', userId, permissions),
     delete: (id: string) => ipcRenderer.invoke('user:delete', id)
+  },
+
+  employeeProfile: {
+    upsert: (userId: string, data: any) => ipcRenderer.invoke('employeeProfile:upsert', userId, data),
+    getByUserId: (userId: string) => ipcRenderer.invoke('employeeProfile:getByUserId', userId),
+    getAll: (schoolId: string, filters: any) => ipcRenderer.invoke('employeeProfile:getAll', schoolId, filters),
+    deleteDoc: (userId: string, field: string) => ipcRenderer.invoke('employeeProfile:deleteDoc', userId, field),
+    deleteGeneralDoc: (userId: string, docKey: string) => ipcRenderer.invoke('employeeProfile:deleteGeneralDoc', userId, docKey),
+    deleteSalarySlip: (userId: string, slipId: string) => ipcRenderer.invoke('employeeProfile:deleteSalarySlip', userId, slipId)
   },
 
   auth: {
@@ -148,6 +166,7 @@ export const api = {
       files: { path: string; originalName: string; mimeType: string }[]
     ) => ipcRenderer.invoke('student:uploadDocuments', studentId, files),
 
+
     deleteDocument: (studentId: string, documentKey: string) =>
       ipcRenderer.invoke('student:deleteDocument', studentId, documentKey),
 
@@ -165,7 +184,11 @@ export const api = {
     getAll: (filters: StudentFilters) => ipcRenderer.invoke('student:getAll', filters),
 
     removeFromParent: (parentId: string, studentId: string) =>
-      ipcRenderer.invoke('student:removeFromParent', parentId, studentId)
+      ipcRenderer.invoke('student:removeFromParent', parentId, studentId),
+
+
+    pickImportFile: () => ipcRenderer.invoke('student:pickImportFile'),
+    importStudents: (payload: { schoolId: string; filePath: string }) => ipcRenderer.invoke('student:import', payload)
   },
 
 
@@ -224,7 +247,25 @@ export const api = {
     uploadConcessionProof: (payload: UploadConcessionProofPayload) =>
       ipcRenderer.invoke('studentRecord:uploadConcessionProof', payload),
     approveConcession: (payload: ApproveConcessionPayload) =>
-      ipcRenderer.invoke('studentRecord:approveConcession', payload)
+      ipcRenderer.invoke('studentRecord:approveConcession', payload),
+
+    pickImportFile: () => ipcRenderer.invoke('studentRecord:pickImportFile'),
+    importRecords: (payload: ImportStudentRecordsPayload) => ipcRenderer.invoke('studentRecord:import', payload),
+
+
+    generateUnlockCode: (payload: { schoolId: string; recordId: string }) => ipcRenderer.invoke('studentRecord:generateUnlockCode', payload),
+    recomputeUnlockedModules: (recordId: string) => ipcRenderer.invoke('studentRecord:recomputeUnlockedModules', recordId)
+
+  },
+
+
+  financeLedger: {
+    getAll: (filters: any) => ipcRenderer.invoke('financeLedger:getAll', filters),
+    getById: (id: string) => ipcRenderer.invoke('financeLedger:getById', id)
+  },
+
+  feeReport: {
+    generate: (payload: GetFeeReportPayload) => ipcRenderer.invoke('feeReport:generate', payload)
   },
 
   feeStructureConfig: {
@@ -254,6 +295,15 @@ export const api = {
 
     updateChequeStatus: (payload: any) =>
       ipcRenderer.invoke('feeTransaction:updateChequeStatus', payload)
+  },
+
+
+  globalSearch: {
+    search: (payload: { schoolId: string; q: string }) => ipcRenderer.invoke('globalSearch:search', payload)
+  },
+
+  system: {
+    openPath: (path: string) => ipcRenderer.invoke('system:openPath', path)
   },
 
   dialog: {

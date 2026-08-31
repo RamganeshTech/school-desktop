@@ -39,10 +39,21 @@ function validateAndSanitizeFeeHeads(feeHeads: RawFeeHeadInput[] | undefined): F
     }
     seenCombinations.add(combinationKey)
 
+    const sanitizedModules = Array.isArray(item.modules)
+      ? Array.from(
+        new Set(
+          item.modules
+            .filter((m) => typeof m === 'string' && m.trim() !== '')
+            .map((m) => m.trim().toUpperCase())
+        )
+      )
+      : []
+
     validated.push({
       feeHead: cleanedFeeHead,
       associatedTerm: finalAssociatedTerm,
-      isTerm: item.isTerm === true
+      isTerm: item.isTerm === true,
+      modules: sanitizedModules
     })
   }
 

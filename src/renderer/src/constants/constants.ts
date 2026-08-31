@@ -1,6 +1,20 @@
 // src/renderer/src/config/navConfig.ts
 import { School, GraduationCap, Layers, ClipboardPlus, Users, Coins, SlidersHorizontal, ContactRound } from 'lucide-react'
 import type { MenuItem } from '../types/nav.types'
+import { UserRole } from '@renderer/state/authStore';
+
+
+export type ValidUserRole = Exclude<UserRole, null>;
+
+export const AUTH_CHECK_ROLES: ValidUserRole[] = [
+    "correspondent",
+    "teacher",
+    "principal",
+    "accountant",
+    "administrator",
+    "viceprincipal"
+];
+
 
 export const NAV_ITEMS: MenuItem[] = [
   { name: 'School', path: '/school', icon: School },
@@ -11,8 +25,21 @@ export const NAV_ITEMS: MenuItem[] = [
   { name: 'Students', path: '/students', icon: GraduationCap  },
   { name: 'Student Records', path: '/student-record', icon: ContactRound  },
   { name: 'Fee Structure Config', path: '/feestructure-config', icon: SlidersHorizontal  },
-  { name: 'Fee Structure', path: '/feestructure', icon: Coins  }
+  { name: 'Fee Structure', path: '/feestructure', icon: Coins  },
+  { name: 'Report', path: '/fee-collection-report', icon: Coins  },
+  { name: 'Finance Ledger', path: '/finance-ledger', icon: Coins  },
+  { name: 'Profile', path: '/user-profile', icon: Coins  }
 
   // Add Sections, Students, etc. here as they're built —
   // e.g. { name: 'Students', path: '/students', icon: Users, subMenu: [...] }
 ]
+
+
+
+export const AVAILABLE_MODULES = [
+    { label: 'Marks', value: 'marks' },
+    { label: 'Homework', value: 'homework' },
+    { label: 'Club', value: 'club' },
+    { label: 'Announcement', value: 'announcement' },
+    { label: 'Timetable', value: 'timetable' }
+];

@@ -377,5 +377,51 @@ export const studentRepo = {
     delete(id: string): boolean {
         const result = db.prepare('DELETE FROM students WHERE _id = ?').run(id)
         return result.changes > 0
+    },
+
+
+    //  for buld import student data
+
+
+    findClassesBySchool(schoolId: string): { _id: string; name: string }[] {
+        return db.prepare(`SELECT _id, name FROM classes WHERE schoolId = ?`).all(schoolId) as any[]
+    },
+
+    findSectionsBySchool(schoolId: string): { _id: string; name: string; classId: string }[] {
+        return db.prepare(
+            `SELECT s._id, s.name, s.classId FROM sections s
+         JOIN classes c ON c._id = s.classId
+         WHERE c.schoolId = ?`
+        ).all(schoolId) as any[]
+    },
+
+    classExists(schoolId: string, classId: string): boolean {
+        const row = db.prepare(`SELECT 1 FROM classes WHERE _id = ? AND schoolId = ?`).get(classId, schoolId)
+        return !!row
+    },
+
+    sectionExists(classId: string, sectionId: string): boolean {
+        const row = db.prepare(`SELECT 1 FROM sections WHERE _id = ? AND classId = ?`).get(sectionId, classId)
+        return !!row
+    },
+
+    srIdExists(schoolId: string, srId: string): boolean {
+        const row = db.prepare(`SELECT 1 FROM students WHERE schoolId = ? AND srId = ?`).get(schoolId, srId)
+        return !!row
+    },
+
+    insertStudentsBatch(inputs: StudentCreateInput[]): number {
+        const insertOne = (input: StudentCreateInput) => this.create(input)
+
+        const insertMany = db.transaction((rows: StudentCreateInput[]) => {
+            let count = 0
+            for (const row of rows) {
+                insertOne(row)
+                count++
+            }
+            return count
+        })
+
+        return insertMany(inputs)
     }
 }

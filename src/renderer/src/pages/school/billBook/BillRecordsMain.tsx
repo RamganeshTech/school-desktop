@@ -1,4 +1,4 @@
-import  { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { ArrowLeft, Loader2, ReceiptText, CheckCircle, Clock } from 'lucide-react';
 
 // UI Components
@@ -18,7 +18,7 @@ export default function BillRecordsMain({ billBook, schoolId, onBack }: BillReco
     const [records, setRecords] = useState<any[]>([]);
     const [page, setPage] = useState(1);
     const [totalRecords, setTotalRecords] = useState(0);
-    
+
     const [isLoading, setIsLoading] = useState(true);
     const [isError, setIsError] = useState(false);
     const [isFetchingNextPage, setIsFetchingNextPage] = useState(false);
@@ -29,7 +29,7 @@ export default function BillRecordsMain({ billBook, schoolId, onBack }: BillReco
 
     const fetchRecords = useCallback(async (pageNum: number) => {
         if (!schoolId || !billBookId) return;
-        
+
         if (pageNum === 1) setIsLoading(true);
         else setIsFetchingNextPage(true);
         setIsError(false);
@@ -47,7 +47,7 @@ export default function BillRecordsMain({ billBook, schoolId, onBack }: BillReco
             } else {
                 setRecords(prev => [...prev, ...(res.records || [])]);
             }
-            
+
             setTotalRecords(res.pagination?.totalRecords || 0);
             setHasNextPage(res.pagination?.hasNextPage || false);
             setPage(pageNum);
@@ -142,6 +142,7 @@ export default function BillRecordsMain({ billBook, schoolId, onBack }: BillReco
                                         const receiptData = typeof record.feeReceiptId === 'object' ? record.feeReceiptId : record.feeReceipt;
                                         const displayReceiptNo = receiptData?.receiptNo || (typeof record.feeReceiptId === 'string' ? record.feeReceiptId : null);
 
+                                        console.log("receipte data", receiptData)
                                         return (
                                             <tr key={`${record?._id}-${index}`} className="hover:bg-surface-hover transition-colors">
                                                 <td className="px-5 py-3.5 font-bold text-muted whitespace-nowrap">
@@ -170,7 +171,8 @@ export default function BillRecordsMain({ billBook, schoolId, onBack }: BillReco
                                                         <div className="flex flex-col gap-0.5">
                                                             <p className="font-bold text-heading capitalize whitespace-nowrap">{studentData?.studentName}</p>
                                                             <p className="text-[11px] text-muted font-medium whitespace-nowrap">
-                                                                {studentData?.currentClassId || studentData?.className} {studentData?.currentSectionId && `- ${studentData?.currentSectionId}`}
+                                                                {/* {studentData?.currentClassId || studentData?.className} {studentData?.currentSectionId && `- ${studentData?.currentSectionId}`} */}
+                                                                {studentData?.className || 'Unassigned'} {studentData?.sectionName && `- ${studentData?.sectionName}`}
                                                             </p>
                                                         </div>
                                                     ) : (
@@ -202,8 +204,16 @@ export default function BillRecordsMain({ billBook, schoolId, onBack }: BillReco
                                                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-warning-soft text-warning border border-warning/20 shadow-sm">
                                                             <Clock size={12} /> Pending
                                                         </span>
+                                                    ) : receiptData?.status === 'cancelled' || receiptData?.status === 'bounced' ? (
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-danger-soft text-danger border border-danger/20 shadow-sm">
+                                                            {receiptData.status}
+                                                        </span>
+                                                    ) : receiptData?.status ? (
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-surface-raised text-muted border border-border shadow-sm">
+                                                            {receiptData.status}
+                                                        </span>
                                                     ) : (
-                                                        <span className="text-muted text-xs font-medium">-</span>
+                                                        <span className="text-muted text-xs font-medium">N/A</span>
                                                     )}
                                                 </td>
                                             </tr>

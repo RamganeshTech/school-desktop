@@ -6,7 +6,7 @@ import { schoolRepo } from '../db/repositories/schoolRepo'
 import { studentRecordRepo } from '../db/repositories/studentRecordRepo'
 import { studentRepo } from '../db/repositories/studentRepo'
 import { ApplyConcessionPayload, ProofFileInput } from '../types/feeCollection.types'
-import { ApproveConcessionPayload, AssignStudentToClassPayload, ConcessionData, GetAllStudentRecordsPayload, GetStudentRecordPayload, RevertFeeTransactionPayload, StudentRecordOutput, UpdateConcessionDetailsPayload, UploadConcessionProofPayload } from '../types/studentrecord.types'
+import { ApproveConcessionPayload, AssignStudentToClassPayload, ConcessionData, GetAllStudentRecordsPayload, GetStudentRecordPayload, RevertFeeTransactionPayload, StudentRecordCreateInput, StudentRecordOutput, UpdateConcessionDetailsPayload, UploadConcessionProofPayload } from '../types/studentrecord.types'
 
 import { db } from '../config/db'
 import { billBookRepo } from '../db/repositories/bill_book/billBookRepo'
@@ -20,6 +20,53 @@ import { CollectFeePayload, CollectFeeResult, } from '../types/feeCollection.typ
 import { getNextAlphanumericSequence } from '../utils/sequenceUtils'
 import { fileStorageService, StoredFile } from './fileStorageService'
 
+import crypto from 'crypto'
+import ExcelJS from 'exceljs'
+import fs from 'fs'
+import { userRepo } from '../db/repositories/userRepo'
+import { financeLedgerService } from './financeLedgerService'
+
+export interface ImportStudentRecordsPayload {
+  schoolId: string
+  academicYear?: string   // fallback when a row's own academicYear column is blank
+  filePath: string
+}
+
+export interface ImportRecordRowError {
+  row: number
+  studentName?: string
+  reason: string
+}
+
+export interface ImportRecordSummary {
+  totalRows: number
+  insertedCount: number
+  skippedCount: number
+  errors: ImportRecordRowError[]
+}
+
+
+
+// Any header written as "<bucket>.<key>" or "<bucket>v1.<key>" collapses into
+// the same flat offline column — v1 vs legacy is a Mongo migration artifact
+// that doesn't exist in this schema.
+function resolveBucket(prefix: string): 'feeStructure' | 'feePaid' | 'dues' | 'concession' | null {
+  const normalized = prefix.replace(/v1$/, '')
+  if (normalized === 'feeStructure') return 'feeStructure'
+  if (normalized === 'feePaid') return 'feePaid'
+  if (normalized === 'dues') return 'dues'
+  if (normalized === 'concession') return 'concession'
+  return null
+}
+
+const CONCESSION_KEYS = new Set(['isApplied', 'type', 'value', 'inAmount', 'remark'])
+
+
+const DIRECT_FIELDS = new Set([
+  'studentId', 'studentName', 'academicYear', 'classId', 'sectionId',
+  'className', 'sectionName', 'newOld', 'rollNumber',
+  'isActive', 'isBusApplicable', 'isFullyPaid', 'busPoint', 'feeStatus'
+])
 
 // ── constants, ported directly (pure, no DB dependency) ──
 const BUS_FEE_HEADS = ['bus first term', 'bus second term', 'bus third term'] as const
@@ -112,6 +159,43 @@ function computeFeeStatus(
   return anyActiveTermUnpaid ? 'unpaid' : 'paid'
 }
 
+
+
+// Add near the top of studentRecordService.ts
+const MODULE_BASE_YEAR = 2020
+
+function packUnlockCode(params: {
+  schoolCode: string
+  srId: string
+  academicYear: string
+  className: string
+  sectionName: string
+  moduleBitmask: number
+  identitySource: string
+  privateKeyPem: string
+}): string {
+  const yearByte = Math.max(0, Math.min(255, parseInt(params.academicYear.slice(0, 4), 10) - MODULE_BASE_YEAR))
+  const classByte = parseInt(params.className.replace(/\D/g, ''), 10) || 0
+  const sectionByte = (params.sectionName || 'A').toUpperCase().charCodeAt(0)
+
+  const checksum = crypto.createHash('sha256').update(params.identitySource.toLowerCase().trim()).digest()
+  const checksumBytes = checksum.subarray(0, 2) // 2-byte mismatch check only
+
+  const schoolCodeBuf = Buffer.from(params.schoolCode, 'utf8')
+  const srIdBuf = Buffer.from(params.srId, 'utf8')
+
+  // [1 byte schoolCodeLen][schoolCode][1 byte srIdLen][srId][year][class][section][2 bytes moduleBitmask][2 bytes checksum]
+  const header = Buffer.from([schoolCodeBuf.length, ...schoolCodeBuf, srIdBuf.length, ...srIdBuf, yearByte, classByte, sectionByte])
+  const moduleBuf = Buffer.from([params.moduleBitmask >> 8, params.moduleBitmask & 0xff])
+  const payloadBuf = Buffer.concat([header, moduleBuf, checksumBytes])
+
+  const privateKeyObject = crypto.createPrivateKey(params.privateKeyPem)
+  const signature = crypto.sign(null, payloadBuf, privateKeyObject).subarray(0, 6) // 6-byte truncated sig
+
+  return `DG.${Buffer.concat([payloadBuf, signature]).toString('base64url')}`
+}
+
+
 // ── receipt numbering, ported EXACTLY as given, including the fact that
 // schoolId is unused in the query (flagged separately in chat) ──
 function generateReceiptNo(_schoolId: string): string {
@@ -143,6 +227,9 @@ function processConcessionProofFile(file: ProofFileInput): StoredFile {
   }
   return fileStorageService.save(file.path, file.originalName, file.mimeType, file.fileBuffer)
 }
+
+
+
 
 export const studentRecordService = {
   getAll(payload: GetAllStudentRecordsPayload) {
@@ -194,15 +281,32 @@ export const studentRecordService = {
 
     if (record) {
       // 🌟 Fetch actual receipts linked to this specific student record
-      const receipts = feeTransactionRepo.findAll(payload.schoolId, { 
-        recordId: record._id 
+      const receipts = feeTransactionRepo.findAll(payload.schoolId, {
+        recordId: record._id
       })
+
+      // Resolve who generated the last activation code, if any — id stays
+      // stored on the record, name is looked up fresh here so a later
+      // username change is always reflected.
+      let generatedByUser: { _id: string; userName: string; role: string | null } | null = null
+      if (record.lastActivationCodeGeneratedBy) {
+
+        // const rawUserId = typeof record.lastActivationCodeGeneratedBy === 'string'
+        //   ? record.lastActivationCodeGeneratedBy
+        //   : (record.lastActivationCodeGeneratedBy as any)?._id || (record.lastActivationCodeGeneratedBy as any)?.id
+
+        const user = userRepo.findById(record.lastActivationCodeGeneratedBy)
+        if (user) {
+          generatedByUser = { _id: user._id, userName: user.userName, role: user.role }
+        }
+      }
 
       return {
         ...record,
         studentImage: student.studentImage || null,
         newOld: record.newOld ?? student.newOld,
         receipts: receipts || [], // 🌟 Attach the fetched receipts here instead of []
+        lastActivationCodeGeneratedBy: generatedByUser,
         isRecordCreated: true
       }
     }
@@ -244,6 +348,10 @@ export const studentRecordService = {
       isFullyPaid: false,
       busPoint: null,
       receipts: [],
+      lastActivationCode: null,
+      lastActivationCodeGeneratedAt: null,
+      lastActivationCodeGeneratedBy: null,
+
       isRecordCreated: false
     }
   },
@@ -255,8 +363,8 @@ export const studentRecordService = {
       throw new Error('Record ID is required')
     }
 
-    const existing  = studentRecordRepo.deleteById(id)
-    if (!existing ) {
+    const existing = studentRecordRepo.deleteById(id)
+    if (!existing) {
       throw new Error('Student Record not found')
     }
 
@@ -286,7 +394,7 @@ export const studentRecordService = {
   },
 
 
-    updateStudentRecordNewOldType(payload: {
+  updateStudentRecordNewOldType(payload: {
     schoolId: string
     studentId: string
     academicYear: string
@@ -621,7 +729,7 @@ export const studentRecordService = {
 
     // 14. PROOF
 
-        const oldProofKey = studentRecord.concession?.proof?.key ?? null
+    const oldProofKey = studentRecord.concession?.proof?.key ?? null
 
     const proofObj = processConcessionProofFile(proofFile)
 
@@ -639,7 +747,7 @@ export const studentRecordService = {
     // marked active. Matches source exactly, not a typo.
     const updatedRecord = studentRecordRepo.applyConcessionToStudentRecord(studentRecord._id, concessionPayload)
 
-     if (oldProofKey && oldProofKey !== proofObj.key) {
+    if (oldProofKey && oldProofKey !== proofObj.key) {
       try {
         fileStorageService.delete(oldProofKey)
       } catch (err) {
@@ -1034,6 +1142,21 @@ export const studentRecordService = {
         assignedBillNo = lastRecord ? getNextAlphanumericSequence(lastRecord.billNumber) : activeBillBook.billNumber
       }
 
+      // 10.6 GENERATE ACTIVATION CODE — reflects the fee state just saved above.
+      // Wrapped so a missing signing-key setup or config issue NEVER blocks fee
+      // collection itself — staff must always be able to collect money even if
+      // the module-unlock feature isn't configured for this school yet.
+      let activationCode: string | null = null
+      try {
+        const unlockResult = studentRecordService.generateUnlockCode({
+          schoolId,
+          recordId: savedRecord._id
+        })
+        activationCode = unlockResult.code
+      } catch (err) {
+        console.warn('Activation code generation skipped:', (err as Error).message)
+      }
+
       // 11. GENERATE RECEIPT
       let receipt: CollectFeeResult['receipt'] = null
       if (payingAmount > 0) {
@@ -1081,11 +1204,35 @@ export const studentRecordService = {
         // HARD requirement (failure rolls back the whole transaction).
         // Offline, fee collection currently succeeds with no ledger entry
         // at all. Build finance_ledger before relying on this for real books.
+
+        // 12. FINANCE LEDGER — mirrors online: hard requirement, failure rolls
+        // back the whole fee-collection transaction (we're already inside
+        // db.transaction() here, so throwing propagates correctly).
+        const ledgerEntry = financeLedgerService.createLedgerEntry({
+          schoolId,
+          academicYear: currentYear,
+          transactionType: 'CREDIT',
+          amount: payingAmount,
+          date: Date.now(),
+          referenceModel: 'fee_transactions',
+          referenceId: receipt._id,
+          studentRecordId: savedRecord._id,
+          feeReceiptId: receipt._id,
+          category: 'Student Fee',
+          section: 'student_record',
+          paymentMode: paymentMode.toLowerCase(),
+          description: remarks || `Fee Collection - Receipt #${receiptNo}`,
+          createdBy: collectedBy
+        })
+
+        if (!ledgerEntry) {
+          throw new Error('Failed to update Finance Ledger. Transaction Rolled Back.')
+        }
       }
 
       // Audit log intentionally skipped per your instruction.
 
-      return { record: savedRecord, receipt }
+      return { record: savedRecord, receipt, activationCode }
     })
 
     return executeCollection()
@@ -1186,7 +1333,7 @@ export const studentRecordService = {
       const updatedTransaction = feeTransactionRepo.revertFeeTransactionStatus(receiptId, {
         status: targetStatus,
         remarks: newRemarks,
-        penaltyAmount: targetStatus === 'bounced' ? Number(penaltyAmount) : undefined
+        // penaltyAmount: targetStatus === 'bounced' ? Number(penaltyAmount) : undefined
       })
 
       // TODO: finance ledger — skipped, same as everywhere else so far.
@@ -1199,5 +1346,315 @@ export const studentRecordService = {
     })
 
     return runInTransaction()
+  },
+
+
+
+  //  for import the bulk student record
+
+  async importStudentRecordsFromFile(payload: ImportStudentRecordsPayload): Promise<ImportRecordSummary> {
+    const { schoolId, filePath } = payload
+    if (!schoolId) throw new Error('schoolId is required.')
+    if (!fs.existsSync(filePath)) throw new Error('File not found at the given path.')
+
+    const workbook = new ExcelJS.Workbook()
+    await workbook.xlsx.readFile(filePath)
+    const sheet = workbook.worksheets[0]
+    if (!sheet) throw new Error('No worksheet found in the uploaded file.')
+
+    // Build column index -> { bucket, key } or { direct: fieldName }
+    type ColMap = { bucket: string; key: string } | { direct: string }
+    const colIndexToTarget: Record<number, ColMap> = {}
+
+    const headerRow = sheet.getRow(1)
+    headerRow.eachCell((cell, colNumber) => {
+      const headerText = String(cell.value ?? '').trim()
+      if (!headerText) return
+
+      if (headerText.includes('.')) {
+        const [prefix, ...rest] = headerText.split('.')
+        const key = rest.join('.') // in case a fee head itself has a dot, unlikely but safe
+        const bucket = resolveBucket(prefix)
+        if (!bucket) return
+        if (bucket === 'concession' && !CONCESSION_KEYS.has(key)) return
+        colIndexToTarget[colNumber] = { bucket, key }
+      } else if (DIRECT_FIELDS.has(headerText)) {
+        colIndexToTarget[colNumber] = { direct: headerText }
+      }
+    })
+
+    if (Object.keys(colIndexToTarget).length === 0) {
+      throw new Error('No recognizable columns found. Please use the exported template headers.')
+    }
+
+    const classes = studentRepo.findClassesBySchool(schoolId)
+    const sections = studentRepo.findSectionsBySchool(schoolId)
+    const classByName = new Map(classes.map((c) => [c.name.trim().toLowerCase(), c._id]))
+    const sectionByClassAndName = new Map(
+      sections.map((s) => [`${s.classId}::${s.name.trim().toLowerCase()}`, s._id])
+    )
+
+    const errors: ImportRecordRowError[] = []
+    const toInsert: StudentRecordCreateInput[] = []
+    let totalRows = 0
+
+    for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber++) {
+      const row = sheet.getRow(rowNumber)
+      if (row.actualCellCount === 0 || !row.getCell(1).value) continue
+      totalRows++
+
+      const direct: Record<string, any> = {}
+      const feeStructure: Record<string, number> = {}
+      const feePaid: Record<string, number> = {}
+      const dues: Record<string, number> = {}
+      const concession: Record<string, any> = {}
+
+      row.eachCell((cell, colNumber) => {
+        const target = colIndexToTarget[colNumber]
+        if (!target) return
+        const value = cell.value
+
+        if ('direct' in target) {
+          direct[target.direct] = value
+        } else if (target.bucket === 'concession') {
+          concession[target.key] = value
+        } else {
+          if (value === undefined || value === null || value === '') return
+          const num = Number(value)
+          if (Number.isNaN(num)) return
+          if (target.bucket === 'feeStructure') feeStructure[target.key] = num
+          else if (target.bucket === 'feePaid') feePaid[target.key] = num
+          else if (target.bucket === 'dues') dues[target.key] = num
+        }
+      })
+
+      // --- Resolve student ---
+      let studentId: string | null = null
+      let resolvedStudentName = direct.studentName ? String(direct.studentName).trim() : ''
+
+      if (direct.studentId) {
+        const s = studentRepo.findById(String(direct.studentId))
+        if (s && s.schoolId === schoolId) {
+          studentId = s._id
+          resolvedStudentName = resolvedStudentName || s.studentName
+        }
+      }
+      if (!studentId) {
+        errors.push({ row: rowNumber, studentName: resolvedStudentName, reason: `Student not found (studentId "${direct.studentId ?? ''}")` })
+        continue
+      }
+
+      // --- Resolve academicYear (row value wins, else payload fallback) ---
+      const academicYear = direct.academicYear ? String(direct.academicYear).trim() : (payload.academicYear ?? '')
+      if (!academicYear) {
+        errors.push({ row: rowNumber, studentName: resolvedStudentName, reason: 'academicYear is required (row or import default)' })
+        continue
+      }
+
+      // --- Duplicate (studentId, academicYear) check ---
+      if (studentRecordRepo.existsForStudentYear(studentId, academicYear)) {
+        errors.push({ row: rowNumber, studentName: resolvedStudentName, reason: `Record already exists for ${academicYear}` })
+        continue
+      }
+
+      // --- Resolve class (optional — direct id or name) ---
+      let classId: string | null = null
+      if (direct.classId && studentRepo.classExists(schoolId, String(direct.classId))) {
+        classId = String(direct.classId)
+      } else if (direct.className) {
+        classId = classByName.get(String(direct.className).trim().toLowerCase()) || null
+      }
+
+      // --- Resolve section (optional — needs classId resolved) ---
+      let sectionId: string | null = null
+      if (classId) {
+        if (direct.sectionId && studentRepo.sectionExists(classId, String(direct.sectionId))) {
+          sectionId = String(direct.sectionId)
+        } else if (direct.sectionName) {
+          sectionId = sectionByClassAndName.get(`${classId}::${String(direct.sectionName).trim().toLowerCase()}`) || null
+        }
+      }
+
+      const isActiveRaw = String(direct.isActive ?? '').trim().toLowerCase()
+      const isBusRaw = String(direct.isBusApplicable ?? '').trim().toLowerCase()
+      const isFullyPaidRaw = String(direct.isFullyPaid ?? '').trim().toLowerCase()
+      const feeStatus = String(direct.feeStatus ?? '').trim().toLowerCase() === 'paid' ? 'paid' : 'unpaid'
+
+      toInsert.push({
+        schoolId,
+        studentId,
+        studentName: resolvedStudentName || null,
+        academicYear,
+        classId,
+        sectionId,
+        className: direct.className ? String(direct.className) : null,
+        sectionName: direct.sectionName ? String(direct.sectionName) : null,
+        newOld: direct.newOld ? String(direct.newOld) : null,
+        rollNumber: direct.rollNumber ? String(direct.rollNumber) : null,
+        feeStructure,
+        feePaid,
+        dues,
+        concession: {
+          isApplied: String(concession.isApplied ?? '').toLowerCase() === 'true' || concession.isApplied === true,
+          // type: concession.type ? String(concession.type) : null,
+          type:
+            concession.type === "amount" || concession.type === "percentage"
+              ? concession.type
+              : null,
+          value: Number(concession.value) || 0,
+          inAmount: Number(concession.inAmount) || 0,
+          remark: concession.remark ? String(concession.remark) : null
+        },
+        isActive: isActiveRaw === 'true' || isActiveRaw === '1',
+        isBusApplicable: isBusRaw === 'true' || isBusRaw === '1',
+        isFullyPaid: isFullyPaidRaw === 'true' || isFullyPaidRaw === '1',
+        busPoint: direct.busPoint ? String(direct.busPoint) : null,
+        feeStatus
+      })
+    }
+
+    const insertedCount = toInsert.length > 0 ? studentRecordRepo.insertRecordsBatch(toInsert) : 0
+
+    return { totalRows, insertedCount, skippedCount: errors.length, errors }
+  },
+
+
+
+  //  GENERATING THE STUDNET ACTIVATION KEY 
+
+
+
+  // Recomputes which modules should be unlocked for a specific student_records
+  // row, based on the school's fee_structure_config, and persists the result.
+  // Call this after anything that changes feePaid/dues for a record — a fee
+  // collection, and a cheque bounce/cancel reversal — so unlockedModules stays
+  // in sync with actual payment state at all times, not just at code-generation time.
+  recomputeUnlockedModules(recordId: string): string[] {
+    const record = studentRecordRepo.findById(recordId)
+    if (!record) throw new Error('Student record not found.')
+
+    const config = feeStructureConfigRepo.findFeeStructureConfigBySchool(record.schoolId)
+    if (!config || !config.feeHeads?.length) {
+      studentRecordRepo.updateUnlockedModules(recordId, [])
+      return []
+    }
+
+    const feeStructure = record.feeStructure ?? {}
+    const dues = record.dues ?? {}
+
+    const unlocked = new Set<string>()
+
+    for (const item of config.feeHeads) {
+      if (!item.modules?.length) continue
+
+      const structureAmt = Number(feeStructure[item.feeHead]) || 0
+      if (structureAmt <= 0) continue // this fee head isn't actually charged for this student — skip
+
+      const dueAmt = dues[item.feeHead] !== undefined ? Number(dues[item.feeHead]) : structureAmt
+      const isFullyPaid = dueAmt <= 0
+
+      if (isFullyPaid) {
+        for (const mod of item.modules) unlocked.add(mod)
+      }
+    }
+
+    const result = Array.from(unlocked)
+    studentRecordRepo.updateUnlockedModules(recordId, result)
+    return result
+  },
+
+  // Builds the signed, transferable code for a specific student's record in a
+  // specific academic year. The signature proves the code was issued by THIS
+  // school's offline install; the identity fields let DailyGrades verify the
+  // code matches its own student record (never used to overwrite that record);
+  // unlockedModules is the only thing DailyGrades actually writes/activates.
+  generateUnlockCode(payload: { schoolId: string; recordId: string, generatedBy?: string }): { code: string; unlockedModules: string[]; academicYear: string } {
+    const record = studentRecordRepo.findById(payload.recordId)
+    if (!record) throw new Error('Student record not found.')
+    if (record.schoolId !== payload.schoolId) throw new Error('Record does not belong to this school.')
+
+    const school = schoolRepo.findById(payload.schoolId)
+    if (!school) throw new Error('School not found.')
+    if (!school.schoolCode) throw new Error('School code is not set — required before generating unlock codes.')
+
+    const keys = schoolRepo.getSigningKeyPair(payload.schoolId)
+    if (!keys) throw new Error('Signing keys have not been generated for this school yet.')
+
+    // Always recompute fresh at generation time — never trust a possibly
+    // stale persisted value for the code itself.
+    const unlockedModules = this.recomputeUnlockedModules(payload.recordId)
+
+    const student = studentRepo.findById(record.studentId as string)
+
+    // const data = {
+    //   schoolCode: school.schoolCode,
+    //   srId: student?.srId ?? null,
+    //   studentName: record.studentName,
+    //   className: record.className,
+    //   sectionName: record.sectionName,
+    //   academicYear: record.academicYear,   // bound to THIS record's year — never the school's currentAcademicYear
+    //   unlockedModules,
+    //   generatedAt: Date.now()
+    // }
+
+    // const dataString = JSON.stringify(data)
+    // const privateKeyObject = crypto.createPrivateKey(keys.privateKey)
+    // const signature = crypto.sign(null, Buffer.from(dataString), privateKeyObject)
+
+    // const code = `DG.${Buffer.from(dataString).toString('base64url')}.${signature.toString('base64url')}`
+
+    // return { code, unlockedModules, academicYear: record.academicYear }
+
+    // Derive canonical sorted module order for bitmask mapping
+    const config = feeStructureConfigRepo.findFeeStructureConfigBySchool(payload.schoolId)
+    const allModulesInOrder = Array.from(
+      new Set((config?.feeHeads ?? []).flatMap((fh) => fh.modules ?? []))
+    ).sort()
+
+    let moduleBitmask = 0
+    for (const mod of unlockedModules) {
+      const idx = allModulesInOrder.indexOf(mod)
+      if (idx >= 0 && idx < 16) {
+        moduleBitmask |= 1 << idx
+      }
+    }
+
+    const parentName =
+      (student?.mandatory as any)?.fatherName ||
+      (student?.mandatory as any)?.motherName ||
+      ''
+
+    const identitySource = [
+      student?.srId ?? '',
+      record.studentName ?? '',
+      record.className ?? '',
+      record.sectionName ?? '',
+      parentName,
+      record.academicYear
+    ].join('|')
+
+    const code = packUnlockCode({
+      schoolCode: school.schoolCode,
+      srId: student?.srId ?? '',
+      academicYear: record.academicYear,
+      className: record.className ?? '',
+      sectionName: record.sectionName ?? '',
+      moduleBitmask,
+      identitySource,
+      privateKeyPem: keys.privateKey
+    })
+
+    // Validate the id actually points to a real user before storing it —
+    // avoids silently persisting a dangling/garbage id as "proof."
+    let generatedBy: string | null = null
+    if (payload.generatedBy) {
+      const user = userRepo.findById(payload.generatedBy)
+      generatedBy = user ? user._id : null
+    }
+
+    studentRecordRepo.updateActivationCode(payload.recordId, code, generatedBy)
+
+
+    return { code, unlockedModules, academicYear: record.academicYear }
   }
 }

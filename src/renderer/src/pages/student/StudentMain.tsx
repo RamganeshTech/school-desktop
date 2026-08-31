@@ -12,7 +12,8 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
     GraduationCap, Filter, Plus, X, Search,
-    Loader2, Circle, Eye, Pencil, Trash2, UserX
+    Loader2, Circle, Eye, Pencil, Trash2, UserX,
+    FileSpreadsheet
 } from 'lucide-react'
 
 
@@ -249,6 +250,7 @@ export default function StudentMain(): React.JSX.Element {
     // --- Form / modal state ---
     const [isFormOpen, setIsFormOpen] = useState(false)
     const [editingId, setEditingId] = useState<string | null>(null)
+    const [isImporting, setIsImporting] = useState(false)
     // const [activeTab, setActiveTab] = useState<FormTab>('basic')
     const [formData, setFormData] = useState(emptyFormData)
     const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -444,6 +446,38 @@ export default function StudentMain(): React.JSX.Element {
         }
     }
 
+    // Add this handler function
+    const handleImportClick = async () => {
+        if (!schoolId) return
+
+        setIsImporting(true)
+        try {
+            // 1. Trigger Electron's native file dialog (returns a string path)
+            const filePath = await window.api.student.pickImportFile()
+            if (!filePath) return // User cancelled dialog
+
+            // 2. Send the real file path directly to the backend
+            const summary = await window.api.student.importStudents({
+                schoolId,
+                filePath
+            })
+
+            // 3. Handle the summary response
+            if (summary.insertedCount > 0) {
+                toast.success(`Successfully imported ${summary.insertedCount} students.`)
+                loadStudents()
+            }
+            if (summary.skippedCount > 0) {
+                toast.warning(`Skipped ${summary.skippedCount} rows due to errors. Check console for details.`)
+                console.warn('Import Errors:', summary.errors)
+            }
+        } catch (error: any) {
+            toast.error(error?.message || 'Failed to import students')
+        } finally {
+            setIsImporting(false)
+        }
+    }
+
     const handleDelete = async (id: string, name: string) => {
         if (!window.confirm(`Are you sure you want to delete student "${name}"?`)) return
         setDeletingId(id)
@@ -522,7 +556,7 @@ export default function StudentMain(): React.JSX.Element {
                         <GraduationCap className="text-primary" strokeWidth={2.5} size={24} />
                         Student Directory
                     </h1>
-                    <p className="text-xs lg:text-sm text-muted mt-1">
+                    <p className="text-xs lg:text-sm text-muted !font-medium mt-1">
                         Manage and filter all registered students across the school.
                     </p>
                 </div>
@@ -539,11 +573,30 @@ export default function StudentMain(): React.JSX.Element {
                         </Button>
                     </div>
 
-                    {canCreate && (
+                    {/* {canCreate && (
                         <Button onClick={openCreateForm} leftIcon={<Plus size={16} />} variant="primary">
                             <span className="hidden md:block">Create Student</span>
                             <span className="block md:hidden">Create</span>
                         </Button>
+                    )} */}
+
+                    {canCreate && (
+                        <div className="flex items-center gap-2">
+                            {/* 🌟 New Import Button */}
+                            <Button
+                                onClick={handleImportClick}
+                                variant="outline"
+                                leftIcon={<FileSpreadsheet size={16} />}
+                                isLoading={isImporting}
+                            >
+                                <span className="hidden md:block">Import</span>
+                            </Button>
+
+                            <Button onClick={openCreateForm} leftIcon={<Plus size={16} />} variant="primary">
+                                <span className="hidden md:block">Create Student</span>
+                                <span className="block md:hidden">Create</span>
+                            </Button>
+                        </div>
                     )}
                 </div>
             </header>
@@ -552,141 +605,16 @@ export default function StudentMain(): React.JSX.Element {
             <div className="flex-1 flex flex-col lg:flex-row gap-2 h-[calc(100%-80px)] relative">
                 {isMobileFilterOpen && (
                     <div
-                        className="fixed inset-0 bg-black/40 z-40 lg:hidden backdrop-blur-sm transition-opacity"
+                        className="fixed inset-0 bg-black/40 z-20 lg:hidden backdrop-blur-sm transition-opacity"
                         onClick={() => setIsMobileFilterOpen(false)}
                     />
                 )}
 
-                {/* <div
-                    className={`
-    fixed inset-y-0 left-0 z-30 w-[280px] bg-surface border border-border rounded-xl p-5 flex flex-col gap-5 shadow-2xl transition-transform duration-300 ease-in-out
-    lg:static lg:w-[25%] lg:min-w-[250px] lg:shrink-0 lg:rounded-xl lg:shadow-sm lg:translate-x-0 lg:border
-    ${isMobileFilterOpen ? 'translate-x-0' : '-translate-x-full'}
-    overflow-y-auto custom-scrollbar
-`}
-                >
-                    <div className="flex items-center justify-between lg:block border-b border-border pb-2">
-                        <h3 className="font-semibold text-foreground flex items-center gap-2">
-                            <Filter className="text-muted" size={16} /> Advanced Filters
-                        </h3>
-                        <button className="lg:hidden text-muted" onClick={() => setIsMobileFilterOpen(false)}>
-                            <X size={16} />
-                        </button>
-                    </div>
-
-                    <div className="flex flex-col gap-2 ">
-                        <Input
-                            id="search"
-                            label="Search Records"
-                            placeholder="Name or SR ID..."
-                            leftIcon={<Search size={16} />}
-                            value={searchInput}
-                            onChange={(e) => setSearchInput(e.target.value)}
-                        />
-
-                        <div className="grid grid-cols-2 gap-3">
-                            <SearchSelect
-                                label="Class"
-                                options={classOptions}
-                                value={filters.classId}
-                                onChange={(opt) => handleFilterChange('classId', String(opt.value))}
-                                placeholder="Select Class..."
-                            />
-                            <SearchSelect
-                                label="Section"
-                                options={sectionOptions}
-                                value={filters.sectionId}
-                                onChange={(opt) => handleFilterChange('sectionId', String(opt.value))}
-                                placeholder="Select Section..."
-                            />
-                        </div>
-
-                        <hr className="border-border border-opacity-50" />
-
-                        <div className="grid grid-cols-2 gap-3">
-                            <Input
-                                id="rollNumber"
-                                label="Roll No"
-                                placeholder="e.g. 12"
-                                value={filters.rollNumber}
-                                onChange={(e) => handleFilterChange('rollNumber', e.target.value)}
-                            />
-                            <Input
-                                id="admissionNumber"
-                                label="Admission No"
-                                placeholder="e.g. 4520"
-                                value={filters.admissionNumber}
-                                onChange={(e) => handleFilterChange('admissionNumber', e.target.value)}
-                            />
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-3">
-                            <Input
-                                id="mobileNumber"
-                                label="Mobile Number"
-                                placeholder="Search phone..."
-                                value={filters.mobileNumber}
-                                onChange={(e) => handleFilterChange('mobileNumber', e.target.value)}
-                            />
-                            <Input
-                                id="admissionDate"
-                                type="date"
-                                label="Admission Date"
-                                value={filters.admissionDate}
-                                onChange={(e) => handleFilterChange('admissionDate', e.target.value)}
-                            />
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-3">
-                            <SearchSelect
-                                label="Type"
-                                options={[
-                                    { label: 'New', value: 'new' },
-                                    { label: 'Old', value: 'old' }
-                                ]}
-                                value={filters.newOld}
-                                onChange={(opt) => handleFilterChange('newOld', String(opt.value))}
-                                placeholder="New/Old"
-                            />
-                            <SearchSelect
-                                label="Gender"
-                                options={genderOptions}
-                                value={filters.gender}
-                                onChange={(opt) => handleFilterChange('gender', String(opt.value))}
-                                placeholder="Gender"
-                            />
-                        </div>
-
-                        <SearchSelect
-                            label="Blood Group"
-                            options={['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map((bg) => ({
-                                label: bg,
-                                value: bg
-                            }))}
-                            value={filters.bloodGroup}
-                            onChange={(opt) => handleFilterChange('bloodGroup', String(opt.value))}
-                            placeholder="Blood"
-                        />
-                    </div>
-
-                    <div className="mt-auto pt-4 border-t border-border">
-                        <Button variant="outline" className="w-full" onClick={clearFilters}>
-                            Clear Filters
-                        </Button>
-                        <Button
-                            variant="primary"
-                            className="w-full lg:hidden mt-2"
-                            onClick={() => setIsMobileFilterOpen(false)}
-                        >
-                            Apply
-                        </Button>
-                    </div>
-                </div> */}
 
                 {/* Filters panel */}
                 <div
                     className={`
-                        fixed inset-y-0 left-0 z-30 w-[280px] bg-surface border border-border rounded-xl p-5 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out
+                        fixed inset-y-0 left-0 z-20 w-[280px] bg-surface border border-border rounded-xl p-5 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out
                         lg:static lg:w-[25%] lg:min-w-[260px] lg:shrink-0 lg:shadow-sm lg:translate-x-0
                         ${isMobileFilterOpen ? 'translate-x-0' : '-translate-x-full'}
                         overflow-hidden
@@ -694,8 +622,8 @@ export default function StudentMain(): React.JSX.Element {
                 >
                     {/* Header */}
                     <div className="flex items-center justify-between border-b border-border-soft pb-2 shrink-0">
-                        <h3 className="!!font-medium text-heading tracking-wider flex items-center gap-2">
-                            <Filter className="text-primary" size={16} /> Filters
+                        <h3 className="!font-medium text-heading tracking-wider flex items-center gap-2">
+                            <Filter className="text-primary" size={16} strokeWidth={2.5} /> Filters
                         </h3>
                         <button className="lg:hidden text-muted hover:text-foreground transition-colors" onClick={() => setIsMobileFilterOpen(false)}>
                             <X size={18} />
@@ -802,9 +730,9 @@ export default function StudentMain(): React.JSX.Element {
 
                     {/* Footer Actions */}
                     <div className="mt-auto pt-4 border-t border-border-soft shrink-0">
-                        <Button 
-                            variant="outline" 
-                            className="w-full bg-surface-hover hover:bg-border-soft border-transparent text-heading transition-colors" 
+                        <Button
+                            variant="outline"
+                            className="w-full bg-surface-hover hover:bg-border-soft border-transparent text-heading transition-colors"
                             onClick={clearFilters}
                         >
                             Clear Filters
@@ -985,7 +913,7 @@ export default function StudentMain(): React.JSX.Element {
                                     onChange={(e) => setFormData((prev) => ({ ...prev, studentName: e.target.value }))}
                                     required
                                 /> */}
-                                
+
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <Input
                                     id="srId"

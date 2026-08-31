@@ -1,14 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, useNavigate, Outlet, useLocation, useSearchParams } from 'react-router-dom'
-
 // Icons
 import {
     ArrowLeft, BookOpen, Tags, IndianRupee, Trash2, CheckCircle,
     AlertCircle, Pen, Check, X, CheckCheck, Clock, Wallet, Loader2,
     Receipt,
     ExternalLink,
-    Paperclip,
-    Undo
+    Undo,
+    KeyRound, Copy, RefreshCw,
+    ShieldCheck, User, Calendar
 } from 'lucide-react'
 
 // UI Components
@@ -27,6 +27,190 @@ import AssignClass from './AssignClass'
 import CollectFeeModal, { BUS_FEE_HEADS } from './CollectFeeModal'
 import ApplyConcession from './ApplyConcession'
 // import CollectFeeModal, { BUS_FEE_HEADS } from './CollectFeeModal'
+
+
+export function StudentActivationModal({
+    isOpen,
+    onClose,
+    record,
+    schoolId,
+    onRecordUpdated
+}: {
+    isOpen: boolean
+    onClose: () => void
+    record: any
+    schoolId: string
+    onRecordUpdated: () => void
+}) {
+    const [copied, setCopied] = useState(false)
+    const [isRegenerating, setIsRegenerating] = useState(false)
+    const modalRef = useRef<HTMLDivElement>(null)
+
+    // Click outside to close handler
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (modalRef.current && !modalRef.current.contains(event.target as Node)) {
+                onClose()
+            }
+        }
+
+        if (isOpen) {
+            document.addEventListener('mousedown', handleClickOutside)
+        }
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside)
+        }
+    }, [isOpen, onClose])
+
+    if (!isOpen) return null
+
+    const handleCopy = () => {
+        if (!record?.lastActivationCode) return
+        navigator.clipboard.writeText(record.lastActivationCode)
+        setCopied(true)
+        toast.success('Activation code copied!')
+        setTimeout(() => setCopied(false), 2000)
+    }
+
+    const handleRegenerate = async () => {
+        if (!schoolId || !record?._id) return
+        setIsRegenerating(true)
+        try {
+            await window.api.studentRecord.generateUnlockCode({
+                schoolId,
+                recordId: record._id
+            })
+            toast.success('New activation code generated!')
+            onRecordUpdated()
+        } catch (err: any) {
+            toast.error(err?.message || 'Failed to regenerate code.')
+        } finally {
+            setIsRegenerating(false)
+        }
+    }
+
+    const unlockedModules: string[] = record?.unlockedModules
+        ? (typeof record.unlockedModules === 'string' ? JSON.parse(record.unlockedModules) : record.unlockedModules)
+        : []
+
+    const generatedBy = record?.lastActivationCodeGeneratedBy
+    const generatedAt = record?.lastActivationCodeGeneratedAt
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+            <div
+                ref={modalRef}
+                className="w-full max-w-md bg-surface border border-border rounded-xl shadow-xl overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col"
+            >
+                {/* Modal Header */}
+                <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-surface-raised">
+                    <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-lg bg-primary-soft text-primary flex items-center justify-center">
+                            <KeyRound size={15} />
+                        </div>
+                        <h3 className="font-bold text-sm text-heading tracking-wide">DailyGrades Key</h3>
+                    </div>
+                    <button
+                        onClick={onClose}
+                        className="text-muted hover:text-heading p-1 rounded-md transition-colors cursor-pointer"
+                    >
+                        <X size={16} />
+                    </button>
+                </div>
+
+                {/* Modal Content */}
+                <div className="p-5 flex flex-col gap-4">
+                    {record?.lastActivationCode ? (
+                        <>
+                            {/* Compact Monospace Code Box */}
+                            <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-background border border-border font-poppins text-xs shadow-inner">
+                                <span className="truncate select-all text-heading !font-medium tracking-wide">
+                                    {record.lastActivationCode}
+                                </span>
+                                <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="shrink-0 h-7 w-7 p-0 text-muted hover:text-primary"
+                                    onClick={handleCopy}
+                                    title="Copy Key"
+                                >
+                                    {copied ? <Check size={14} className="text-success" /> : <Copy size={14} />}
+                                </Button>
+                            </div>
+
+                            {/* Minimal Audit Info */}
+                            <div className="flex flex-col gap-2 text-[11px] text-muted border-t border-border-soft pt-3">
+                                <div className="flex items-center justify-between">
+                                    <span className="flex items-center gap-1.5">
+                                        <Calendar size={13} className="text-primary/70" /> Issued On
+                                    </span>
+                                    <span className="!font-semibold text-heading">
+                                        {generatedAt ? new Date(Number(generatedAt)).toLocaleDateString() : 'N/A'}
+                                    </span>
+                                </div>
+
+                                <div className="flex items-center justify-between">
+                                    <span className="flex items-center gap-1.5">
+                                        <User size={13} className="text-primary/70" /> Generated By
+                                    </span>
+                                    <span className="!font-semibold text-heading flex items-center gap-1">
+                                        {generatedBy?.userName || 'Auto / System'}
+                                        {generatedBy?.role && (
+                                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-surface-raised border border-border text-muted !font-bold uppercase">
+                                                {generatedBy.role}
+                                            </span>
+                                        )}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* Unlocked Modules Badges */}
+                            {unlockedModules.length > 0 && (
+                                <div className="border-t border-border-soft pt-3">
+                                    <p className="text-[10px] !font-bold text-muted uppercase tracking-wider mb-2 flex items-center gap-1">
+                                        <ShieldCheck size={13} className="text-success" /> Unlocked Modules
+                                    </p>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {unlockedModules.map((mod) => (
+                                            <span
+                                                key={mod}
+                                                className="text-[10px] !font-bold tracking-wide uppercase px-2 py-0.5 rounded bg-primary-soft text-primary border border-primary/20"
+                                            >
+                                                {mod}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </>
+                    ) : (
+                        <div className="py-6 text-center text-xs text-muted !font-medium">
+                            No activation key generated yet for this academic year.
+                        </div>
+                    )}
+                </div>
+
+                {/* Modal Footer */}
+                <div className="flex items-center justify-between px-5 py-3 border-t border-border bg-surface-raised">
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-xs text-muted hover:text-heading"
+                        onClick={handleRegenerate}
+                        isLoading={isRegenerating}
+                        leftIcon={<RefreshCw size={12} />}
+                    >
+                        Regenerate
+                    </Button>
+                    <Button size="sm" variant="outline" className="text-xs" onClick={onClose}>
+                        Close
+                    </Button>
+                </div>
+            </div>
+        </div>
+    )
+}
+
 
 export default function StudentRecordSingle() {
     const { studentId } = useParams<{ studentId: string }>()
@@ -60,6 +244,7 @@ export default function StudentRecordSingle() {
 
 
     // Modal & Interaction States
+    const [isActivationModalOpen, setIsActivationModalOpen] = useState(false)
     const [isFeeModalOpen, setIsFeeModalOpen] = useState(false)
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false)
     const [isConcessionModalOpen, setIsConcessionModalOpen] = useState(false)
@@ -192,7 +377,7 @@ export default function StudentRecordSingle() {
     const actualRollNumber = record?.rollNumber || record?.nonMandatory?.rollNumber || 'N/A'
 
 
-    console.log("concession", concession)
+    // console.log("concession", concession)
     // 🌟 Safely fallback to the fetched profile if the record is missing them
     const displayStudentName = record?.studentName || studentProfile?.studentName || 'Unknown Student'
     const displaySrId = record?.srId || studentProfile?.srId || 'N/A'
@@ -618,28 +803,6 @@ export default function StudentRecordSingle() {
                     </div>
 
                     {concession?.isApplied ? (
-                        // <div className="space-y-4">
-                        //     <div className="grid grid-cols-2 gap-4">
-                        //         <div>
-                        //             <p className="text-muted text-[11px] !font-bold uppercase tracking-wider">Type</p>
-                        //             <p className="!font-semibold text-body text-sm mt-1 capitalize">{concession?.type || 'N/A'}</p>
-                        //         </div>
-                        //         <div>
-                        //             <p className="text-muted text-[11px] !font-bold uppercase tracking-wider">Discount Value</p>
-                        //             <p className="!font-bold text-primary text-sm mt-1">
-                        //                 {concession?.type === 'percentage' ? `${concession?.value || 0}%` : `₹${concession?.value || 0}`}
-                        //                 <span className="text-[11px] text-muted ml-1.5 !font-medium">(Value: ₹{concession?.inAmount || 0})</span>
-                        //             </p>
-                        //         </div>
-                        //     </div>
-                        //     <div>
-                        //         <p className="text-muted text-[11px] !font-bold uppercase tracking-wider">Remarks / Reason</p>
-                        //         <p className="text-sm text-body bg-surface-raised p-2.5 rounded-lg border border-border mt-1.5 capitalize">
-                        //             {concession?.remark || 'No remarks provided'}
-                        //         </p>
-                        //     </div>
-                        // </div>
-
                         <div className="flex flex-col gap-4">
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
@@ -668,7 +831,7 @@ export default function StudentRecordSingle() {
 
                                 <div className="flex items-center gap-3">
                                     {/* View Document Button (If exists) */}
-                                    {concession?.proof?.url ? (
+                                    {/* {concession?.proof?.url ? (
                                         <a
                                             href={concession.proof.url}
                                             target="_blank"
@@ -683,7 +846,7 @@ export default function StudentRecordSingle() {
                                         <span className="text-xs text-muted !font-medium bg-surface-raised px-3 py-1.5 rounded-lg border border-dashed border-border">
                                             No document uploaded
                                         </span>
-                                    )}
+                                    )} */}
 
 
                                     {(concession.proof.url) && (
@@ -691,7 +854,7 @@ export default function StudentRecordSingle() {
                                             <img
                                                 src={concession?.proof?.url}
                                                 alt="Proof Document Preview"
-                                                className="w-full !h-[200px] object-cover rounded"
+                                                className="w-[100px] h-[100px] object-cover rounded"
                                                 onError={(e) => {
                                                     // Hides the image tag if the media:// protocol is broken
                                                     (e.target as HTMLImageElement).style.display = 'none';
@@ -732,77 +895,43 @@ export default function StudentRecordSingle() {
                 </div>
             </div>
 
-            {/* --- UNIFIED FINANCIAL SUMMARY TABLE --- */}
-            {/* <div className="bg-surface p-0 rounded-xl border border-border shadow-sm">
-                <div className="flex items-center justify-between border-b border-border-strong p-5">
-                    <div className="flex items-center gap-2">
-                        <Wallet className="text-primary" size={18} />
-                        <h3 className="!font-bold text-heading tracking-wider uppercase text-xs">Financial Summary</h3>
-                    </div>
-                </div>
 
-            
-                <div className="overflow-auto custom-scrollbar max-h-[300px]">
-                    <table className="w-full text-left text-sm whitespace-nowrap relative">
-
-                        <thead className="bg-background text-heading uppercase text-[11px] !font-bold tracking-wider border-b border-border-strong">
-                            <tr>
-                                <th className="px-5 py-4">Fee Category</th>
-                                <th className="px-5 py-4 text-right">Total Fee (Structure)</th>
-                                <th className="px-5 py-4 text-right text-success">Amount Paid</th>
-                                <th className="px-5 py-4 text-right text-danger">Current Due</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border-soft">
-                            {effectiveHeadNames.length === 0 ? (
-                                <tr>
-                                    <td colSpan={4} className="py-6 text-center text-xs text-muted !font-medium">
-                                        No fee structure defined or assigned for this student yet.
-                                    </td>
-                                </tr>
-                            ) : (
-                                <>
-                                    {effectiveHeadNames.map((headName: string, index: number) => (
-                                        <tr key={`${headName}-${index}`} className="hover:bg-surface-hover transition-colors group">
-                                            <td className="px-5 py-3.5 !font-semibold text-body">{headName}</td>
-                                            <td className="px-5 py-3.5 text-right !font-medium">₹{fStruct?.[headName] ?? 0}</td>
-                                            <td className="px-5 py-3.5 text-right text-success !font-bold">₹{fPaid?.[headName] ?? 0}</td>
-                                            <td className="px-5 py-3.5 text-right text-danger !font-bold">₹{fDues?.[headName] ?? 0}</td>
-                                        </tr>
-                                    ))}
-
-                                    <tr className="bg-primary-soft/30 border-t-2 border-border-strong">
-                                        <td className="px-5 py-4 !font-bold text-heading uppercase tracking-wider text-xs">Grand Total</td>
-                                        <td className="px-5 py-4 text-right !font-bold text-heading">
-                                            ₹{effectiveHeadNames.reduce((sum: number, headName: string) => sum + Number(fStruct?.[headName] ?? 0), 0)}
-                                        </td>
-                                        <td className="px-5 py-4 text-right text-success !font-bold">
-                                            ₹{effectiveHeadNames.reduce((sum: number, headName: string) => sum + Number(fPaid?.[headName] ?? 0), 0)}
-                                        </td>
-                                        <td className="px-5 py-4 text-right text-danger !font-bold">
-                                            ₹{effectiveHeadNames.reduce((sum: number, headName: string) => sum + Number(fDues?.[headName] ?? 0), 0)}
-                                        </td>
-                                    </tr>
-                                </>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-            </div> */}
+            {record?._id && (
+                <StudentActivationModal
+                    isOpen={isActivationModalOpen}
+                    onClose={() => setIsActivationModalOpen(false)}
+                    record={record}
+                    schoolId={schoolId!}
+                    onRecordUpdated={loadRecordData}
+                />
+            )}
 
             {/* --- UNIFIED FINANCIAL SUMMARY TABLE --- */}
             <div className="bg-surface p-0 rounded-xl border border-border shadow-sm">
                 <div className="flex items-center justify-between border-b border-border p-4 bg-surface">
                     <div className="flex items-center gap-2">
                         <Wallet className="text-primary" size={18} />
-                        <h3 className="font-bold text-heading tracking-wider uppercase text-xs">Financial Summary</h3>
+                        <h3 className="!font-bold text-heading tracking-wider uppercase text-xs">Financial Summary</h3>
                     </div>
+
+                    {/* 🌟 Compact Trigger Button */}
+                    {record?._id && (
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-8 text-xs !font-semibold gap-1.5"
+                            leftIcon={<KeyRound size={13} className="text-primary" />}
+                            onClick={() => setIsActivationModalOpen(true)}
+                        >
+                            Activation Key
+                        </Button>
+                    )}
                 </div>
 
                 <div className="overflow-auto custom-scrollbar max-h-[300px]">
                     <table className="w-full text-left text-sm whitespace-nowrap relative">
                         {/* SLEEK GRAY HEADER */}
-                        <thead className="bg-surface-hover text-muted uppercase text-[10px] font-bold tracking-wider border-b border-border sticky top-0 z-10">
+                        <thead className="bg-surface-hover text-muted uppercase text-[10px] !font-bold tracking-wider border-b border-border sticky top-0 z-10">
                             <tr>
                                 <th className="px-5 py-3.5">Fee Category</th>
                                 <th className="px-5 py-3.5 text-right">Total Fee (Structure)</th>
@@ -813,7 +942,7 @@ export default function StudentRecordSingle() {
                         <tbody className="divide-y divide-border-soft">
                             {effectiveHeadNames.length === 0 ? (
                                 <tr>
-                                    <td colSpan={4} className="py-8 text-center text-xs text-muted font-medium bg-surface">
+                                    <td colSpan={4} className="py-8 text-center text-xs text-muted !font-medium bg-surface">
                                         No fee structure defined or assigned for this student yet.
                                     </td>
                                 </tr>
@@ -821,24 +950,24 @@ export default function StudentRecordSingle() {
                                 <>
                                     {effectiveHeadNames.map((headName: string, index: number) => (
                                         <tr key={`${headName}-${index}`} className="hover:bg-surface-raised transition-colors group bg-surface">
-                                            <td className="px-5 py-3 font-semibold text-body capitalize">{headName}</td>
+                                            <td className="px-5 py-3 !font-semibold text-body capitalize">{headName}</td>
                                             {/* FIXED INVISIBLE TEXT: Added text-heading here */}
-                                            <td className="px-5 py-3 text-right font-medium text-heading">₹{fStruct?.[headName] ?? 0}</td>
-                                            <td className="px-5 py-3 text-right text-success font-bold">₹{fPaid?.[headName] ?? 0}</td>
-                                            <td className="px-5 py-3 text-right text-danger font-bold">₹{fDues?.[headName] ?? 0}</td>
+                                            <td className="px-5 py-3 text-right !font-medium text-heading">₹{fStruct?.[headName] ?? 0}</td>
+                                            <td className="px-5 py-3 text-right text-success !font-bold">₹{fPaid?.[headName] ?? 0}</td>
+                                            <td className="px-5 py-3 text-right text-danger !font-bold">₹{fDues?.[headName] ?? 0}</td>
                                         </tr>
                                     ))}
 
                                     {/* CRISP ASH/GRAY GRAND TOTAL ROW */}
                                     <tr className="bg-surface-hover border-t-2 border-border-strong sticky bottom-0">
-                                        <td className="px-5 py-3.5 font-bold text-heading uppercase tracking-wider text-xs">Grand Total</td>
-                                        <td className="px-5 py-3.5 text-right font-bold text-heading">
+                                        <td className="px-5 py-3.5 !font-bold text-heading uppercase tracking-wider text-xs">Grand Total</td>
+                                        <td className="px-5 py-3.5 text-right !font-bold text-heading">
                                             ₹{effectiveHeadNames.reduce((sum: number, headName: string) => sum + Number(fStruct?.[headName] ?? 0), 0)}
                                         </td>
-                                        <td className="px-5 py-3.5 text-right text-success font-bold">
+                                        <td className="px-5 py-3.5 text-right text-success !font-bold">
                                             ₹{effectiveHeadNames.reduce((sum: number, headName: string) => sum + Number(fPaid?.[headName] ?? 0), 0)}
                                         </td>
-                                        <td className="px-5 py-3.5 text-right text-danger font-bold">
+                                        <td className="px-5 py-3.5 text-right text-danger !font-bold">
                                             ₹{effectiveHeadNames.reduce((sum: number, headName: string) => sum + Number(fDues?.[headName] ?? 0), 0)}
                                         </td>
                                     </tr>
@@ -904,6 +1033,7 @@ export default function StudentRecordSingle() {
                         <table className="w-full text-left text-sm whitespace-nowrap">
                             <thead className="bg-background text-heading uppercase text-[11px] !font-bold tracking-wider border-b border-border-strong">
                                 <tr>
+                                    <th className="px-5 py-4">S.No</th>
                                     <th className="px-5 py-4">Receipt No</th>
                                     <th className="px-5 py-4">Bill No</th>
                                     <th className="px-5 py-4">Payment Mode</th>
@@ -914,8 +1044,11 @@ export default function StudentRecordSingle() {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border-soft">
-                                {receipts.map((tx: any) => (
+                                {receipts.map((tx: any, idx: number) => (
                                     <tr key={tx._id} className="hover:bg-surface-hover transition-colors">
+                                        <td className="px-5 py-3">
+                                            <p className="!font-semibold text-body">{idx + 1}</p>
+                                        </td>
                                         <td className="px-5 py-3">
                                             <p className="!font-semibold text-body">{tx.receiptNo || 'N/A'}</p>
                                             <p className="text-[11px] !font-medium text-muted mt-0.5">{new Date(tx.paymentDate).toLocaleString()}</p>
@@ -929,9 +1062,29 @@ export default function StudentRecordSingle() {
                                                 <p className="text-[11px] !font-medium text-muted mt-0.5 truncate max-w-[150px]">Ref: {tx.referenceNumber} | {tx.bankName}</p>
                                             )}
                                         </td>
-                                        <td className="px-5 py-3 text-xs !font-medium text-body">
+                                        {/* <td className="px-5 py-3 text-xs !font-medium text-body">
                                             {tx.collectedBy || 'System'}
+                                        </td> */}
+
+                                        <td className="px-5 py-3">
+                                            {tx.collectedByUser ? (
+                                                <div className="flex flex-col gap-0.5">
+                                                    <span className="text-xs !font-bold text-body">
+                                                        {tx.collectedByUser.userName}
+                                                    </span>
+                                                    {tx.collectedByUser.role && (
+                                                        <span className="text-[9px] !font-bold text-muted uppercase tracking-wider">
+                                                            {tx.collectedByUser.role}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <span className="text-xs !font-medium text-muted">
+                                                    {tx.collectedBy || 'System'}
+                                                </span>
+                                            )}
                                         </td>
+
                                         <td className="px-5 py-3 text-right !font-bold text-heading">
                                             ₹{tx.amountPaid || 0}
                                         </td>
@@ -945,11 +1098,11 @@ export default function StudentRecordSingle() {
                                         </td>
                                         <td className="px-5 py-3 text-right">
                                             <div className="flex items-center justify-end gap-3">
-                                                {tx.proofUpload?.length > 0 && (
+                                                {/* {tx.proofUpload?.length > 0 && (
                                                     <a href={tx.proofUpload[0].url} target="_blank" rel="noopener noreferrer" className="text-primary hover:text-primary/80 transition-colors p-1" title="View Attachment">
                                                         <Paperclip size={14} />
                                                     </a>
-                                                )}
+                                                )} */}
                                                 {(canRevertFee && tx.status === 'success') && (
                                                     revertingReceiptId === tx._id ? (
                                                         <Loader2 className="animate-spin text-muted" size={14} />

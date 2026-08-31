@@ -1,6 +1,7 @@
 // src/main/db/repositories/userRepo.ts
 import { db } from '../../config/db'
 import { randomUUID } from 'crypto'
+import { getDefaultPermissionsForRole, ModulePermission, normalizePermissions, PERMISSION_MODULES, PermissionModule, PermissionsMap } from '../../constants/permissions'
 
 export interface UserRow {
   _id: string
@@ -12,6 +13,7 @@ export interface UserRow {
   schoolCode: string | null
   schoolId: string | null
   isPlatformAdmin: number
+  permissions?: string | null // <-- ADD THIS
   profileImage: string | null
   fcmTokens: string
   assignments: string
@@ -34,6 +36,7 @@ export interface UserCreateInput {
   schoolCode?: string | null
   schoolId?: string | null
   isPlatformAdmin?: boolean
+  permissions?: Record<string, unknown> | null
   profileImage?: Record<string, unknown> | null
   assignments?: UserAssignment[]
   studentId?: string[]
@@ -62,6 +65,7 @@ export interface UserOutput {
   profileImage: Record<string, unknown> | null
   fcmTokens: string[]
   assignments: UserAssignment[]
+  permissions: PermissionsMap // <-- ADD THIS
   studentId: string[]
   createdAt: number
   updatedAt: number
@@ -78,6 +82,9 @@ function mapRow(row: UserRow): UserOutput {
     schoolCode: row.schoolCode,
     schoolId: row.schoolId,
     isPlatformAdmin: Boolean(row.isPlatformAdmin),
+    permissions: row.permissions
+      ? normalizePermissions(JSON.parse(row.permissions))
+      : normalizePermissions(null),
     profileImage: row.profileImage ? JSON.parse(row.profileImage) : null,
     fcmTokens: row.fcmTokens ? JSON.parse(row.fcmTokens) : [],
     assignments: row.assignments ? JSON.parse(row.assignments) : [],
@@ -88,41 +95,45 @@ function mapRow(row: UserRow): UserOutput {
 }
 
 export const userRepo = {
-  create(input: UserCreateInput): UserOutput {
-    const _id = randomUUID()
-    const now = Date.now()
+    create(input: UserCreateInput): UserOutput {
+      const _id = randomUUID()
+      const now = Date.now()
 
-    db.prepare(
+      db.prepare(
+        `
+        INSERT INTO users (
+          _id, email, userName, password, role, phoneNo, schoolCode, schoolId,
+          isPlatformAdmin, profileImage, fcmTokens, assignments, studentId, permissions,
+          createdAt, updatedAt
+        ) VALUES (
+          @_id, @email, @userName, @password, @role, @phoneNo, @schoolCode, @schoolId,
+          @isPlatformAdmin, @profileImage, '[]', @assignments, @studentId, @permissions,
+          @createdAt, @updatedAt
+        )
       `
-      INSERT INTO users (
-        _id, email, userName, password, role, phoneNo, schoolCode, schoolId,
-        isPlatformAdmin, profileImage, fcmTokens, assignments, studentId,
-        createdAt, updatedAt
-      ) VALUES (
-        @_id, @email, @userName, @password, @role, @phoneNo, @schoolCode, @schoolId,
-        @isPlatformAdmin, @profileImage, '[]', @assignments, @studentId,
-        @createdAt, @updatedAt
-      )
-    `
-    ).run({
-      _id,
-      email: input.email ?? '',
-      userName: input.userName,
-      password: input.password,
-      role: input.role ?? null,
-      phoneNo: input.phoneNo ?? '',
-      schoolCode: input.schoolCode ?? null,
-      schoolId: input.schoolId ?? null,
-      isPlatformAdmin: input.isPlatformAdmin ? 1 : 0,
-      profileImage: input.profileImage ? JSON.stringify(input.profileImage) : null,
-      assignments: JSON.stringify(input.assignments ?? []),
-      studentId: JSON.stringify(input.studentId ?? []),
-      createdAt: now,
-      updatedAt: now
-    })
+      ).run({
+        _id,
+        email: input.email ?? '',
+        userName: input.userName,
+        password: input.password,
+        role: input.role ?? null,
+        phoneNo: input.phoneNo ?? '',
+        schoolCode: input.schoolCode ?? null,
+        schoolId: input.schoolId ?? null,
+        isPlatformAdmin: input.isPlatformAdmin ? 1 : 0,
+        profileImage: input.profileImage ? JSON.stringify(input.profileImage) : null,
+        // permissions: input.permissions
+        //   ? JSON.stringify(normalizePermissions(input.permissions))
+        //   : JSON.stringify(getDefaultPermissionsForRole(input.role)),
+        permissions: JSON.stringify(getDefaultPermissionsForRole(input.role)),
+        assignments: JSON.stringify(input.assignments ?? []),
+        studentId: JSON.stringify(input.studentId ?? []),
+        createdAt: now,
+        updatedAt: now
+      })
 
-    return this.findById(_id) as UserOutput
-  },
+      return this.findById(_id) as UserOutput
+    },
 
   update(id: string, input: UserUpdateInput): UserOutput | null {
     const existing = db.prepare('SELECT * FROM users WHERE _id = ?').get(id) as
@@ -159,6 +170,45 @@ export const userRepo = {
       updatedAt: Date.now()
     })
 
+    return this.findById(id)
+  },
+
+
+  updatePermissions(id: string, newPermissions: Partial<PermissionsMap>): any | null {
+    // Fetch the existing user (assuming you have a findById method)
+    const existing = db.prepare('SELECT * FROM users WHERE _id = ?').get(id) as any
+    if (!existing) {
+      throw new Error('User not found')
+    }
+
+    // 1. Get current normalized permissions
+    const currentPerms = existing.permissions
+      ? normalizePermissions(JSON.parse(existing.permissions))
+      : normalizePermissions(null)
+
+    // 2. Validate and merge ONLY allowed modules
+    const updatedPerms = { ...currentPerms }
+
+    for (const [moduleName, perms] of Object.entries(newPermissions)) {
+      // Validate against the source-of-truth list
+      if (PERMISSION_MODULES.includes(moduleName as PermissionModule)) {
+        updatedPerms[moduleName as PermissionModule] = {
+          ...updatedPerms[moduleName as PermissionModule],
+          ...(perms as ModulePermission)
+        }
+      }
+    }
+
+    // 3. Save the serialized, validated object to the database
+    db.prepare(
+      `UPDATE users SET permissions = @permissions, updatedAt = @updatedAt WHERE _id = @_id`
+    ).run({
+      _id: id,
+      permissions: JSON.stringify(updatedPerms),
+      updatedAt: Date.now()
+    })
+
+    // Return the updated user using your existing row parser
     return this.findById(id)
   },
 

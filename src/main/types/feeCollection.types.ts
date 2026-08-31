@@ -48,6 +48,7 @@ export interface CollectFeePayload {
 export interface CollectFeeResult {
   record: StudentRecordOutput
   receipt: FeeTransactionOutput | null
+  activationCode: string | null
 }
 
 

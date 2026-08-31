@@ -5,8 +5,9 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
     Receipt, Loader2, AlertCircle, Banknote, Smartphone,
     FileSignature, Landmark, Check, AlertTriangle, ListTodo, Save,
-    Info, List, Paperclip, FileText, Image as ImageIcon, MessageSquare, X,
-    ArrowLeft
+    Info, List, Paperclip, MessageSquare, X,
+    ArrowLeft,
+    ScrollText
 } from 'lucide-react'
 
 // UI Components
@@ -16,6 +17,7 @@ import { Button } from '@renderer/shared/ui/Button'
 import { Input } from '@renderer/shared/ui/Input'
 import { SearchSelect } from '@renderer/shared/ui/SearchSelect'
 import { toast } from '@renderer/shared/ui/ToastContext'
+import { DocumentAttachment } from '@renderer/shared/components/DocumentAttachment'
 
 export default function FeeTransactionMain() {
     const { studentRecordId } = useParams<{ studentRecordId: string }>()
@@ -166,7 +168,8 @@ export default function FeeTransactionMain() {
         setIsUpdating(true)
         try {
             const res = await window.api.feeTransaction.updateChequeStatus({
-                receiptId: singleTxn._id,
+                // receiptId: singleTxn._id,
+                id: singleTxn._id,
                 status: selectedStatus,
                 remarks: updateRemarks,
                 // Add penalty amount logic here later if needed for bounced cheques
@@ -215,7 +218,7 @@ export default function FeeTransactionMain() {
     ]
 
     const renderStatusBadge = (status: string) => {
-        const baseClass = "px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border shadow-sm"
+        const baseClass = "px-2.5 py-1 rounded-md text-[10px] !font-bold uppercase tracking-wider border shadow-sm"
         switch (status?.toLowerCase()) {
             case 'success':
                 return <span className={`${baseClass} bg-success-soft text-success border-success/20`}>Success</span>
@@ -251,8 +254,8 @@ export default function FeeTransactionMain() {
                         <ArrowLeft size={16} />
                     </button>
                     <div>
-                        <h1 className="text-2xl font-bold text-heading flex items-center gap-3">
-                            <Receipt className="text-primary" size={28} />
+                        <h1 className="text-2xl !font-bold text-heading flex items-center gap-3">
+                            <ScrollText className="text-primary" size={28} />
                             Fee Transactions
                         </h1>
                         <p className="text-sm text-muted mt-1">Payment history and receipts for this academic record.</p>
@@ -301,7 +304,7 @@ export default function FeeTransactionMain() {
                     {(filters.searchQuery || filters.status || filters.paymentMode || filters.paymentDate) && (
                         <button
                             onClick={() => setFilters({ searchQuery: '', status: '', paymentMode: '', paymentDate: '' })}
-                            className="text-xs text-danger font-medium hover:underline shrink-0 px-2 py-1"
+                            className="text-xs text-danger !font-medium hover:underline shrink-0 px-2 py-1"
                         >
                             Clear
                         </button>
@@ -313,15 +316,17 @@ export default function FeeTransactionMain() {
             <div className="flex-1 bg-surface border border-border rounded-xl shadow-sm overflow-hidden flex flex-col relative">
                 <TableContainer className="h-full overflow-auto custom-scrollbar">
                     <table className="w-full text-left text-sm whitespace-nowrap border-collapse">
-                        <THead className="sticky top-0 z-10 bg-background shadow-sm border-b border-border">
+                        <THead className="sticky !cont-bold top-0 z-10 bg-background shadow-sm border-b border-border">
                             <tr>
-                                <Th>Date</Th>
-                                <Th>Receipt No.</Th>
-                                <Th>Bill No</Th>
-                                <Th>Amount</Th>
-                                <Th>Mode</Th>
-                                <Th>Status</Th>
-                                <Th className="text-right">Action</Th>
+                                <Th className="!font-medium">S.No</Th>
+                                <Th className="!font-medium">Date</Th>
+                                <Th className="!font-medium">Receipt No.</Th>
+                                <Th className="!font-medium">Bill No</Th>
+                                <Th className="!font-medium">Collected By</Th>
+                                <Th className="!font-medium">Amount</Th>
+                                <Th className="!font-medium">Mode</Th>
+                                <Th className="!font-medium">Status</Th>
+                                <Th className="text-center !font-medium">Action</Th>
                             </tr>
                         </THead>
                         <TBody>
@@ -330,7 +335,7 @@ export default function FeeTransactionMain() {
                                     <td colSpan={7} className="py-20">
                                         <div className="flex flex-col items-center justify-center w-full">
                                             <Loader2 className="animate-spin text-primary mb-3" size={32} />
-                                            <p className="text-sm text-muted font-medium">Loading transactions...</p>
+                                            <p className="text-sm text-muted !font-medium">Loading transactions...</p>
                                         </div>
                                     </td>
                                 </tr>
@@ -339,7 +344,7 @@ export default function FeeTransactionMain() {
                                     <td colSpan={7} className="py-20 bg-danger-soft/50">
                                         <div className="flex flex-col items-center justify-center w-full text-danger">
                                             <AlertCircle size={32} className="mb-3 opacity-80" />
-                                            <p className="font-medium">Failed to load transactions. Please try again.</p>
+                                            <p className="!font-medium">Failed to load transactions. Please try again.</p>
                                         </div>
                                     </td>
                                 </tr>
@@ -350,7 +355,7 @@ export default function FeeTransactionMain() {
                                             <div className="w-16 h-16 rounded-full bg-background border border-border flex items-center justify-center mb-4 shadow-sm">
                                                 <Receipt size={28} className="text-muted/50" />
                                             </div>
-                                            <p className="font-medium text-heading">No transactions found</p>
+                                            <p className="!font-medium text-heading">No transactions found</p>
                                             <p className="text-xs mt-1">
                                                 {transactions.length > 0
                                                     ? "No transactions match your current filters."
@@ -360,24 +365,44 @@ export default function FeeTransactionMain() {
                                     </td>
                                 </tr>
                             ) : (
-                                filteredTransactions.map((txn: any) => (
+                                filteredTransactions.map((txn: any, idx: number) => (
                                     <Tr key={txn._id} className="hover:bg-surface-hover transition-colors group">
-                                        <Td className="text-muted text-xs font-medium">
+                                        <Td className="!font-semibold text-primary">{idx + 1}</Td>
+
+                                        <Td className="text-muted text-xs !font-medium">
                                             {new Date(txn.paymentDate || txn.createdAt).toLocaleDateString('en-IN', {
                                                 day: '2-digit', month: 'short', year: 'numeric'
                                             })}
                                         </Td>
-                                        <Td className="font-semibold text-primary">{txn.receiptNo}</Td>
-                                        <Td className="font-semibold text-body">{txn.billNo || '-'}</Td>
-                                        <Td className="font-bold text-heading">₹{txn.amountPaid?.toLocaleString()}</Td>
+                                        <Td className="!font-semibold text-primary">{txn.receiptNo}</Td>
+                                        <Td className="!font-semibold text-body">{txn.billNo || '-'}</Td>
+                                        <Td className="px-5 py-3">
+                                            {txn.collectedByUser ? (
+                                                <div className="flex flex-col gap-0.5">
+                                                    <span className="text-xs !font-bold text-body">
+                                                        {txn.collectedByUser.userName}
+                                                    </span>
+                                                    {txn.collectedByUser.role && (
+                                                        <span className="text-[9px] !!font-bold text-muted uppercase tracking-wider">
+                                                            {txn.collectedByUser.role}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <span className="text-xs !font-medium text-muted">
+                                                    {txn.collectedBy || 'System'}
+                                                </span>
+                                            )}
+                                        </Td>
+                                        <Td className="!font-bold text-heading">₹{txn.amountPaid?.toLocaleString()}</Td>
                                         <Td>
-                                            <span className="flex items-center gap-1.5 text-xs text-muted font-medium capitalize bg-background border border-border px-2 py-1 rounded shadow-sm w-fit">
+                                            <span className="flex items-center gap-1.5 text-xs text-muted !font-medium capitalize bg-background border border-border px-2 py-1 rounded shadow-sm w-fit">
                                                 {renderPaymentIcon(txn.paymentMode)}
                                                 {txn.paymentMode ? txn.paymentMode.replace('_', ' ') : 'N/A'}
                                             </span>
                                         </Td>
                                         <Td>{renderStatusBadge(txn.status)}</Td>
-                                        <Td className="text-right">
+                                        <Td className="text-center">
                                             <Button
                                                 variant="outline"
                                                 size="sm"
@@ -402,7 +427,7 @@ export default function FeeTransactionMain() {
                     {isSingleLoading ? (
                         <div className="flex-1 flex flex-col items-center justify-center text-muted">
                             <Loader2 className="animate-spin text-primary mb-4" size={32} />
-                            <p className="text-sm font-medium">Retrieving receipt data...</p>
+                            <p className="text-sm !font-medium">Retrieving receipt data...</p>
                         </div>
                     ) : !singleTxn ? (
                         <div className="flex-1 flex flex-col items-center justify-center text-muted text-sm">
@@ -410,27 +435,27 @@ export default function FeeTransactionMain() {
                             <p>Receipt details not available.</p>
                         </div>
                     ) : (
-                        <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 space-y-6 pb-6 animate-in fade-in duration-200">
+                        <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 flex flex-col gap-3 pb-6">
 
                             {/* 1. Big Highlight Header */}
-                            <div className="flex flex-col items-center justify-center p-6 bg-surface border border-border rounded-xl text-center shadow-sm relative overflow-hidden">
+                            <div className="flex flex-col items-center justify-center p-6 bg-surface border border-border rounded-xl text-center shadow-sm relative ">
                                 <div className="absolute top-0 right-0 w-24 h-24 bg-primary-soft rounded-bl-[100px] pointer-events-none"></div>
                                 <div className="absolute bottom-0 left-0 w-16 h-16 bg-success-soft rounded-tr-[100px] pointer-events-none"></div>
 
                                 <div className={`w-12 h-12 rounded-full flex items-center justify-center text-xl mb-3 shadow-sm ${singleTxn.status === 'success' ? 'bg-success-soft text-success border border-success/20' : 'bg-warning-soft text-warning border border-warning/20'}`}>
                                     {singleTxn.status === 'success' ? <Check size={24} /> : <AlertTriangle size={24} />}
                                 </div>
-                                <h3 className="text-3xl font-bold text-heading tracking-tight">₹{singleTxn.amountPaid?.toLocaleString()}</h3>
-                                <p className="text-[10px] text-muted font-bold uppercase tracking-[0.2em] mt-1">{singleTxn.status} Payment</p>
+                                <h3 className="text-3xl !font-bold text-heading tracking-tight">₹{singleTxn.amountPaid?.toLocaleString()}</h3>
+                                <p className="text-[10px] text-muted !font-bold uppercase tracking-[0.2em] mt-1">{singleTxn.status} Payment</p>
                             </div>
 
                             {/* 2. Status Update Panel (Only for Pending Cheques/Transfers) */}
                             {singleTxn.status === 'pending' && (singleTxn.paymentMode === 'cheque' || singleTxn.paymentMode === 'bank_transfer') && (
                                 <div className="bg-warning-soft border border-warning/30 rounded-xl p-4 shadow-sm">
-                                    <h4 className="text-xs font-bold text-warning-800 uppercase tracking-wider mb-2 flex items-center gap-2">
+                                    <h4 className="text-xs !font-bold text-warning-800 uppercase tracking-wider mb-2 flex items-center gap-2">
                                         <ListTodo size={14} /> Pending Verification
                                     </h4>
-                                    <p className="text-[11px] text-warning-800/80 mb-4 font-medium leading-relaxed">
+                                    <p className="text-[11px] text-warning-800/80 mb-4 !font-medium leading-relaxed">
                                         Update the status once the {singleTxn.paymentMode.replace('_', ' ')} has cleared or bounced.
                                     </p>
 
@@ -494,31 +519,31 @@ export default function FeeTransactionMain() {
                             )}
 
                             {/* 3. Core Transaction Details Box */}
-                            <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-sm">
+                            <div className="bg-surface border border-border rounded-xl  shadow-sm">
                                 <div className="px-4 py-3 border-b border-border bg-background flex items-center gap-2">
                                     <Info size={14} className="text-muted" />
-                                    <h4 className="text-[11px] font-bold text-muted uppercase tracking-wider">Transaction Info</h4>
+                                    <h4 className="text-[11px] !font-bold text-muted uppercase tracking-wider">Transaction Info</h4>
                                 </div>
                                 <div className="p-4 space-y-4 text-sm">
                                     <div className="flex justify-between items-center border-b border-border-soft pb-3">
-                                        <span className="text-muted text-xs">Receipt No.</span>
-                                        <span className="font-bold text-primary bg-primary-soft px-2 py-1 rounded border border-primary/20">{singleTxn.receiptNo}</span>
+                                        <span className="text-muted text-sm">Receipt No.</span>
+                                        <span className="!font-bold text-primary bg-primary-soft px-2 py-1 rounded border border-primary/20">{singleTxn.receiptNo}</span>
                                     </div>
                                     <div className="flex justify-between items-center border-b border-border-soft pb-3">
-                                        <span className="text-muted text-xs">Bill No.</span>
-                                        <span className="font-bold text-primary bg-primary-soft px-2 py-1 rounded border border-primary/20">{singleTxn.billNo || "N/A"}</span>
+                                        <span className="text-muted text-sm">Bill No.</span>
+                                        <span className="!font-bold text-primary bg-primary-soft px-2 py-1 rounded border border-primary/20">{singleTxn.billNo || "N/A"}</span>
                                     </div>
                                     <div className="flex justify-between items-center border-b border-border-soft pb-3">
-                                        <span className="text-muted text-xs">Date & Time</span>
-                                        <span className="font-medium text-heading">
+                                        <span className="text-muted text-sm">Date & Time</span>
+                                        <span className="!font-medium text-heading">
                                             {new Date(singleTxn.paymentDate || singleTxn.createdAt).toLocaleString('en-IN', {
                                                 dateStyle: 'medium', timeStyle: 'short'
                                             })}
                                         </span>
                                     </div>
                                     <div className="flex justify-between items-center border-b border-border-soft pb-3">
-                                        <span className="text-muted text-xs">Payment Mode</span>
-                                        <span className="font-medium text-heading capitalize flex items-center gap-2">
+                                        <span className="text-muted text-sm">Payment Mode</span>
+                                        <span className="!font-medium text-heading capitalize flex items-center gap-2">
                                             {renderPaymentIcon(singleTxn.paymentMode)}
                                             {singleTxn.paymentMode ? singleTxn.paymentMode.replace('_', ' ') : 'N/A'}
                                         </span>
@@ -527,15 +552,15 @@ export default function FeeTransactionMain() {
                                     {(singleTxn.paymentMode === 'cheque' || singleTxn.paymentMode === 'bank_transfer' || singleTxn.paymentMode === 'upi') && (
                                         <div className="bg-background border border-border p-3 rounded-lg space-y-2 mt-2">
                                             {singleTxn.referenceNumber && (
-                                                <div className="flex justify-between text-xs">
+                                                <div className="flex justify-between text-sm">
                                                     <span className="text-muted">Ref/Cheque No:</span>
-                                                    <span className="font-semibold text-heading">{singleTxn.referenceNumber}</span>
+                                                    <span className="!font-semibold text-heading">{singleTxn.referenceNumber}</span>
                                                 </div>
                                             )}
                                             {singleTxn.bankName && (
-                                                <div className="flex justify-between text-xs">
+                                                <div className="flex justify-between text-sm">
                                                     <span className="text-muted">Bank Name:</span>
-                                                    <span className="font-semibold text-heading">{singleTxn.bankName}</span>
+                                                    <span className="!font-semibold text-heading">{singleTxn.bankName}</span>
                                                 </div>
                                             )}
                                         </div>
@@ -545,21 +570,21 @@ export default function FeeTransactionMain() {
 
                             {/* 4. Fee Allocation Breakdown */}
                             {singleTxn.allocation && singleTxn.allocation.length > 0 && (
-                                <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-sm">
+                                <div className="bg-surface border border-border rounded-xl  shadow-sm">
                                     <div className="px-4 py-3 border-b border-border bg-background flex items-center gap-2">
                                         <List size={14} className="text-muted" />
-                                        <h4 className="text-[11px] font-bold text-muted uppercase tracking-wider">Fee Allocation</h4>
+                                        <h4 className="text-[11px] !font-bold text-muted uppercase tracking-wider">Fee Allocation</h4>
                                     </div>
                                     <div className="p-4 space-y-3 text-sm">
                                         {singleTxn.allocation.map((alloc: any, index: number) => (
                                             <div key={index} className="flex justify-between items-center">
-                                                <span className="text-muted text-xs font-medium">{alloc.feeHead || 'General Fee'}</span>
-                                                <span className="font-medium text-heading">₹{alloc.amount?.toLocaleString()}</span>
+                                                <span className="text-muted text-sm !font-medium">{alloc.feeHead || 'General Fee'}</span>
+                                                <span className="!font-medium text-heading">₹{alloc.amount?.toLocaleString()}</span>
                                             </div>
                                         ))}
                                         <div className="pt-3 mt-2 border-t border-dashed border-border flex justify-between items-center">
-                                            <span className="font-bold text-heading text-[11px] uppercase tracking-wider">Total Allocated</span>
-                                            <span className="font-bold text-primary">₹{singleTxn.amountPaid?.toLocaleString()}</span>
+                                            <span className="!font-bold text-heading text-[11px] uppercase tracking-wider">Total Allocated</span>
+                                            <span className="!font-bold text-primary">₹{singleTxn.amountPaid?.toLocaleString()}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -567,28 +592,14 @@ export default function FeeTransactionMain() {
 
                             {/* 5. Uploaded Proofs */}
                             {singleTxn.proofUpload && singleTxn.proofUpload.length > 0 && (
-                                <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-sm">
+                                <div className="bg-surface border border-border rounded-xl  shadow-sm">
                                     <div className="px-4 py-3 border-b border-border bg-background flex items-center gap-2">
                                         <Paperclip size={14} className="text-muted" />
-                                        <h4 className="text-[11px] font-bold text-muted uppercase tracking-wider">Attached Proofs</h4>
+                                        <h4 className="text-[11px] !font-bold text-muted uppercase tracking-wider">Attached Proofs</h4>
                                     </div>
-                                    <div className="p-4 grid grid-cols-2 gap-3">
+                                    <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                                         {singleTxn.proofUpload.map((doc: any, index: number) => (
-                                            <a
-                                                key={index}
-                                                href={doc.url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="flex items-center gap-2 p-2 border border-border rounded-lg hover:bg-background transition-colors group"
-                                            >
-                                                <div className="w-8 h-8 rounded bg-primary-soft text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
-                                                    {doc.type === 'pdf' ? <FileText size={14} /> : <ImageIcon size={14} />}
-                                                </div>
-                                                <div className="truncate">
-                                                    <p className="text-[11px] font-semibold text-heading truncate">{doc.originalName || 'Document'}</p>
-                                                    <p className="text-[9px] text-muted capitalize font-bold tracking-wider mt-0.5">{doc.type}</p>
-                                                </div>
-                                            </a>
+                                            <DocumentAttachment key={index} doc={doc} />
                                         ))}
                                     </div>
                                 </div>
@@ -596,10 +607,10 @@ export default function FeeTransactionMain() {
 
                             {/* 6. Cash Denominations */}
                             {singleTxn.paymentMode === 'cash' && singleTxn.cashDenominations && singleTxn.cashDenominations.length > 0 && (
-                                <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-sm">
+                                <div className="bg-surface border border-border rounded-xl shadow-sm">
                                     <div className="px-4 py-3 border-b border-border bg-background flex items-center gap-2">
                                         <Banknote size={14} className="text-muted" />
-                                        <h4 className="text-[11px] font-bold text-muted uppercase tracking-wider">Cash Breakdown</h4>
+                                        <h4 className="text-[11px] !font-bold text-muted uppercase tracking-wider">Cash Breakdown</h4>
                                     </div>
                                     <div className="p-4">
                                         <div className="flex flex-wrap gap-2">
@@ -607,9 +618,9 @@ export default function FeeTransactionMain() {
                                                 if (denom.count === 0) return null
                                                 return (
                                                     <div key={index} className="flex items-center gap-1.5 bg-background border border-border px-2 py-1 rounded shadow-sm">
-                                                        <span className="font-semibold text-success text-[11px]">₹{denom.label}</span>
+                                                        <span className="!font-semibold text-success text-[11px]">₹{denom.label}</span>
                                                         <X size={10} className="text-muted" />
-                                                        <span className="font-bold text-heading text-[11px]">{denom.count}</span>
+                                                        <span className="!font-bold text-heading text-[11px]">{denom.count}</span>
                                                     </div>
                                                 )
                                             })}
@@ -621,10 +632,10 @@ export default function FeeTransactionMain() {
                             {/* 7. Remarks Box */}
                             {singleTxn.remarks && (
                                 <div className="p-4 bg-warning-soft border border-warning/20 rounded-xl shadow-sm">
-                                    <p className="text-[10px] text-warning font-bold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                                    <p className="text-[10px] text-warning !font-bold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                                         <MessageSquare size={12} /> Remarks
                                     </p>
-                                    <p className="text-xs text-heading font-medium leading-relaxed">{singleTxn.remarks}</p>
+                                    <p className="text-sm text-heading !font-medium leading-relaxed">{singleTxn.remarks}</p>
                                 </div>
                             )}
                         </div>

@@ -7,6 +7,8 @@ export interface FeeHeadConfigItem {
   feeHead: string
   associatedTerm: AllowedTerm | null
   isTerm: boolean
+  modules: string[]   // NEW — modules that unlock once this feeHead is fully paid
+
 }
 
 export interface FeeStructureConfigOutput {
@@ -23,6 +25,7 @@ export interface RawFeeHeadInput {
   feeHead?: unknown
   associatedTerm?: unknown
   isTerm?: unknown
+  modules?: string[]   // NEW
 }
 
 export interface UpsertFeeConfigPayload {

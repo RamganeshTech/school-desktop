@@ -121,22 +121,6 @@ html {
   --text-body: #d1d5db;
 }
 
-/* 
-.dark {
-  --bg-background: #0b182d;
-  --bg-mainBg: #0b182d;
-  --bg-surface: #132441;
-
-  --text-foreground: #f1f1f1;
-  --text-muted: #9d9d9d;
-  --text-inverse: #ffffff;
-
-  --border-default: #3f3f3f;
-
-  --brand-primary: #4b77c4;
-  --brand-hover: #628dde;
-  --brand-soft: #172a4a;
-} */
 
 /* This is the KEY fix for Tailwind v4 */
 @theme inline {

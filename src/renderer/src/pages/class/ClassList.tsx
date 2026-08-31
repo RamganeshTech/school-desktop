@@ -1,6 +1,6 @@
 // src/renderer/src/components/class/ClassList.tsx
 import { JSX, useCallback, useEffect, useState } from 'react'
-import { Plus, Pencil, Trash2 } from 'lucide-react'
+import { Plus, Pencil, Trash2, GraduationCap } from 'lucide-react'
 import { ClassOutput } from '@renderer/types/class.types'
 import { toast } from '@renderer/shared/ui/ToastContext'
 import { Button } from '@renderer/shared/ui/Button'
@@ -67,11 +67,11 @@ export function ClassList(): JSX.Element {
       order: String(nextOrder), // Automatically prefill the next order
       hasSections: true
     })
-    
+
     setNameError(undefined)
     setIsModalOpen(true)
   }
-  
+
   const openEditModal = (cls: ClassOutput): void => {
     setEditingClass(cls)
     setForm({ name: cls.name, order: String(cls.order), hasSections: cls.hasSections })
@@ -128,12 +128,25 @@ export function ClassList(): JSX.Element {
 
   return (
     <div className="w-full max-w-full mx-auto flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-heading">Classes</h2>
-        <Button size="sm" leftIcon={<Plus size={16} />} onClick={openCreateModal}>
-          Add class
+      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0 pb-2">
+        <div>
+          <h1 className="text-2xl !font-bold text-heading flex items-center gap-3">
+            <GraduationCap className="text-primary" size={28} strokeWidth={2.5} />
+            Classes
+          </h1>
+          <p className="text-sm text-muted  !font-medium mt-1">
+            Manage academic classes, configure sections, and assign class teachers.
+          </p>
+        </div>
+
+        <Button
+          variant="primary"
+          leftIcon={<Plus size={16} />}
+          onClick={openCreateModal}
+        >
+          Add Class
         </Button>
-      </div>
+      </header>
 
       {isLoading ? (
         <p className="text-sm text-muted text-center py-8">Loading classes...</p>
