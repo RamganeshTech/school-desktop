@@ -54,14 +54,15 @@ export function ActivationKeyConfig({ schoolId }: { schoolId: string }) {
     }
 
     // Strips PEM wrapper & whitespace to extract raw Base64 string
-    const cleanPublicKey = keyInfo.publicKey
-        ?.replace(/-----BEGIN PUBLIC KEY-----/g, '')
-        ?.replace(/-----END PUBLIC KEY-----/g, '')
-        ?.replace(/\s+/g, '') || ''
+    // const cleanPublicKey = keyInfo.publicKey
+    //     ?.replace(/-----BEGIN PUBLIC KEY-----/g, '')
+    //     ?.replace(/-----END PUBLIC KEY-----/g, '')
+    //     ?.replace(/\s+/g, '') || ''
 
     const handleCopy = () => {
-        if (!cleanPublicKey) return
-        navigator.clipboard.writeText(cleanPublicKey)
+        // if (!cleanPublicKey) return
+            if (!keyInfo.publicKey) return
+        navigator.clipboard.writeText(keyInfo.publicKey)
         setCopied(true)
         toast.success('Public key copied to clipboard!')
         setTimeout(() => setCopied(false), 2000)
@@ -99,7 +100,7 @@ export function ActivationKeyConfig({ schoolId }: { schoolId: string }) {
                                 </p>
                                 <div className="flex items-center justify-between gap-2 p-3 bg-background border border-border-soft rounded font-mono text-xs shadow-inner">
                                     <span className="break-all text-body select-all font-medium">
-                                        {cleanPublicKey}
+                                        {keyInfo.publicKey}
                                     </span>
                                     <Button 
                                         size="sm" 

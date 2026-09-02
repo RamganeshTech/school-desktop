@@ -162,42 +162,89 @@ function computeFeeStatus(
 
 
 // Add near the top of studentRecordService.ts
-const MODULE_BASE_YEAR = 2020
+// const MODULE_BASE_YEAR = 2020
 
-function packUnlockCode(params: {
-  schoolCode: string
-  srId: string
-  academicYear: string
-  className: string
-  sectionName: string
-  moduleBitmask: number
-  identitySource: string
-  privateKeyPem: string
-}): string {
-  const yearByte = Math.max(0, Math.min(255, parseInt(params.academicYear.slice(0, 4), 10) - MODULE_BASE_YEAR))
-  const classByte = parseInt(params.className.replace(/\D/g, ''), 10) || 0
-  const sectionByte = (params.sectionName || 'A').toUpperCase().charCodeAt(0)
+// function packUnlockCode(params: {
+//   schoolCode: string
+//   srId: string
+//   academicYear: string
+//   className: string
+//   sectionName: string
+//   moduleBitmask: number
+//   identitySource: string
+//   privateKeyPem: string
+// }): string {
+//   const yearByte = Math.max(0, Math.min(255, parseInt(params.academicYear.slice(0, 4), 10) - MODULE_BASE_YEAR))
+//   const classByte = parseInt(params.className.replace(/\D/g, ''), 10) || 0
+//   const sectionByte = (params.sectionName || 'A').toUpperCase().charCodeAt(0)
 
-  const checksum = crypto.createHash('sha256').update(params.identitySource.toLowerCase().trim()).digest()
-  const checksumBytes = checksum.subarray(0, 2) // 2-byte mismatch check only
+//   const checksum = crypto.createHash('sha256').update(params.identitySource.toLowerCase().trim()).digest()
+//   const checksumBytes = checksum.subarray(0, 2) // 2-byte mismatch check only
 
-  const schoolCodeBuf = Buffer.from(params.schoolCode, 'utf8')
-  const srIdBuf = Buffer.from(params.srId, 'utf8')
+//   const schoolCodeBuf = Buffer.from(params.schoolCode, 'utf8')
+//   const srIdBuf = Buffer.from(params.srId, 'utf8')
 
-  // [1 byte schoolCodeLen][schoolCode][1 byte srIdLen][srId][year][class][section][2 bytes moduleBitmask][2 bytes checksum]
-  const header = Buffer.from([schoolCodeBuf.length, ...schoolCodeBuf, srIdBuf.length, ...srIdBuf, yearByte, classByte, sectionByte])
-  const moduleBuf = Buffer.from([params.moduleBitmask >> 8, params.moduleBitmask & 0xff])
-  const payloadBuf = Buffer.concat([header, moduleBuf, checksumBytes])
+//   // [1 byte schoolCodeLen][schoolCode][1 byte srIdLen][srId][year][class][section][2 bytes moduleBitmask][2 bytes checksum]
+//   const header = Buffer.from([schoolCodeBuf.length, ...schoolCodeBuf, srIdBuf.length, ...srIdBuf, yearByte, classByte, sectionByte])
+//   const moduleBuf = Buffer.from([params.moduleBitmask >> 8, params.moduleBitmask & 0xff])
+//   const payloadBuf = Buffer.concat([header, moduleBuf, checksumBytes])
 
-  const privateKeyObject = crypto.createPrivateKey(params.privateKeyPem)
-  const signature = crypto.sign(null, payloadBuf, privateKeyObject).subarray(0, 6) // 6-byte truncated sig
+//   const privateKeyObject = crypto.createPrivateKey(params.privateKeyPem)
+//   // const signature = crypto.sign(null, payloadBuf, privateKeyObject).subarray(0, 6) // 6-byte truncated sig
+//   const signature = crypto.sign(null, payloadBuf, privateKeyObject)
 
-  return `DG.${Buffer.concat([payloadBuf, signature]).toString('base64url')}`
-}
+//   return `DG.${Buffer.concat([payloadBuf, signature]).toString('base64url')}`
+// }
 
 
 // ── receipt numbering, ported EXACTLY as given, including the fact that
 // schoolId is unused in the query (flagged separately in chat) ──
+
+
+
+function packUnlockCode(params: {
+  schoolCode: string
+  srId: string
+  studentName: string
+  academicYear: string      // full string, e.g. "2026-2027"
+  className: string         // any text — "I", "Grade 1", "1", etc.
+  sectionName: string       // any text, no longer limited to a single char
+  newOld: 'new' | 'old'
+  moduleBitmask: number
+  identitySource: string
+  privateKeyPem: string
+}): string {
+  const newOldByte = params.newOld === 'new' ? 1 : 0
+
+  const checksum = crypto.createHash('sha256').update(params.identitySource.toLowerCase().trim()).digest()
+  const checksumBytes = checksum.subarray(0, 2) // 2-byte mismatch check only
+
+  // Helper: length-prefix a UTF-8 string (max 255 bytes per field, which
+  // covers any realistic school code / name / class / section value)
+  function lenPrefixed(value: string): Buffer {
+    const buf = Buffer.from(value, 'utf8')
+    if (buf.length > 255) throw new Error(`Field too long to encode: "${value.slice(0, 30)}..."`)
+    return Buffer.concat([Buffer.from([buf.length]), buf])
+  }
+
+  const payloadBuf = Buffer.concat([
+    lenPrefixed(params.schoolCode),
+    lenPrefixed(params.srId),
+    lenPrefixed(params.studentName),
+    lenPrefixed(params.academicYear),
+    lenPrefixed(params.className),
+    lenPrefixed(params.sectionName),
+    Buffer.from([newOldByte]),
+    Buffer.from([params.moduleBitmask >> 8, params.moduleBitmask & 0xff]),
+    checksumBytes
+  ])
+
+  const privateKeyObject = crypto.createPrivateKey(params.privateKeyPem)
+  const signature = crypto.sign(null, payloadBuf, privateKeyObject)
+
+  return `DG.${Buffer.concat([payloadBuf, signature]).toString('base64url')}`
+}
+
 function generateReceiptNo(_schoolId: string): string {
   const year = new Date().getFullYear()
 
@@ -1633,19 +1680,35 @@ export const studentRecordService = {
       record.academicYear
     ].join('|')
 
+    // const code = packUnlockCode({
+    //   schoolCode: school.schoolCode,
+    //   srId: student?.srId ?? '',
+    //   academicYear: record.academicYear,
+    //   className: record.className ?? '',
+    //   sectionName: record.sectionName ?? '',
+    //   moduleBitmask,
+    //   identitySource,
+    //   privateKeyPem: keys.privateKey
+    // })
+
+    // Validate the id actually points to a real user before storing it —
+    // avoids silently persisting a dangling/garbage id as "proof."
+
+
+
     const code = packUnlockCode({
       schoolCode: school.schoolCode,
       srId: student?.srId ?? '',
+      studentName: record.studentName ?? '',
       academicYear: record.academicYear,
       className: record.className ?? '',
       sectionName: record.sectionName ?? '',
+      newOld: (record.newOld as 'new' | 'old') ?? 'old',
       moduleBitmask,
       identitySource,
       privateKeyPem: keys.privateKey
     })
 
-    // Validate the id actually points to a real user before storing it —
-    // avoids silently persisting a dangling/garbage id as "proof."
     let generatedBy: string | null = null
     if (payload.generatedBy) {
       const user = userRepo.findById(payload.generatedBy)

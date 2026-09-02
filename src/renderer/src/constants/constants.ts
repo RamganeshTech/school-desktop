@@ -1,5 +1,5 @@
 // src/renderer/src/config/navConfig.ts
-import { School, GraduationCap, Layers, ClipboardPlus, Users, Coins, SlidersHorizontal, ContactRound } from 'lucide-react'
+import { School, GraduationCap, Layers, ClipboardPlus, Users, Coins, SlidersHorizontal, ContactRound, ReceiptText, BookOpen, UserCircle } from 'lucide-react'
 import type { MenuItem } from '../types/nav.types'
 import { UserRole } from '@renderer/state/authStore';
 
@@ -26,9 +26,9 @@ export const NAV_ITEMS: MenuItem[] = [
   { name: 'Student Records', path: '/student-record', icon: ContactRound  },
   { name: 'Fee Structure Config', path: '/feestructure-config', icon: SlidersHorizontal  },
   { name: 'Fee Structure', path: '/feestructure', icon: Coins  },
-  { name: 'Report', path: '/fee-collection-report', icon: Coins  },
-  { name: 'Finance Ledger', path: '/finance-ledger', icon: Coins  },
-  { name: 'Profile', path: '/user-profile', icon: Coins  }
+  { name: 'Report', path: '/fee-collection-report', icon: ReceiptText  },
+  { name: 'Finance Ledger', path: '/finance-ledger', icon: BookOpen  },
+  { name: 'Profile', path: '/user-profile', icon: UserCircle  }
 
   // Add Sections, Students, etc. here as they're built —
   // e.g. { name: 'Students', path: '/students', icon: Users, subMenu: [...] }

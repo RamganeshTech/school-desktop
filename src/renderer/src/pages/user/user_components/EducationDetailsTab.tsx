@@ -1,11 +1,12 @@
 import  { useState, useEffect } from 'react';
+import { Pen, Info, Plus, Trash2 } from 'lucide-react';
 import { Button } from '../../../shared/ui/Button';
 import { Input } from '../../../shared/ui/Input';
 import { toast } from '../../../shared/ui/ToastContext';
 
 interface EducationDetailsTabProps {
     userId: string;
-    schoolId: string; // 🌟 Added schoolId for upsert payload
+    schoolId: string | any; // Accept string or populated object
     validProfile: any;
     hasProfile: boolean;
     canEdit?: boolean;
@@ -52,13 +53,21 @@ export function EducationDetailsTab({
     const handleSubmit = async () => {
         setIsUpserting(true);
         try {
+            // Ensure schoolId is explicitly a string to prevent IPC clone errors
+            const resolvedSchoolId = typeof schoolId === 'object' && schoolId !== null 
+                ? schoolId._id 
+                : schoolId;
+
             const payload = {
-                schoolId,
+                schoolId: resolvedSchoolId,
                 educationDetails
             };
 
+            // Strip any non-serializable objects before hitting IPC
+            const cleanPayload = JSON.parse(JSON.stringify(payload));
+
             // 🌟 Electron IPC Call
-            const res = await window.api.employeeProfile.upsert(userId, payload);
+            const res = await window.api.employeeProfile.upsert(userId, cleanPayload);
 
             if (res.ok) {
                 toast.success("Education details saved successfully!");
@@ -84,37 +93,37 @@ export function EducationDetailsTab({
     };
 
     return (
-        <div className="bg-surface border border-border rounded-xl p-6 shadow-sm max-w-7xl animate-in fade-in duration-200">
-            <div className="flex justify-between items-start mb-6">
-                <h2 className="text-lg font-bold text-foreground">Educational Qualifications</h2>
+        <div className="bg-surface border border-border rounded-xl p-6 shadow-sm max-w-full flex flex-col gap-6">
+            <div className="flex justify-between items-start pb-4 border-b border-border">
+                <h2 className="text-lg !font-bold text-foreground">Educational Qualifications</h2>
                 {canEdit && hasProfile && !isEditing && (
-                    <Button variant="outline" size="sm" onClick={() => setIsEditing(true)} leftIcon={<i className="fas fa-pen text-xs" />}>
+                    <Button variant="outline" size="sm" onClick={() => setIsEditing(true)} leftIcon={<Pen size={14} />}>
                         Edit
                     </Button>
                 )}
             </div>
 
             {isEditing ? (
-                <div className="space-y-4 animate-in fade-in duration-200">
+                <div className="flex flex-col gap-4 ">
                     {!hasProfile && (
-                        <div className="bg-primary-soft/50 border border-primary/20 p-4 rounded-lg flex items-start gap-3 mb-2">
-                            <i className="fas fa-info-circle text-primary mt-0.5"></i>
-                            <p className="text-sm text-foreground font-medium">Add educational background. You can add multiple qualifications.</p>
+                        <div className="bg-primary-soft/50 border border-primary/20 p-4 rounded-lg flex items-start gap-3">
+                            <Info size={18} className="text-primary shrink-0 !mt-0.5" />
+                            <p className="text-sm text-foreground !font-medium">Add educational background. You can add multiple qualifications.</p>
                         </div>
                     )}
 
                     <div className="flex justify-end">
-                        <Button variant="outline" size="sm" onClick={handleAddRow} leftIcon={<i className="fas fa-plus text-xs" />}>
+                        <Button variant="outline" size="sm" onClick={handleAddRow} leftIcon={<Plus size={14} />}>
                             Add Qualification
                         </Button>
                     </div>
 
                     {educationDetails.length === 0 ? (
                         <p className="text-sm text-muted text-center py-4 border border-dashed border-border rounded-lg">
-                            No qualifications added yet. Click <strong>Add Qualification</strong> to start.
+                            No qualifications added yet. Click <strong className="text-foreground">Add Qualification</strong> to start.
                         </p>
                     ) : (
-                        <div className="space-y-3">
+                        <div className="flex flex-col gap-3">
                             {educationDetails.map((edu, index) => (
                                 <div key={index} className="flex flex-col sm:flex-row items-start sm:items-end gap-3 p-3 border border-border rounded-lg bg-surface-raised">
                                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 flex-1 w-full">
@@ -135,6 +144,7 @@ export function EducationDetailsTab({
                                             value={edu.yearOfPassing || ''} 
                                             onChange={(e) => handleFieldChange(index, 'yearOfPassing', e.target.value.replace(/\D/g, ''))} 
                                             maxLength={4} 
+                                            inputMode="numeric"
                                             placeholder="e.g. 2020"
                                         />
                                         <Input 
@@ -146,10 +156,10 @@ export function EducationDetailsTab({
                                     </div>
                                     <button 
                                         onClick={() => handleRemoveRow(index)} 
-                                        className="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg border border-border bg-surface text-muted hover:text-danger hover:border-danger/30 transition-colors mt-1 sm:mt-0"
+                                        className="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg border border-border bg-surface text-muted hover:text-danger hover:border-danger/30 transition-colors !mt-1 sm:!mt-0"
                                         title="Remove"
                                     >
-                                        <i className="fas fa-trash text-sm"></i>
+                                        <Trash2 size={16} />
                                     </button>
                                 </div>
                             ))}
@@ -164,28 +174,28 @@ export function EducationDetailsTab({
                     </div>
                 </div>
             ) : (
-                <div className="animate-in fade-in duration-200">
+                <div className=" flex flex-col gap-4">
                     {(!validProfile?.educationDetails || validProfile.educationDetails.length === 0) ? (
                         <p className="text-sm text-muted">No qualifications on record.</p>
                     ) : (
-                        <div className="space-y-3">
+                        <div className="flex flex-col gap-3">
                             {validProfile.educationDetails.map((edu: any, index: number) => (
                                 <div key={edu._id || index} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 p-4 border border-border bg-surface-raised rounded-lg">
-                                    <div>
-                                        <p className="text-xs font-bold text-muted uppercase tracking-wider mb-1">Degree</p>
-                                        <p className="font-medium text-foreground">{edu.degree || '-'}</p>
+                                    <div className="bg-surface-raised p-3 border-r-2 border-border flex flex-col gap-1">
+                                        <p className="text-[10px] !font-bold text-muted uppercase tracking-wider">Degree</p>
+                                        <p className="!font-semibold text-foreground text-sm">{edu.degree || '-'}</p>
                                     </div>
-                                    <div>
-                                        <p className="text-xs font-bold text-muted uppercase tracking-wider mb-1">Institution</p>
-                                        <p className="font-medium text-foreground">{edu.institution || '-'}</p>
+                                    <div className="bg-surface-raised p-3 border-r-2 border-border flex flex-col gap-1">
+                                        <p className="text-[10px] !font-bold text-muted uppercase tracking-wider">Institution</p>
+                                        <p className="!font-semibold text-foreground text-sm">{edu.institution || '-'}</p>
                                     </div>
-                                    <div>
-                                        <p className="text-xs font-bold text-muted uppercase tracking-wider mb-1">Year of Passing</p>
-                                        <p className="font-medium text-foreground">{edu.yearOfPassing || '-'}</p>
+                                    <div className="bg-surface-raised p-3 border-r-2 border-border flex flex-col gap-1">
+                                        <p className="text-[10px] !font-bold text-muted uppercase tracking-wider">Year of Passing</p>
+                                        <p className="!font-semibold text-foreground text-sm">{edu.yearOfPassing || '-'}</p>
                                     </div>
-                                    <div>
-                                        <p className="text-xs font-bold text-muted uppercase tracking-wider mb-1">Grade</p>
-                                        <p className="font-medium text-foreground">{edu.grade || '-'}</p>
+                                    <div className="bg-surface-raised p-3  flex flex-col gap-1">
+                                        <p className="text-[10px] !font-bold text-muted uppercase tracking-wider">Grade</p>
+                                        <p className="!font-semibold text-foreground text-sm">{edu.grade || '-'}</p>
                                     </div>
                                 </div>
                             ))}

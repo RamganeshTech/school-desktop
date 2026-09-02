@@ -18,7 +18,7 @@ export function UserAvatar(): JSX.Element | null {
   return (
     <button
       type="button"
-      onClick={() => navigate('/profile')}
+      onClick={() => navigate('/user-profile')}
       className="flex items-center gap-3 cursor-pointer hover:bg-surface-hover p-1.5 sm:p-2 rounded-xl transition-colors"
     >
       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-primary flex items-center justify-center text-inverse font-bold text-sm shadow-sm overflow-hidden shrink-0">

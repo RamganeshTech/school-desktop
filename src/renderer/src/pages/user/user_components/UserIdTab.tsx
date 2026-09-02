@@ -1,4 +1,6 @@
-import  { useState } from 'react';
+
+import { useState } from 'react';
+import { Loader2, X } from 'lucide-react';
 
 interface UserIdTabProps {
     userId?: string;
@@ -25,21 +27,21 @@ export function UserIdTab({ validProfile, isLoading }: UserIdTabProps) {
     };
 
     return (
-        <div className="bg-surface border border-border rounded-xl p-6 shadow-sm max-w-7xl animate-in fade-in duration-200">
-            <div className="flex justify-between items-start mb-6 border-b border-border pb-4">
-                <div>
-                    <h2 className="text-lg font-bold text-foreground">ID Card Preview</h2>
-                    <p className="text-xs text-muted mt-1">Digital identity and basic contact overview.</p>
+        <div className="bg-surface border border-border rounded-xl p-6 shadow-sm max-w-7xl animate-in fade-in duration-200 flex flex-col gap-6">
+            <div className="flex justify-between items-start pb-4 border-b border-border">
+                <div className="flex flex-col gap-1">
+                    <h2 className="text-lg !font-bold text-foreground">ID Card Preview</h2>
+                    <p className="text-xs text-muted">Digital identity and basic contact overview.</p>
                 </div>
             </div>
 
             {isLoading ? (
-                <div className="py-12 text-center text-muted flex flex-col items-center justify-center">
-                    <i className="fas fa-spinner fa-spin text-primary text-2xl mb-2"></i> 
-                    Loading ID details...
+                <div className="py-12 text-center text-muted flex flex-col items-center justify-center gap-2">
+                    <Loader2 className="animate-spin text-primary" size={32} /> 
+                    <p className="text-sm !font-semibold">Loading ID details...</p>
                 </div>
             ) : (
-                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-8 bg-background/50 border border-border rounded-xl p-6 shadow-inner">
+                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-8 bg-surface-raised border border-border rounded-xl p-6 shadow-inner">
                     
                     {/* --- Portrait Photo / Initial Fallback --- */}
                     <div
@@ -56,19 +58,19 @@ export function UserIdTab({ validProfile, isLoading }: UserIdTabProps) {
                                 className="w-full h-full object-cover"
                             />
                         ) : (
-                            <span className="text-5xl font-bold text-primary">
+                            <span className="text-5xl !font-bold text-primary">
                                 {user?.userName?.charAt(0)?.toUpperCase() || '-'}
                             </span>
                         )}
                     </div>
 
                     {/* --- Details --- */}
-                    <div className="flex-1 w-full min-w-0 space-y-4 text-center sm:text-left pt-2">
-                        <div>
-                            <h1 className="text-2xl sm:text-3xl font-bold text-foreground flex flex-col sm:flex-row flex-wrap items-center justify-center sm:justify-start gap-3">
-                                {user?.userName || '-'}
+                    <div className="flex-1 w-full min-w-0 flex flex-col gap-4 text-center sm:text-left pt-2">
+                        <div className="flex flex-col gap-2">
+                            <h1 className="text-2xl sm:text-3xl !font-bold text-foreground flex flex-col sm:flex-row flex-wrap items-center justify-center sm:justify-start gap-3">
+                                <span className="select-text">{user?.userName || '-'}</span>
                                 {user?.role && (
-                                    <span className="px-3 py-1 bg-primary/10 text-primary border border-primary/20 rounded-md text-[10px] font-bold uppercase tracking-wider shadow-sm">
+                                    <span className="px-3 py-1 bg-primary/10 text-primary border border-primary/20 rounded-md text-[10px] !font-bold uppercase tracking-wider shadow-sm">
                                         {formatRole(user.role)}
                                     </span>
                                 )}
@@ -76,17 +78,17 @@ export function UserIdTab({ validProfile, isLoading }: UserIdTabProps) {
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-border">
-                            <div className="bg-surface p-3 rounded-lg border border-border shadow-sm">
-                                <p className="text-[10px] font-bold text-muted uppercase tracking-wider mb-1">Email Address</p>
-                                <p className="font-medium text-foreground break-all">{user?.email || '-'}</p>
+                            <div className="bg-surface p-3.5 rounded-xl border border-border shadow-sm flex flex-col gap-1">
+                                <p className="text-[10px] !font-bold text-muted uppercase tracking-wider">Email Address</p>
+                                <p className="!font-medium text-foreground break-all select-text">{user?.email || '-'}</p>
                             </div>
-                            <div className="bg-surface p-3 rounded-lg border border-border shadow-sm">
-                                <p className="text-[10px] font-bold text-muted uppercase tracking-wider mb-1">Phone Number</p>
-                                <p className="font-medium text-foreground">{user?.phoneNo || '-'}</p>
+                            <div className="bg-surface p-3.5 rounded-xl border border-border shadow-sm flex flex-col gap-1">
+                                <p className="text-[10px] !font-bold text-muted uppercase tracking-wider">Phone Number</p>
+                                <p className="!font-medium text-foreground select-text">{user?.phoneNo || '-'}</p>
                             </div>
-                            <div className="sm:col-span-2 bg-surface p-3 rounded-lg border border-border shadow-sm">
-                                <p className="text-[10px] font-bold text-muted uppercase tracking-wider mb-1">Current Address</p>
-                                <p className="font-medium text-foreground">{currentAddress || '-'}</p>
+                            <div className="sm:col-span-2 bg-surface p-3.5 rounded-xl border border-border shadow-sm flex flex-col gap-1">
+                                <p className="text-[10px] !font-bold text-muted uppercase tracking-wider">Current Address</p>
+                                <p className="!font-medium text-foreground select-text">{currentAddress || '-'}</p>
                             </div>
                         </div>
                     </div>
@@ -103,19 +105,19 @@ export function UserIdTab({ validProfile, isLoading }: UserIdTabProps) {
                     
                     <button
                         onClick={() => setIsImageModalOpen(false)}
-                        className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10 w-10 h-10 bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-full flex items-center justify-center transition-colors"
+                        className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10 w-10 h-10 bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-full flex items-center justify-center transition-colors cursor-pointer"
                         title="Close"
                     >
-                        <i className="fas fa-times text-xl"></i>
+                        <X size={20} />
                     </button>
 
-                    <div className="relative z-10 max-w-full max-h-full flex flex-col items-center">
+                    <div className="relative z-10 max-w-full max-h-full flex flex-col items-center gap-4">
                         <img
                             src={profileImgUrl}
                             alt={user?.userName || 'Profile'}
                             className="max-w-full max-h-[85vh] rounded-xl shadow-2xl object-contain border-2 border-white/10"
                         />
-                        <p className="text-white/70 font-medium mt-4 tracking-wider text-sm uppercase">
+                        <p className="text-white/80 !font-bold tracking-wider text-sm uppercase drop-shadow-md">
                             {user?.userName} - ID Photo
                         </p>
                     </div>

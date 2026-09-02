@@ -14,7 +14,8 @@ import {
     AlertCircle,
     Filter,
     CheckCircle2,
-    UserRound
+    UserRound,
+    ReceiptText
 } from 'lucide-react'
 
 import { Button } from '@renderer/shared/ui/Button'
@@ -170,7 +171,7 @@ export default function FeeCollectionReport() {
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-surface p-5  border-b-2  border-border no-print">
                 <div>
                     <h1 className="text-xl !font-bold text-heading flex items-center gap-2.5">
-                        <Receipt className="text-primary" size={24} />
+                        <ReceiptText className="text-primary" size={24} />
                         Fee Collection Report
                     </h1>
                     <p className="text-xs text-muted mt-1">

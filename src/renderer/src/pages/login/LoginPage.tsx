@@ -1,6 +1,6 @@
 // src/renderer/src/pages/auth/LoginPage.tsx
 import { JSX, useState, type FormEvent } from 'react'
-import { LogIn, Lock,  Building2, Mail } from 'lucide-react'
+import { LogIn, Lock, Building2, Mail } from 'lucide-react'
 import { Input } from '@renderer/shared/ui/Input'
 import { Button } from '@renderer/shared/ui/Button'
 import type { SchoolOutput } from '@renderer/types/school.types'
@@ -40,7 +40,10 @@ export function LoginPage({ school, onLoginSuccess }: LoginPageProps): JSX.Eleme
             authStore.setSession(result.token, {
                 _id: result.user._id,
                 userName: result.user.userName,
-                role: result.user.role
+                role: result.user.role,
+                schoolId: result.user.schoolId,
+                schoolName: school?.name ?? null,
+                schoolLogoUrl: school?.logo?.url ?? null
             })
 
             onLoginSuccess()

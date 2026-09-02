@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-    Loader2, Contact, Pen, User, Camera, Mail, Phone, 
-    School, Building, MapPin, GraduationCap, Presentation, 
-    BookOpen, X, Briefcase, FileText, FolderOpen
+import {
+    Loader2, UserCheck, Pen, User, Camera, Mail, Phone,
+    School, Building2, MapPin, GraduationCap, Presentation,
+    BookOpen, X, Briefcase, FileText, FolderOpen, Calendar,
+    Building
 } from 'lucide-react';
 
 import { Input } from '../../shared/ui/Input';
@@ -31,17 +32,17 @@ interface Student {
     currentSectionId?: PopulatedEntity | string;
 }
 
-// Helper to map string icons from constants to Lucide components
-const renderTabIcon = (iconClass: string) => {
+// Helper to map string identifiers from constants to Lucide icons
+export const renderTabIcon = (iconClass: string) => {
     switch (iconClass) {
-        case 'fas fa-briefcase': return <Briefcase size={14} className="mr-1.5 shrink-0" />;
-        case 'fas fa-address-card': return <Contact size={14} className="mr-1.5 shrink-0" />;
-        case 'fas fa-building-columns': return <Building size={14} className="mr-1.5 shrink-0" />;
-        case 'fas fa-graduation-cap': return <GraduationCap size={14} className="mr-1.5 shrink-0" />;
-        case 'fas fa-file-invoice-dollar': return <FileText size={14} className="mr-1.5 shrink-0" />;
-        case 'fas fa-folder-open': return <FolderOpen size={14} className="mr-1.5 shrink-0" />;
-        case 'fas fa-user': return <User size={14} className="mr-1.5 shrink-0" />;
-        default: return <User size={14} className="mr-1.5 shrink-0" />;
+        case 'fas fa-briefcase': return <Briefcase size={15} className="mr-2 shrink-0" />;
+        case 'fas fa-address-card': return <UserCheck size={15} className="mr-2 shrink-0" />;
+        case 'fas fa-building-columns': return <Building size={15} className="mr-2 shrink-0" />;
+        case 'fas fa-graduation-cap': return <GraduationCap size={15} className="mr-2 shrink-0" />;
+        case 'fas fa-file-invoice-dollar': return <FileText size={15} className="mr-2 shrink-0" />;
+        case 'fas fa-folder-open': return <FolderOpen size={15} className="mr-2 shrink-0" />;
+        case 'fas fa-user': return <User size={15} className="mr-2 shrink-0" />;
+        default: return <User size={15} className="mr-2 shrink-0" />;
     }
 };
 
@@ -50,8 +51,7 @@ export default function UserProfile() {
     const authUser = authStore.getUser();
     const _id = authUser?._id;
     const role = authUser?.role;
-    
-    // const [schoolId, setSchoolId] = useState<string | null>(null);
+
     const [currentSchool, setCurrentSchool] = useState<any>(null);
     const [user, setUser] = useState<any>(null);
     const [validProfile, setValidProfile] = useState<any>(null);
@@ -62,7 +62,7 @@ export default function UserProfile() {
     const [activeTab, setActiveTab] = useState<EmployeeProfileTabType>('profile');
     const [showAssignments, setShowAssignments] = useState(true);
     const [isImageModalOpen, setIsImageModalOpen] = useState(false);
-    
+
     // --- Action States ---
     const [isSaving, setIsSaving] = useState(false);
     const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -81,12 +81,11 @@ export default function UserProfile() {
         setIsLoading(true);
         try {
             const school = await window.api.school.getCurrent();
-            // if (school) setSchoolId(school._id);
-            if (school) setCurrentSchool(school); // 🌟 Save the whole object!
+            if (school) setCurrentSchool(school);
 
             const userData = await window.api.user.getById(_id);
             setUser(userData);
-            
+
             const profileRes = await window.api.employeeProfile.getByUserId(_id);
             setValidProfile(profileRes?.data || null);
 
@@ -116,17 +115,32 @@ export default function UserProfile() {
         const { name, id, value } = e.target;
         const targetKey = name || id;
         if (!targetKey) return;
+
+        if (targetKey === 'phoneNo') {
+            // Allow only numbers and cap at 10 digits
+            const numericOnly = value.replace(/\D/g, '').slice(0, 10);
+            setFormData(prev => ({ ...prev, [targetKey]: numericOnly }));
+            return;
+        }
+
         setFormData(prev => ({ ...prev, [targetKey]: value }));
     };
 
     const handleSaveProfile = async () => {
         if (!_id) return;
+
+        // Validate that phone number is exactly 10 digits
+        if (formData.phoneNo && formData.phoneNo.length !== 10) {
+            toast.error("Phone number must be exactly 10 digits.");
+            return;
+        }
+
         setIsSaving(true);
         try {
             await window.api.user.update(_id, formData);
             setIsEditing(false);
             toast.success("Updated Successfully!");
-            await fetchData(); 
+            await fetchData();
         } catch (error: any) {
             toast.error(error.message || "Failed to update profile");
         } finally {
@@ -151,10 +165,9 @@ export default function UserProfile() {
         setIsUploadingImage(true);
         try {
             const arrayBuffer = await file.arrayBuffer();
-            // 🌟 Converted to Array.from to prevent Electron IPC from stripping the binary data
             const fileData = {
                 path: (file as any).path || '',
-                fileBuffer: Array.from(new Uint8Array(arrayBuffer)), 
+                fileBuffer: Array.from(new Uint8Array(arrayBuffer)),
                 originalName: file.name,
                 mimeType: file.type
             };
@@ -162,7 +175,7 @@ export default function UserProfile() {
             const res = await window.api.user.updateProfileImage(_id, fileData);
             if (res.ok) {
                 toast.success("Profile picture updated successfully!");
-                await fetchData(); 
+                await fetchData();
             } else {
                 throw new Error(res.message);
             }
@@ -173,6 +186,9 @@ export default function UserProfile() {
             if (fileInputRef.current) fileInputRef.current.value = '';
         }
     };
+
+
+    // console.log("valie profile", validProfile)
 
     // --- Render Guards & Constants ---
     if (isLoading) {
@@ -218,21 +234,27 @@ export default function UserProfile() {
                 </div>
             </div>
 
-            {/* Tabs Navigation (Hidden for Parents) */}
+            {/* Tabs Navigation */}
             {!isParent && (
-                <div className="border-b border-border mb-6 overflow-x-auto custom-scrollbar shrink-0">
+                <div className="border-b border-border mb-2 overflow-x-auto custom-scrollbar shrink-0">
                     <div className="flex items-center gap-6 w-max min-w-full px-1">
-                        <button 
-                            onClick={() => setActiveTab('profile')} 
-                            className={`cursor-pointer pb-3 text-sm !font-semibold flex items-center transition-colors border-b-2 ${activeTab === 'profile' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-foreground'}`}
+                        <button
+                            onClick={() => setActiveTab('profile')}
+                            className={`cursor-pointer pb-3 text-sm !font-semibold flex items-center transition-colors border-b-2 ${activeTab === 'profile'
+                                ? 'border-primary text-primary'
+                                : 'border-transparent text-muted hover:text-foreground'
+                                }`}
                         >
-                            <Contact size={14} className="mr-1.5 shrink-0" /> Profile
+                            <User size={15} className="mr-2 shrink-0" /> Profile
                         </button>
                         {EMPLOYEE_PROFILE_TABS.map((tab) => (
                             <button
                                 key={tab.key}
                                 onClick={() => setActiveTab(tab.key)}
-                                className={`cursor-pointer pb-3 text-sm !font-semibold flex items-center transition-colors border-b-2 ${activeTab === tab.key ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-foreground'}`}
+                                className={`cursor-pointer   pb-3 text-sm !font-semibold flex items-center gap-2  transition-colors border-b-2 ${activeTab === tab.key
+                                    ? 'border-primary text-primary'
+                                    : 'border-transparent text-muted hover:text-foreground'
+                                    }`}
                             >
                                 {renderTabIcon(tab.icon)} {tab.label}
                             </button>
@@ -241,29 +263,29 @@ export default function UserProfile() {
                 </div>
             )}
 
-            {/* Content Area */}
+            {/* Main Content Area */}
             <div className="flex-1 pb-10">
                 {activeTab === 'profile' && (
-                    <>
-                        {/* Main Profile Grid */}
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="flex flex-col gap-6">
+                        {/* Profile & School Overview Grid */}
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
                             {/* 1. Basic User Info Card */}
-                            <div className="lg:col-span-1 bg-surface border border-border rounded-xl p-6 shadow-sm flex flex-col items-center text-center relative">
+                            <div className="lg:col-span-4 bg-surface border border-border rounded-2xl p-6 shadow-sm flex flex-col items-center text-center relative">
                                 {!isEditing && (
                                     <button
                                         onClick={() => setIsEditing(true)}
-                                        className="absolute cursor-pointer top-4 right-4 w-8 h-8 rounded-full bg-surface hover:bg-primary-soft text-muted hover:text-primary transition-colors flex items-center justify-center border border-border shadow-sm"
+                                        className="absolute cursor-pointer top-4 right-4 w-9 h-9 rounded-full bg-surface hover:bg-primary-soft text-muted hover:text-primary transition-colors flex items-center justify-center border border-border shadow-sm"
                                         title="Edit Profile"
                                     >
                                         <Pen size={14} />
                                     </button>
                                 )}
 
-                                <div className="flex flex-col items-center gap-4 w-full mb-5">
+                                <div className="flex flex-col items-center gap-4 w-full mb-6">
                                     <div className="relative">
                                         <div
-                                            className="w-24 h-24 rounded-full bg-primary-soft text-primary flex items-center justify-center shadow-sm overflow-hidden border border-border relative"
+                                            className="w-24 h-24 rounded-full bg-surface-raised text-primary flex items-center justify-center shadow-sm overflow-hidden border-2 border-border relative"
                                             onClick={() => {
                                                 if (user?.profileImage?.url && !isUploadingImage) setIsImageModalOpen(true);
                                             }}
@@ -276,11 +298,11 @@ export default function UserProfile() {
                                                     className="w-full h-full object-cover cursor-pointer hover:opacity-80 transition-opacity"
                                                 />
                                             ) : (
-                                                <User size={40} />
+                                                <User size={44} className="text-muted" />
                                             )}
 
                                             {isUploadingImage && (
-                                                <div className="absolute inset-0 bg-background/50 backdrop-blur-[2px] flex items-center justify-center">
+                                                <div className="absolute inset-0 bg-background/60 backdrop-blur-[2px] flex items-center justify-center">
                                                     <Loader2 className="animate-spin text-primary" size={24} />
                                                 </div>
                                             )}
@@ -289,7 +311,7 @@ export default function UserProfile() {
                                         <button
                                             onClick={() => fileInputRef.current?.click()}
                                             disabled={isUploadingImage}
-                                            className="absolute -bottom-2 right-0 bg-surface border border-border shadow-md rounded-full px-3 py-1.5 flex items-center gap-1.5 text-[10px] !font-bold text-muted hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
+                                            className="absolute -bottom-2 right-0 bg-surface border border-border shadow-md rounded-full px-2.5 py-1 flex items-center gap-1.5 text-[11px] !font-bold text-muted hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
                                             title="Change Picture"
                                         >
                                             <Camera size={12} /> Edit
@@ -304,29 +326,29 @@ export default function UserProfile() {
                                         onChange={handleImageUpload}
                                     />
 
-                                    <div className="flex flex-col pt-2 items-center w-full">
-                                        <h2 className="text-xl !font-bold text-foreground mb-1.5 leading-tight truncate w-full">
+                                    <div className="flex flex-col items-center gap-1.5 w-full">
+                                        <h2 className="text-xl !font-bold text-foreground truncate w-full">
                                             {user?.userName || 'User'}
                                         </h2>
-                                        <span className="w-fit px-3 py-1 bg-primary-soft text-primary text-[10px] !font-bold rounded-md uppercase tracking-wide border border-primary/20">
+                                        <span className="px-3 py-0.5 bg-primary-soft text-primary text-[10px] !font-bold rounded-md uppercase tracking-wider border border-primary/20">
                                             {user?.role || 'Role'}
                                         </span>
                                     </div>
                                 </div>
 
                                 {!isEditing ? (
-                                    <div className="w-full flex flex-col gap-3 mt-2 text-left border-t border-border pt-4">
-                                        <div className="flex items-center gap-3 text-muted text-sm bg-background p-2.5 rounded-lg border border-border">
+                                    <div className="w-full flex flex-col gap-3 pt-4 border-t border-border">
+                                        <div className="flex items-center gap-3 text-muted text-sm bg-background p-3 rounded-xl border border-border">
                                             <Mail size={16} className="text-primary shrink-0" />
                                             <span className="text-foreground truncate !font-medium">{user.email || 'N/A'}</span>
                                         </div>
-                                        <div className="flex items-center gap-3 text-muted text-sm bg-background p-2.5 rounded-lg border border-border">
+                                        <div className="flex items-center gap-3 text-muted text-sm bg-background p-3 rounded-xl border border-border">
                                             <Phone size={16} className="text-primary shrink-0" />
                                             <span className="text-foreground !font-medium">{user.phoneNo || 'N/A'}</span>
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className="w-full flex flex-col gap-4 mt-2">
+                                    <div className="w-full flex flex-col gap-4 pt-4 border-t border-border">
                                         <Input
                                             id="userName"
                                             label="Full Name"
@@ -357,7 +379,7 @@ export default function UserProfile() {
                                             disabled={isSaving}
                                         />
 
-                                        <div className="flex items-center gap-3 mt-4">
+                                        <div className="flex items-center gap-3 mt-2">
                                             <Button
                                                 variant="outline"
                                                 className="flex-1"
@@ -380,65 +402,86 @@ export default function UserProfile() {
                             </div>
 
                             {/* 2. School Information Card */}
-                            {user?.schoolId && (
-                                <div className="lg:col-span-2 bg-surface border border-border rounded-xl p-6 shadow-sm">
-                                    <h3 className="text-lg !font-bold text-foreground mb-4 flex items-center gap-2 border-b border-border pb-3">
-                                        <School size={20} className="text-primary" />
+                            <div className="lg:col-span-8 bg-surface border border-border rounded-2xl p-6 shadow-sm flex flex-col gap-6">
+                                <div className="flex items-center gap-2.5 pb-4 border-b border-border">
+                                    <div className="w-8 h-8 rounded-lg bg-primary-soft text-primary flex items-center justify-center border border-primary/20">
+                                        <School size={18} />
+                                    </div>
+                                    <h3 className="text-base !font-bold text-foreground">
                                         School Details
                                     </h3>
+                                </div>
 
-                                    <div className="flex flex-col md:flex-row gap-6 items-start mt-4">
-                                        {user.schoolId.logo ? (
+                                <div className="flex flex-col md:flex-row gap-6 items-start">
+                                    {/* Logo Display */}
+                                    <div className="w-28 h-28 rounded-2xl bg-surface-raised border border-border flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
+                                        {currentSchool?.logo?.url ? (
                                             <img
-                                                src={user.schoolId.logo.url || user.schoolId.logo.path}
+                                                src={`${currentSchool.logo.url}`}
                                                 alt="School Logo"
-                                                className="w-24 h-24 rounded-xl object-cover border border-border shadow-sm"
+                                                className="w-full h-full object-cover"
                                             />
                                         ) : (
-                                            <div className="w-24 h-24 rounded-xl bg-primary-soft flex items-center justify-center text-primary shrink-0 shadow-sm border border-primary/20">
-                                                <Building size={32} />
-                                            </div>
+                                            <Building2 size={40} className="text-muted opacity-40" />
                                         )}
+                                    </div>
 
-                                        <div className="flex-1 flex flex-col gap-4 w-full">
-                                            <div>
-                                                <p className="text-[10px] !font-bold text-muted uppercase tracking-wider mb-1">Institution Name</p>
-                                                <p className="!font-bold text-foreground text-lg">{user.schoolId.name}</p>
+                                    {/* School Information Details Grid */}
+                                    <div className="flex-1 flex flex-col gap-4 w-full">
+                                        <div>
+                                            <p className="text-[10px] !font-bold text-muted uppercase tracking-wider mb-1">Institution Name</p>
+                                            <p className="!font-bold text-foreground text-lg leading-tight">
+                                                {currentSchool?.name || 'N/A'}
+                                            </p>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            <div className="bg-background p-3.5 rounded-xl border border-border flex flex-col gap-1">
+                                                <div className="flex items-center gap-1.5 text-muted">
+                                                    <Calendar size={13} />
+                                                    <p className="text-[10px] !font-bold uppercase tracking-wider">Academic Year</p>
+                                                </div>
+                                                <p className="!font-semibold text-foreground text-sm">
+                                                    {currentSchool?.currentAcademicYear || 'N/A'}
+                                                </p>
                                             </div>
 
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                <div className="bg-background p-3 rounded-lg border border-border">
-                                                    <p className="text-[10px] !font-bold text-muted uppercase tracking-wider mb-1">Academic Year</p>
-                                                    <p className="!font-semibold text-foreground">{user.schoolId.currentAcademicYear || 'N/A'}</p>
+                                            <div className="bg-background p-3.5 rounded-xl border border-border flex flex-col gap-1">
+                                                <div className="flex items-center gap-1.5 text-muted">
+                                                    <Phone size={13} />
+                                                    <p className="text-[10px] !font-bold uppercase tracking-wider">Contact Number</p>
                                                 </div>
-                                                <div className="bg-background p-3 rounded-lg border border-border">
-                                                    <p className="text-[10px] !font-bold text-muted uppercase tracking-wider mb-1">Contact Number</p>
-                                                    <p className="!font-semibold text-foreground">{user.schoolId.phoneNo || 'N/A'}</p>
-                                                </div>
-                                            </div>
-
-                                            <div className="bg-background p-3 rounded-lg border border-border">
-                                                <p className="text-[10px] !font-bold text-muted uppercase tracking-wider mb-1">Address</p>
-                                                <p className="text-sm !font-medium text-foreground flex items-start gap-2">
-                                                    <MapPin size={16} className="text-primary mt-0.5 shrink-0" />
-                                                    {user.schoolId.address || 'N/A'}
+                                                <p className="!font-semibold text-foreground text-sm">
+                                                    {currentSchool?.phoneNo || 'N/A'}
                                                 </p>
                                             </div>
                                         </div>
+
+                                        <div className="bg-surface-raised p-3.5 rounded-xl border border-border flex flex-col gap-1">
+                                            <div className="flex items-center gap-1.5 text-muted">
+                                                <MapPin size={13} />
+                                                <p className="text-[10px] !font-bold uppercase tracking-wider">Address</p>
+                                            </div>
+                                            <p className="text-sm !font-medium text-foreground">
+                                                {currentSchool?.address || 'N/A'}
+                                            </p>
+                                        </div>
                                     </div>
                                 </div>
-                            )}
+                            </div>
                         </div>
 
-                        {/* Parent's Students Section */}
+                        {/* Parent's Enrolled Students Section */}
                         {isParent && students.length > 0 && (
-                            <div className="bg-surface border border-border rounded-xl p-6 shadow-sm mt-6">
-                                <h3 className="text-lg !font-bold text-foreground mb-4 flex items-center gap-2 border-b border-border pb-3">
-                                    <User size={20} className="text-primary" />
-                                    Enrolled Students
-                                </h3>
+                            <div className="bg-surface border border-border rounded-2xl p-6 shadow-sm flex flex-col gap-4">
+                                <div className="flex items-center gap-2 pb-3 border-b border-border">
+                                    <GraduationCap size={18} className="text-primary" />
+                                    <h3 className="text-base !font-bold text-foreground">
+                                        Enrolled Students
+                                    </h3>
+                                </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     {students.map((student) => {
                                         const className = typeof student.currentClassId === 'object' ? student.currentClassId?.name : 'N/A';
                                         const sectionName = typeof student.currentSectionId === 'object' ? student.currentSectionId?.name : 'N/A';
@@ -449,25 +492,25 @@ export default function UserProfile() {
                                                     <img
                                                         src={student.studentImage.url || student.studentImage.path}
                                                         alt={student.studentName}
-                                                        className="w-16 h-16 rounded-full object-cover border-2 border-surface shadow-sm"
+                                                        className="w-14 h-14 rounded-full object-cover border border-border shadow-sm shrink-0"
                                                     />
                                                 ) : (
-                                                    <div className="w-16 h-16 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0 shadow-inner">
-                                                        <GraduationCap size={24} />
+                                                    <div className="w-14 h-14 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0 border border-primary/20">
+                                                        <GraduationCap size={22} />
                                                     </div>
                                                 )}
 
-                                                <div className="flex-1 overflow-hidden">
-                                                    <p className="!font-bold text-foreground truncate text-lg">{student.studentName}</p>
-                                                    <div className="flex gap-2 mt-1">
-                                                        <span className="px-2 py-1 bg-surface border border-border text-[10px] !font-bold text-muted uppercase rounded">
+                                                <div className="flex-1 overflow-hidden flex flex-col gap-1">
+                                                    <p className="!font-bold text-foreground truncate text-base">{student.studentName}</p>
+                                                    <div className="flex gap-2">
+                                                        <span className="px-2 py-0.5 bg-surface border border-border text-[10px] !font-bold text-muted uppercase rounded-md">
                                                             Class: <span className="text-foreground">{className}</span>
                                                         </span>
-                                                        <span className="px-2 py-1 bg-surface border border-border text-[10px] !font-bold text-muted uppercase rounded">
+                                                        <span className="px-2 py-0.5 bg-surface border border-border text-[10px] !font-bold text-muted uppercase rounded-md">
                                                             Sec: <span className="text-foreground">{sectionName}</span>
                                                         </span>
                                                     </div>
-                                                    <p className="text-[10px] text-muted mt-2 !font-mono">ID: {student._id}</p>
+                                                    <p className="text-[10px] text-muted !font-mono mt-0.5">ID: {student._id}</p>
                                                 </div>
                                             </div>
                                         );
@@ -476,31 +519,33 @@ export default function UserProfile() {
                             </div>
                         )}
 
-                        {/* Teacher's Assignments Section */}
+                        {/* Teacher's Class Assignments Section */}
                         {isTeacher && hasAssignments && (
-                            <div className="bg-surface border border-border rounded-xl p-6 shadow-sm mt-6">
-                                <div className="flex items-center justify-between mb-2 border-b border-border pb-3">
-                                    <h3 className="text-lg !font-bold text-foreground flex items-center gap-2">
-                                        <Presentation size={20} className="text-primary" />
-                                        Class Assignments
-                                    </h3>
+                            <div className="bg-surface border border-border rounded-2xl p-6 shadow-sm flex flex-col gap-4">
+                                <div className="flex items-center justify-between pb-3 border-b border-border">
+                                    <div className="flex items-center gap-2">
+                                        <Presentation size={18} className="text-primary" />
+                                        <h3 className="text-base !font-bold text-foreground">
+                                            Class Assignments
+                                        </h3>
+                                    </div>
                                     <button
                                         onClick={() => setShowAssignments(!showAssignments)}
-                                        className="px-3 py-1.5 text-xs !font-bold uppercase tracking-wider text-primary hover:bg-primary-soft rounded-lg transition-colors border border-transparent hover:border-primary/20 cursor-pointer"
+                                        className="px-3 py-1 text-xs !font-bold uppercase tracking-wider text-primary hover:bg-primary-soft rounded-lg transition-colors border border-transparent hover:border-primary/20 cursor-pointer"
                                     >
                                         {showAssignments ? 'Hide' : 'View'}
                                     </button>
                                 </div>
 
                                 {showAssignments && (
-                                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                                         {user.assignments!.map((assignment: any, index: number) => (
-                                            <div key={assignment._id || index} className="flex items-center gap-3 p-3 border border-border rounded-xl bg-background shadow-sm hover:border-primary/30 transition-colors">
-                                                <div className="w-10 h-10 rounded-lg bg-primary-soft flex items-center justify-center text-primary shadow-inner">
+                                            <div key={assignment._id || index} className="flex items-center gap-3 p-3.5 border border-border rounded-xl bg-background shadow-sm hover:border-primary/30 transition-colors">
+                                                <div className="w-10 h-10 rounded-lg bg-primary-soft flex items-center justify-center text-primary shrink-0 border border-primary/10">
                                                     <BookOpen size={16} />
                                                 </div>
-                                                <div>
-                                                    <p className="text-sm !font-bold text-foreground leading-tight">{assignment.classId?.name || 'Unknown Class'}</p>
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="text-sm !font-bold text-foreground leading-tight truncate">{assignment.classId?.name || 'Unknown Class'}</p>
                                                     <p className="text-[10px] !font-bold text-muted uppercase tracking-wider mt-0.5">Section {assignment.sectionId?.name || 'N/A'}</p>
                                                 </div>
                                             </div>
@@ -509,7 +554,7 @@ export default function UserProfile() {
                                 )}
                             </div>
                         )}
-                    </>
+                    </div>
                 )}
 
                 {/* Sub-Tabs Router */}
@@ -517,17 +562,17 @@ export default function UserProfile() {
                     <UserProfileComponents
                         activeTab={activeTab}
                         userId={_id}
-                        schoolId={currentSchool}
+                        schoolId={currentSchool._id}
                         validProfile={validProfile}
                         hasProfile={hasProfile}
-                        isLoading={false} 
+                        isLoading={false}
                         refetch={fetchData}
                         canEdit={true}
                     />
                 )}
             </div>
 
-            {/* Native Full-Screen Image Popup */}
+            {/* Full-Screen Image Lightbox */}
             {isImageModalOpen && user?.profileImage?.url && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
                     <div
@@ -571,7 +616,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
     const sizeClasses = {
         sm: 'w-8 h-8 text-sm',
         md: 'w-10 h-10 text-base',
-        lg: 'w-14 h-14 text-xl'
+        lg: 'w-12 h-12 text-lg'
     };
 
     const initial = userName ? userName.charAt(0).toUpperCase() : 'U';

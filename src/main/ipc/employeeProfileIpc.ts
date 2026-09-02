@@ -3,7 +3,7 @@ import { employeeProfileRepo } from '../db/repositories/employeeProfileRepo'
 import { employeeProfileService } from '../services/employeeProfileService'
 
 export function registerEmployeeProfileIpc(): void {
-  ipcMain.handle('employeeProfile:upsert', (_event, userId: string, data: any) => {
+  ipcMain.handle('employeeProfile:upsert', async (_event, userId: string, data: any) => {
     try {
       // Rehydrate Buffers from frontend Uint8Arrays
       if (data.panFile) data.panFile.fileBuffer = Buffer.from(data.panFile.fileBuffer)
@@ -17,7 +17,7 @@ export function registerEmployeeProfileIpc(): void {
         }))
       }
 
-      const result = employeeProfileService.upsertProfile(userId, data)
+      const result = await employeeProfileService.upsertProfile(userId, data)
       return { ok: true, data: result }
     } catch (error: any) {
       return { ok: false, message: error.message }

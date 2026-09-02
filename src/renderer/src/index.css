@@ -8,6 +8,8 @@ body,
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 html {
@@ -19,7 +21,7 @@ html {
   /* --bg-background: #f7f7f8; */
   --bg-background: #fbfaff;
   --bg-surface: #ffffff;
-  --bg-surface-raised: #fbfbfc;
+  --bg-surface-raised: #fffdfd;
   /* cards/modals slightly lifted off the page */
   /* --bg-sidebar: #f4f5f6; */
   --bg-sidebar: #ffffff;

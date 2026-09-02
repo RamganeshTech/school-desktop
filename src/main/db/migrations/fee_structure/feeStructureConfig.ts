@@ -7,7 +7,7 @@ export function createFeeStructureConfigTable(): void {
       _id TEXT PRIMARY KEY,
       schoolId TEXT NOT NULL,
 
-      feeHeads TEXT DEFAULT '[]', -- Serialized JSON: [{ feeHead, associatedTerm, isTerm }]
+      feeHeads TEXT DEFAULT '[]', -- Serialized JSON: [{ feeHead, associatedTerm, isTerm, modules }]
       isActive INTEGER DEFAULT 1, -- NOTE: online schema doesn't actually persist this (see flag above)
 
       createdAt INTEGER NOT NULL,

@@ -1,4 +1,6 @@
+
 import  { useState, useEffect } from 'react';
+import { Pen, Info } from 'lucide-react';
 import { Button } from '../../../shared/ui/Button';
 import { Input } from '../../../shared/ui/Input';
 import { toast } from '../../../shared/ui/ToastContext';
@@ -11,7 +13,7 @@ const INITIAL_STATE = {
 
 interface ContactDetailsTabProps {
     userId: string;
-    schoolId: string; // 🌟 Passed via props instead of useAuthData
+    schoolId: string; 
     validProfile: any;
     hasProfile: boolean;
     canEdit?: boolean;
@@ -48,7 +50,7 @@ export function ContactDetailsTab({
     }, [validProfile, hasProfile]);
 
     const handleSubmit = async () => {
-        // Phone validation
+        // Strict 10-digit validation
         if (formData.emergencyContact.phone && !/^\d{10}$/.test(formData.emergencyContact.phone)) {
             toast.error("Emergency contact phone must be exactly 10 digits.");
             return;
@@ -56,15 +58,22 @@ export function ContactDetailsTab({
 
         setIsUpserting(true);
         try {
+            // Ensure schoolId is explicitly a string to prevent IPC clone errors
+            const resolvedSchoolId = typeof schoolId === 'object' && schoolId !== null 
+                ? (schoolId as any)._id 
+                : schoolId;
+
             const payload = {
-                schoolId,
+                schoolId: resolvedSchoolId,
                 currentAddress: formData.currentAddress || null,
                 permanentAddress: formData.permanentAddress || null,
                 emergencyContact: formData.emergencyContact
             };
 
-            // 🌟 Electron IPC Call
-            const res = await window.api.employeeProfile.upsert(userId, payload);
+            // Strip any non-serializable objects before hitting IPC
+            const cleanPayload = JSON.parse(JSON.stringify(payload));
+
+            const res = await window.api.employeeProfile.upsert(userId, cleanPayload);
 
             if (res.ok) {
                 toast.success("Contact information saved!");
@@ -94,27 +103,27 @@ export function ContactDetailsTab({
     };
 
     return (
-        <div className="bg-surface border border-border rounded-xl p-6 shadow-sm max-w-7xl animate-in fade-in duration-200">
-            <div className="flex justify-between items-start mb-6">
-                <h2 className="text-lg font-bold text-foreground">Contact Information</h2>
+        <div className="bg-surface border border-border rounded-xl p-6 shadow-sm max-w-full flex flex-col gap-6">
+            <div className="flex justify-between items-start pb-4 border-b border-border">
+                <h2 className="text-lg !font-bold text-foreground">Contact Information</h2>
                 {canEdit && hasProfile && !isEditing && (
-                    <Button variant="outline" size="sm" onClick={() => setIsEditing(true)} leftIcon={<i className="fas fa-pen text-xs" />}>
+                    <Button variant="outline" size="sm" onClick={() => setIsEditing(true)} leftIcon={<Pen size={14} />}>
                         Edit
                     </Button>
                 )}
             </div>
 
             {isEditing ? (
-                <div className="space-y-6">
+                <div className="flex flex-col gap-6">
                     {!hasProfile && (
-                        <div className="bg-primary-soft/50 border border-primary/20 p-4 rounded-lg flex items-start gap-3 mb-2">
-                            <i className="fas fa-info-circle text-primary mt-0.5"></i>
-                            <p className="text-sm text-foreground font-medium">Please fill in the contact details for this employee.</p>
+                        <div className="bg-primary-soft/50 border border-primary/20 p-4 rounded-lg flex items-start gap-3">
+                            <Info size={18} className="text-primary shrink-0 !mt-0.5" />
+                            <p className="text-sm text-foreground !font-medium">Please fill in the contact details for this employee.</p>
                         </div>
                     )}
 
-                    <div>
-                        <h3 className="text-sm font-bold text-primary mb-4 pb-2 border-b border-border">Address</h3>
+                    <div className="flex flex-col gap-4">
+                        <h3 className="text-sm !font-bold text-primary pb-2 border-b border-border">Address</h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <Input 
                                 label="Current Address" 
@@ -131,8 +140,8 @@ export function ContactDetailsTab({
                         </div>
                     </div>
 
-                    <div>
-                        <h3 className="text-sm font-bold text-primary mb-4 pb-2 border-b border-border">Emergency Contact</h3>
+                    <div className="flex flex-col gap-4">
+                        <h3 className="text-sm !font-bold text-primary pb-2 border-b border-border">Emergency Contact</h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                             <Input 
                                 label="Contact Name" 
@@ -149,8 +158,16 @@ export function ContactDetailsTab({
                             <Input 
                                 label="Phone Number" 
                                 maxLength={10} 
+                                inputMode="numeric"
                                 value={formData.emergencyContact.phone} 
-                                onChange={(e) => setFormData({ ...formData, emergencyContact: { ...formData.emergencyContact, phone: e.target.value.replace(/\D/g, '') } })} 
+                                onChange={(e) => setFormData({ 
+                                    ...formData, 
+                                    emergencyContact: { 
+                                        ...formData.emergencyContact, 
+                                        // Force digits only and cap at 10
+                                        phone: e.target.value.replace(/\D/g, '').slice(0, 10) 
+                                    } 
+                                })} 
                                 placeholder="10-digit mobile number"
                             />
                         </div>
@@ -164,35 +181,35 @@ export function ContactDetailsTab({
                     </div>
                 </div>
             ) : (
-                <div className="space-y-8 animate-in fade-in duration-200">
-                    <div>
-                        <h3 className="text-sm font-bold text-primary mb-4 pb-2 border-b border-border">Address</h3>
+                <div className="flex flex-col gap-6">
+                    <div className="flex flex-col gap-4">
+                        <h3 className="text-sm !font-bold text-primary pb-2 border-b border-border">Address</h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                            <div>
-                                <p className="text-xs font-bold text-muted uppercase tracking-wider mb-1">Current Address</p>
-                                <p className="font-medium text-foreground">{validProfile?.currentAddress || '-'}</p>
+                            <div className="bg-surface-raised p-3.5 rounded-xl border border-border flex flex-col gap-1">
+                                <p className="text-[10px] !font-bold text-muted uppercase tracking-wider">Current Address</p>
+                                <p className="!font-semibold text-foreground text-sm">{validProfile?.currentAddress || '-'}</p>
                             </div>
-                            <div>
-                                <p className="text-xs font-bold text-muted uppercase tracking-wider mb-1">Permanent Address</p>
-                                <p className="font-medium text-foreground">{validProfile?.permanentAddress || '-'}</p>
+                            <div className="bg-surface-raised p-3.5 rounded-xl border border-border flex flex-col gap-1">
+                                <p className="text-[10px] !font-bold text-muted uppercase tracking-wider">Permanent Address</p>
+                                <p className="!font-semibold text-foreground text-sm">{validProfile?.permanentAddress || '-'}</p>
                             </div>
                         </div>
                     </div>
                     
-                    <div>
-                        <h3 className="text-sm font-bold text-primary mb-4 pb-2 border-b border-border">Emergency Contact</h3>
+                    <div className="flex flex-col gap-4">
+                        <h3 className="text-sm !font-bold text-primary pb-2 border-b border-border">Emergency Contact</h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-                            <div>
-                                <p className="text-xs font-bold text-muted uppercase tracking-wider mb-1">Contact Name</p>
-                                <p className="font-medium text-foreground">{validProfile?.emergencyContact?.name || '-'}</p>
+                            <div className="bg-surface-raised p-3.5 rounded-xl border border-border flex flex-col gap-1">
+                                <p className="text-[10px] !font-bold text-muted uppercase tracking-wider">Contact Name</p>
+                                <p className="!font-semibold text-foreground text-sm">{validProfile?.emergencyContact?.name || '-'}</p>
                             </div>
-                            <div>
-                                <p className="text-xs font-bold text-muted uppercase tracking-wider mb-1">Relation</p>
-                                <p className="font-medium text-foreground">{validProfile?.emergencyContact?.relation || '-'}</p>
+                            <div className="bg-surface-raised p-3.5 rounded-xl border border-border flex flex-col gap-1">
+                                <p className="text-[10px] !font-bold text-muted uppercase tracking-wider">Relation</p>
+                                <p className="!font-semibold text-foreground text-sm">{validProfile?.emergencyContact?.relation || '-'}</p>
                             </div>
-                            <div>
-                                <p className="text-xs font-bold text-muted uppercase tracking-wider mb-1">Phone Number</p>
-                                <p className="font-medium text-foreground">{validProfile?.emergencyContact?.phone || '-'}</p>
+                            <div className="bg-surface-raised p-3.5 rounded-xl border border-border flex flex-col gap-1">
+                                <p className="text-[10px] !font-bold text-muted uppercase tracking-wider">Phone Number</p>
+                                <p className="!font-semibold text-foreground text-sm">{validProfile?.emergencyContact?.phone || '-'}</p>
                             </div>
                         </div>
                     </div>

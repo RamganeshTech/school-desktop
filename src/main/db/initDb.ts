@@ -2,8 +2,8 @@
 
 // import { addStudentRecordGeneratedByColumns } from "./migrations/addStudentRecordGeneratedByColumns"
 import { createFinanceLedgerTable } from "./financeLedger"
-import { addStudentRecordGeneratedByColumns } from "./migrations/addStudentRecordGeneratedByColumns"
-import { addUserPermissionsColumn } from "./migrations/addUserPermissionsColumn"
+// import { addStudentRecordGeneratedByColumns } from "./migrations/addStudentRecordGeneratedByColumns"
+// import { addUserPermissionsColumn } from "./migrations/addUserPermissionsColumn"
 import { createAdmissionTables } from "./migrations/admission/admissionForm"
 import { createBillBookTable } from "./migrations/bill_books/billBooks"
 import { createBillRecordTable } from "./migrations/bill_books/billRecords"
@@ -41,8 +41,8 @@ export function initDatabase(): void {
   // addSchoolSigningKeyColumns()
   // addStudentRecordUnlockedModulesColumn()
   // addStudentRecordActivationCodeColumns()
-  addUserPermissionsColumn()
-  addStudentRecordGeneratedByColumns()
+  // addUserPermissionsColumn()
+  // addStudentRecordGeneratedByColumns()
   createFinanceLedgerTable()
 }
 

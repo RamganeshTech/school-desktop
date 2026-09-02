@@ -31,21 +31,6 @@ import UserProfile from './pages/user/UserProfile'
 type AppStatus = 'checking' | 'no-school' | 'needs-login' | 'ready'
 
 function App(): JSX.Element {
-  // const [hasSchool, setHasSchool] = useState<boolean | null>(null)
-
-  // const checkSchool = (): void => {
-  //   window.api.school
-  //     .getCurrent()
-  //     .then((school) => setHasSchool(!!school))
-  //     .catch(() => setHasSchool(false))
-  // }
-
-  // useEffect(() => {
-  //   checkSchool()
-  //   const unsubscribe = schoolEvents.onSchoolCreated(checkSchool)
-  //   return unsubscribe
-  // }, [])
-
   const [status, setStatus] = useState<AppStatus>('checking')
   const [school, setSchool] = useState<SchoolOutput | null>(null)
 
@@ -60,11 +45,17 @@ function App(): JSX.Element {
 
     const restored = await window.api.auth.restoreSession().catch(() => ({ success: false }))
     if (restored.success && restored.user && restored.token) {
+      console.log('what abotu auth user:', authStore.getUser())  // add this
+      
       authStore.setSession(restored.token, {
         _id: restored.user._id,
         userName: restored.user.userName,
-        role: restored.user.role
+        role: restored.user.role,
+        schoolId: restored.user.schoolId ?? currentSchool._id,
+        schoolName: currentSchool.name ?? null,
+        schoolLogoUrl: currentSchool.logo?.url ?? null,
       })
+      console.log('restored auth user:', authStore.getUser())  // add this
       setStatus('ready')
     } else {
       setStatus('needs-login')
@@ -83,18 +74,6 @@ function App(): JSX.Element {
     }
   }, [])
 
-
-  // if (hasSchool === null) {
-  //   return (
-  //     <div className="min-h-screen flex items-center justify-center text-sm text-muted">
-  //       Loading...
-  //     </div>
-  //   )
-  // }
-
-  // if (!hasSchool) {
-  //   return <SchoolRegistrationPage />
-  // }
 
   if (status === 'checking') {
     return (

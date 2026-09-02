@@ -3,11 +3,13 @@ export interface AuthUser {
   _id: string
   userName: string
   role: string | null
+  schoolId: string | null
+  schoolName: string | null
+  schoolLogoUrl: string | null
+  isAuthenticated: boolean
 }
 
 export type UserRole = "correspondent" | "principal" | "teacher" | "administrator" | "accountant" | "viceprincipal" | null;
-
-
 
 
 let currentToken: string | null = null
@@ -19,9 +21,10 @@ function notify(): void {
 }
 
 export const authStore = {
-  setSession: (token: string, user: AuthUser): void => {
+  // setSession: (token: string, user: AuthUser): void => {
+  setSession: (token: string, user: Omit<AuthUser, 'isAuthenticated'>): void => {
     currentToken = token
-    currentUser = user
+    currentUser = { ...user, isAuthenticated: true }
     notify()
   },
   clearSession: (): void => {

@@ -1,4 +1,5 @@
 import  { useState, useEffect } from 'react';
+import { Pen, Info } from 'lucide-react';
 import { Button } from '../../../shared/ui/Button';
 import { Input } from '../../../shared/ui/Input';
 import { toast } from '../../../shared/ui/ToastContext';
@@ -12,7 +13,7 @@ const INITIAL_STATE = {
 
 interface BankDetailsTabProps {
     userId: string;
-    schoolId: string; // 🌟 Added schoolId for upsert payload
+    schoolId: string | any; // Accept string or populated object
     validProfile: any;
     hasProfile: boolean;
     canEdit?: boolean;
@@ -49,13 +50,21 @@ export function BankDetailsTab({
     const handleSubmit = async () => {
         setIsUpserting(true);
         try {
+            // Ensure schoolId is explicitly a string to prevent IPC clone errors
+            const resolvedSchoolId = typeof schoolId === 'object' && schoolId !== null 
+                ? schoolId._id 
+                : schoolId;
+
             const payload = {
-                schoolId,
+                schoolId: resolvedSchoolId,
                 bankDetails
             };
 
+            // Strip any non-serializable objects before hitting IPC
+            const cleanPayload = JSON.parse(JSON.stringify(payload));
+
             // 🌟 Electron IPC Call
-            const res = await window.api.employeeProfile.upsert(userId, payload);
+            const res = await window.api.employeeProfile.upsert(userId, cleanPayload);
 
             if (res.ok) {
                 toast.success("Bank details saved!");
@@ -81,22 +90,22 @@ export function BankDetailsTab({
     };
 
     return (
-        <div className="bg-surface border border-border rounded-xl p-6 shadow-sm max-w-7xl animate-in fade-in duration-200">
-            <div className="flex justify-between items-start mb-6">
-                <h2 className="text-lg font-bold text-foreground">Bank Details</h2>
+        <div className="bg-surface border border-border rounded-xl p-6 shadow-sm max-w-full  flex flex-col gap-6">
+            <div className="flex justify-between items-start pb-4 border-b border-border">
+                <h2 className="text-lg !font-bold text-foreground">Bank Details</h2>
                 {canEdit && hasProfile && !isEditing && (
-                    <Button variant="outline" size="sm" onClick={() => setIsEditing(true)} leftIcon={<i className="fas fa-pen text-xs" />}>
+                    <Button variant="outline" size="sm" onClick={() => setIsEditing(true)} leftIcon={<Pen size={14} />}>
                         Edit
                     </Button>
                 )}
             </div>
 
             {isEditing ? (
-                <div className="space-y-6">
+                <div className="flex flex-col gap-6">
                     {!hasProfile && (
-                        <div className="bg-primary-soft/50 border border-primary/20 p-4 rounded-lg flex items-start gap-3 mb-2">
-                            <i className="fas fa-info-circle text-primary mt-0.5"></i>
-                            <p className="text-sm text-foreground font-medium">Please provide the bank details for salary processing.</p>
+                        <div className="bg-primary-soft/50 border border-primary/20 p-4 rounded-lg flex items-start gap-3">
+                            <Info size={18} className="text-primary shrink-0 !mt-0.5" />
+                            <p className="text-sm text-foreground !font-medium">Please provide the bank details for salary processing.</p>
                         </div>
                     )}
 
@@ -135,22 +144,22 @@ export function BankDetailsTab({
                     </div>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 animate-in fade-in duration-200">
-                    <div>
-                        <p className="text-xs font-bold text-muted uppercase tracking-wider mb-1">Account Holder Name</p>
-                        <p className="font-medium text-foreground">{validProfile?.bankDetails?.accountName || '-'}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 ">
+                    <div className="bg-surface-raised p-3.5 rounded-xl border border-border flex flex-col gap-1">
+                        <p className="text-[10px] !font-bold text-muted uppercase tracking-wider">Account Holder Name</p>
+                        <p className="!font-semibold text-foreground text-sm">{validProfile?.bankDetails?.accountName || '-'}</p>
                     </div>
-                    <div>
-                        <p className="text-xs font-bold text-muted uppercase tracking-wider mb-1">Account Number</p>
-                        <p className="font-medium text-foreground">{validProfile?.bankDetails?.accountNumber || '-'}</p>
+                    <div className="bg-surface-raised p-3.5 rounded-xl border border-border flex flex-col gap-1">
+                        <p className="text-[10px] !font-bold text-muted uppercase tracking-wider">Account Number</p>
+                        <p className="!font-semibold text-foreground text-sm">{validProfile?.bankDetails?.accountNumber || '-'}</p>
                     </div>
-                    <div>
-                        <p className="text-xs font-bold text-muted uppercase tracking-wider mb-1">Bank Name</p>
-                        <p className="font-medium text-foreground">{validProfile?.bankDetails?.bankName || '-'}</p>
+                    <div className="bg-surface-raised p-3.5 rounded-xl border border-border flex flex-col gap-1">
+                        <p className="text-[10px] !font-bold text-muted uppercase tracking-wider">Bank Name</p>
+                        <p className="!font-semibold text-foreground text-sm">{validProfile?.bankDetails?.bankName || '-'}</p>
                     </div>
-                    <div>
-                        <p className="text-xs font-bold text-muted uppercase tracking-wider mb-1">IFSC Code</p>
-                        <p className="font-medium text-foreground">{validProfile?.bankDetails?.ifscCode || '-'}</p>
+                    <div className="bg-surface-raised p-3.5 rounded-xl border border-border flex flex-col gap-1">
+                        <p className="text-[10px] !font-bold text-muted uppercase tracking-wider">IFSC Code</p>
+                        <p className="!font-semibold text-foreground text-sm">{validProfile?.bankDetails?.ifscCode || '-'}</p>
                     </div>
                 </div>
             )}

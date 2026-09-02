@@ -40,14 +40,14 @@ export function UserProfileComponents({
     canEdit = true
 }: UserProfileComponentsProps) {
     
-    if (isLoading) {
-        return (
-            <div className="p-6 text-center text-muted flex flex-col items-center justify-center">
-                <i className="fas fa-spinner fa-spin text-primary text-2xl mb-2"></i>
-                <p>Loading profile data...</p>
-            </div>
-        );
-    }
+    // if (isLoading) {
+    //     return (
+    //         <div className="p-6 text-center text-muted flex flex-col items-center justify-center">
+    //             <i className="fas fa-spinner fa-spin text-primary text-2xl mb-2"></i>
+    //             <p>Loading profile data...</p>
+    //         </div>
+    //     );
+    // }
 
     switch (activeTab) {
         case 'professional':
