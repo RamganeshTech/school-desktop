@@ -25,6 +25,8 @@ import fs from 'fs'
 import { registerFinanceLedgerIPC } from './ipc/financeLedgerIPc'
 import { registerGlobalSearchIPC } from './ipc/globalSearchIPC'
 import { registerEmployeeProfileIpc } from './ipc/employeeProfileIpc'
+import { registerBusIPC } from './ipc/bus/busIPC'
+import { registerBusRouteIPC } from './ipc/bus/busRouteIPC'
 
 function createWindow(): void {
   // Create the browser window.
@@ -114,6 +116,8 @@ app.whenReady().then(() => {
   registerFinanceLedgerIPC()
   registerEmployeeProfileIpc()
   registerGlobalSearchIPC()
+  registerBusIPC()
+  registerBusRouteIPC()
   registerDialogIpc()
 
 

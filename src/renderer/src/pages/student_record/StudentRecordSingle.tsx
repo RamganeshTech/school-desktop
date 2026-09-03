@@ -24,7 +24,7 @@ import InfoTooltip from '@renderer/shared/ui/InfoTooltip'
 
 // Sub-components (Ensure these are also converted to desktop IPCs later)
 import AssignClass from './AssignClass'
-import CollectFeeModal, { BUS_FEE_HEADS } from './CollectFeeModal'
+import CollectFeeModal from './CollectFeeModal'
 import ApplyConcession from './ApplyConcession'
 // import CollectFeeModal, { BUS_FEE_HEADS } from './CollectFeeModal'
 
@@ -365,11 +365,13 @@ export default function StudentRecordSingle() {
     const rawHeadsFromRecord = Object.keys(fStruct || {})
 
     // Combine both unique sets of heads
-    const combinedHeads = Array.from(new Set([...rawHeadsFromConfig, ...rawHeadsFromRecord]))
+    // const combinedHeads = Array.from(new Set([...rawHeadsFromConfig, ...rawHeadsFromRecord]))
 
-    const effectiveHeadNames = record?.isBusApplicable
-        ? [...combinedHeads, ...BUS_FEE_HEADS]
-        : combinedHeads
+    // const effectiveHeadNames = record?.isBusApplicable
+    //     ? [...combinedHeads, ...BUS_FEE_HEADS]
+    //     : combinedHeads
+
+    const effectiveHeadNames = Array.from(new Set([...rawHeadsFromConfig, ...rawHeadsFromRecord]))
 
     const concession = record?.concession || {}
     const receipts = record?.receipts || []
@@ -554,6 +556,9 @@ export default function StudentRecordSingle() {
         }
     }
 
+
+
+    console.log("record data new 1111110", record)
 
 
     // --- Renders ---
@@ -928,7 +933,7 @@ export default function StudentRecordSingle() {
                     )}
                 </div>
 
-                <div className="overflow-auto custom-scrollbar max-h-[300px]">
+                <div className="overflow-auto custom-scrollbar">
                     <table className="w-full text-left text-sm whitespace-nowrap relative">
                         {/* SLEEK GRAY HEADER */}
                         <thead className="bg-surface-hover text-muted uppercase text-[10px] !font-bold tracking-wider border-b border-border sticky top-0 z-10">

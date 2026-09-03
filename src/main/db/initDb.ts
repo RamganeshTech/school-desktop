@@ -7,6 +7,8 @@ import { createFinanceLedgerTable } from "./financeLedger"
 import { createAdmissionTables } from "./migrations/admission/admissionForm"
 import { createBillBookTable } from "./migrations/bill_books/billBooks"
 import { createBillRecordTable } from "./migrations/bill_books/billRecords"
+import { createBusTable } from "./migrations/bus/bus"
+import { createBusRouteTable } from "./migrations/bus/busRoutes"
 import { createClassTable } from "./migrations/class"
 import { createEmployeeProfilesTable } from "./migrations/employeeProfiles"
 import { createFeeStructureConfigTable } from "./migrations/fee_structure/feeStructureConfig"
@@ -16,6 +18,7 @@ import { createSchoolTable } from "./migrations/school"
 // import { addSchoolSigningKeyColumns } from "./migrations/schoolSigningKeys"
 import { createSectionTable } from "./migrations/section"
 import { createSessionTable } from "./migrations/sessions"
+// import { addBusPointForeignKey } from "./migrations/studentRecordBusPointFK"
 // import { addStudentRecordActivationCodeColumns } from "./migrations/studentRecordActivationCode"
 import { createStudentRecordTable } from "./migrations/studentrecords"
 // import { addStudentRecordUnlockedModulesColumn } from "./migrations/studentRecordUnlockedModules"
@@ -43,6 +46,10 @@ export function initDatabase(): void {
   // addStudentRecordActivationCodeColumns()
   // addUserPermissionsColumn()
   // addStudentRecordGeneratedByColumns()
+
+  createBusRouteTable()
+  createBusTable()
+  // addBusPointForeignKey()
   createFinanceLedgerTable()
 }
 

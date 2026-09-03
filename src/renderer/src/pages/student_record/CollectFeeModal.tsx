@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { AlertCircle, FileText, ImageIcon, Paperclip, Wallet, X } from 'lucide-react'
 
 // UI Components
@@ -90,7 +90,37 @@ export default function CollectFeeModal({
         notes500: 0, notes200: 0, notes100: 0, notes50: 0, notes20: 0, notes10: 0
     })
     const [proofFiles, setProofFiles] = useState<File[]>([])
+
+    // --- Transport States ---
+    const [isBusApplicable, setIsBusApplicable] = useState(false);
+    const [busPoint, setBusPoint] = useState<string>('');
+    const [busRouteOptions, setBusRouteOptions] = useState<any[]>([]);
+
+
     const fileInputRef = useRef<HTMLInputElement>(null)
+
+
+    
+    useEffect(() => {
+        if (isOpen && schoolId) {
+            (window as any).api.busRoute.getDropdown(schoolId).then((res: any) => {
+                if (res.ok) {
+                    setBusRouteOptions(res.data.map((route: any) => ({
+                        value: route._id,
+                        label: route.routeName,
+                        feeAmount: route.feeAmount
+                    })));
+                }
+            });
+        }
+    }, [isOpen, schoolId]);
+
+    useEffect(() => {
+        if (isOpen && record) {
+            setIsBusApplicable(record.isBusApplicable || false);
+            setBusPoint(record.busPoint?._id || record.busPoint || '');
+        }
+    }, [isOpen, record]);
 
    
 
@@ -112,7 +142,14 @@ export default function CollectFeeModal({
 
     // --- Dynamic Heads Calculation ---
     const effectiveHeadsToRender = [...(feeConfig?.feeHeads?.map(h => h.feeHead) || [])]
+    if (isBusApplicable) {
+        effectiveHeadsToRender.push(...BUS_FEE_HEADS);
+    }
+
     const totalDues = effectiveHeadsToRender.reduce((sum, headName) => sum + Number(fDues?.[headName] ?? 0), 0) ?? 0
+
+    // Fee amount lookup for manual allocation fallback
+    const selectedRouteFeeAmount = Number(busRouteOptions.find((opt) => opt.value === busPoint)?.feeAmount || 0);
 
     // --- Submit Handler ---
     const handleFeeSubmit = async (e: React.FormEvent) => {
@@ -172,8 +209,12 @@ export default function CollectFeeModal({
                 newOld: record?.newOld || 'new',
                 academicYear: selectedAcademicYear,
                 
-                isBusApplicable: false, 
-                busPoint: null,
+                // isBusApplicable: false, 
+                // busPoint: null,
+
+                // Add these below academicYear
+                isBusApplicable: isBusApplicable, 
+                busPoint: isBusApplicable && busPoint ? busPoint : null,
 
                 manualDueAllocation: feeData.manualDueAllocation,
                 paidHeads: feeData.manualDueAllocation ? feeData.paidHeads : undefined, // Backend expects undefined if not manual
@@ -266,7 +307,17 @@ export default function CollectFeeModal({
                                 </div>
 
                                 {effectiveHeadsToRender.map((headName, index) => {
-                                    const due = Number(fDues?.[headName] ?? 0)
+
+                                    const isBusHead = BUS_FEE_HEADS.includes(headName);
+                                    // Uses local feeStructure (offline table mapping)
+                                    const hasExistingStructure = Number(record?.feeStructure?.[headName] ?? 0) > 0;
+
+                                    // const due = Number(fDues?.[headName] ?? 0)
+
+                                    const due = (isBusHead && !hasExistingStructure)
+                                        ? selectedRouteFeeAmount
+                                        : Number(fDues?.[headName] ?? 0);
+
                                     return (
                                         <Input
                                             key={`${headName}-${index}`}
@@ -296,8 +347,43 @@ export default function CollectFeeModal({
                         )}
                     </div>
 
-                    {/* --- PAYMENT MODE SELECTION --- */}
-                    {/* --- PAYMENT MODE SELECTION --- */}
+                    {/* --- TRANSPORT / BUS APPLICABLE TOGGLE & UI --- */}
+                    <div className="bg-surface border border-border rounded-xl p-4 space-y-4 shadow-sm">
+                        <Toggle
+                            checked={isBusApplicable}
+                            onChange={(checked) => {
+                                setIsBusApplicable(checked);
+                                if (!checked) {
+                                    setFeeData((prev) => {
+                                        const newPaidHeads = { ...prev.paidHeads };
+                                        BUS_FEE_HEADS.forEach((head) => delete newPaidHeads[head]);
+                                        return { ...prev, paidHeads: newPaidHeads };
+                                    });
+                                    setBusPoint('');
+                                }
+                            }}
+                            label="Bus / Transport Applicable"
+                            // description="Enable to assign a bus point and include transport dues."
+                        />
+
+                        {isBusApplicable && (
+                            <div className="pt-3 border-t border-border">
+                                <SearchSelect
+                                label='Bus Route Point'
+                                    options={busRouteOptions}
+                                    value={busPoint}
+                                    onChange={(selected: any) => setBusPoint(selected?.value || '')}
+                                    placeholder="Select Bus Route..."
+                                />
+                                {!busPoint && (
+                                    <p className="text-xs text-danger mt-1.5 flex items-center gap-1">
+                                        <AlertCircle size={12} /> Please select a bus point to proceed.
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
                     {/* --- PAYMENT MODE SELECTION --- */}
                     <div className="flex flex-col gap-1.5 pt-2">
                         <SearchSelect

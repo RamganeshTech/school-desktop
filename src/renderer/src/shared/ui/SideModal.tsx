@@ -104,7 +104,7 @@ export const SideModal: React.FC<SideModalProps> = ({
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-border shrink-0">
-          <h2 id="side-modal-title" className="text-lg font-semibold text-heading truncate">
+          <h2 id="side-modal-title" className="text-lg !font-bold text-heading truncate">
             {title}
           </h2>
 

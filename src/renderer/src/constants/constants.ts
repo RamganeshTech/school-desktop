@@ -1,5 +1,5 @@
 // src/renderer/src/config/navConfig.ts
-import { School, GraduationCap, Layers, ClipboardPlus, Users, Coins, SlidersHorizontal, ContactRound, ReceiptText, BookOpen, UserCircle } from 'lucide-react'
+import { School, GraduationCap, Layers, ClipboardPlus, Users, Coins, SlidersHorizontal, ContactRound, ReceiptText, BookOpen, UserCircle, Map, Bus } from 'lucide-react'
 import type { MenuItem } from '../types/nav.types'
 import { UserRole } from '@renderer/state/authStore';
 
@@ -17,21 +17,23 @@ export const AUTH_CHECK_ROLES: ValidUserRole[] = [
 
 
 export const NAV_ITEMS: MenuItem[] = [
-  { name: 'School', path: '/school', icon: School },
-  { name: 'Classes', path: '/classes', icon: GraduationCap },
-  { name: 'Sections', path: '/sections', icon: Layers },
-  { name: 'Admissions', path: '/admission', icon: ClipboardPlus  },
-  { name: 'User', path: '/users', icon: Users  },
-  { name: 'Students', path: '/students', icon: GraduationCap  },
-  { name: 'Student Records', path: '/student-record', icon: ContactRound  },
-  { name: 'Fee Structure Config', path: '/feestructure-config', icon: SlidersHorizontal  },
-  { name: 'Fee Structure', path: '/feestructure', icon: Coins  },
-  { name: 'Report', path: '/fee-collection-report', icon: ReceiptText  },
-  { name: 'Finance Ledger', path: '/finance-ledger', icon: BookOpen  },
-  { name: 'Profile', path: '/user-profile', icon: UserCircle  }
+    { name: 'School', path: '/school', icon: School },
+    { name: 'Classes', path: '/classes', icon: GraduationCap },
+    { name: 'Sections', path: '/sections', icon: Layers },
+    { name: 'Admissions', path: '/admission', icon: ClipboardPlus },
+    { name: 'User', path: '/users', icon: Users },
+    { name: 'Students', path: '/students', icon: GraduationCap },
+    { name: 'Student Records', path: '/student-record', icon: ContactRound },
+    { name: 'Fee Structure Config', path: '/feestructure-config', icon: SlidersHorizontal },
+    { name: 'Fee Structure', path: '/feestructure', icon: Coins },
+    { name: 'Report', path: '/fee-collection-report', icon: ReceiptText },
+    { name: 'Finance Ledger', path: '/finance-ledger', icon: BookOpen },
+    { name: 'Profile', path: '/user-profile', icon: UserCircle },
+    { name: 'Bus', path: '/bus', icon: Bus },
+    { name: 'Bus Route', path: '/bus-routes', icon: Map }
 
-  // Add Sections, Students, etc. here as they're built —
-  // e.g. { name: 'Students', path: '/students', icon: Users, subMenu: [...] }
+    // Add Sections, Students, etc. here as they're built —
+    // e.g. { name: 'Students', path: '/students', icon: Users, subMenu: [...] }
 ]
 
 

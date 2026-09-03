@@ -65,14 +65,14 @@ export const api = {
     create: (data: UserCreateInput) => ipcRenderer.invoke('user:create', data),
     update: (id: string, data: UserUpdateInput) =>
       ipcRenderer.invoke('user:update', { id, data }),
-    updateProfileImage: (userId: string, fileData: any) => ipcRenderer.invoke('user:updateProfileImage', userId, fileData), 
+    updateProfileImage: (userId: string, fileData: any) => ipcRenderer.invoke('user:updateProfileImage', userId, fileData),
     resetPassword: (id: string, newPassword: string) =>
       ipcRenderer.invoke('user:resetPassword', { id, newPassword }),
     getById: (id: string) => ipcRenderer.invoke('user:getById', id),
     getAll: (schoolId: string, role?: string) =>
       ipcRenderer.invoke('user:getAll', { schoolId, role }),
-    updatePermissions: (userId: string, permissions: any) => 
-    ipcRenderer.invoke('user:updatePermissions', userId, permissions),
+    updatePermissions: (userId: string, permissions: any) =>
+      ipcRenderer.invoke('user:updatePermissions', userId, permissions),
     delete: (id: string) => ipcRenderer.invoke('user:delete', id)
   },
 
@@ -300,6 +300,34 @@ export const api = {
 
   globalSearch: {
     search: (payload: { schoolId: string; q: string }) => ipcRenderer.invoke('globalSearch:search', payload)
+  },
+
+
+  bus: {
+    create: (payload: any, files: any[]) => ipcRenderer.invoke('bus:create', payload, files),
+    getAll: (filters: any) => ipcRenderer.invoke('bus:getAll', filters),
+    getDropdown: (schoolId: string) => ipcRenderer.invoke('bus:getDropdown', schoolId),
+    getById: (id: string) => ipcRenderer.invoke('bus:getById', id),
+    update: (id: string, payload: any, files: any[]) => ipcRenderer.invoke('bus:update', id, payload, files),
+    delete: (id: string) => ipcRenderer.invoke('bus:delete', id),
+    deleteDocumentAttachment: (busId: string, documentId: string, fileKey: string) =>
+      ipcRenderer.invoke('bus:deleteDocumentAttachment', busId, documentId, fileKey)
+  },
+
+  busRoute: {
+    create: (payload: any) => ipcRenderer.invoke('busRoute:create', payload),
+    addAssignments: (routeId: string, schoolId: string, assignments: any[]) =>
+      ipcRenderer.invoke('busRoute:addAssignments', routeId, schoolId, assignments),
+    updateAssignment: (routeId: string, schoolId: string, assignmentId: string, payload: any) =>
+      ipcRenderer.invoke('busRoute:updateAssignment', routeId, schoolId, assignmentId, payload),
+    removeAssignment: (routeId: string, schoolId: string, assignmentId: string) =>
+      ipcRenderer.invoke('busRoute:removeAssignment', routeId, schoolId, assignmentId),
+    update: (routeId: string, schoolId: string, payload: any) =>
+      ipcRenderer.invoke('busRoute:update', routeId, schoolId, payload),
+    getAll: (filters: any) => ipcRenderer.invoke('busRoute:getAll', filters),
+    getDropdown: (schoolId: string) => ipcRenderer.invoke('busRoute:getDropdown', schoolId),
+    getById: (routeId: string) => ipcRenderer.invoke('busRoute:getById', routeId),
+    delete: (routeId: string) => ipcRenderer.invoke('busRoute:delete', routeId)
   },
 
   system: {

@@ -25,6 +25,7 @@ import ExcelJS from 'exceljs'
 import fs from 'fs'
 import { userRepo } from '../db/repositories/userRepo'
 import { financeLedgerService } from './financeLedgerService'
+import { busRouteRepo } from '../db/repositories/bus/busRouteRepo'
 
 export interface ImportStudentRecordsPayload {
   schoolId: string
@@ -86,6 +87,38 @@ type TermKey = (typeof TERM_KEYS)[number]
 // records the flag/point without injecting bus fee heads (since there's no
 // route.feeAmount to inject). Real logic is below, commented out, ready to
 // enable once bus_routes + a repo exist.
+// function applyBusFeeAllocation(
+//   state: {
+//     feeStructure: Record<string, number>
+//     feePaid: Record<string, number>
+//     isBusApplicable: boolean
+//     busPoint: string | null
+//   },
+//   isBusApplicable: boolean,
+//   busPoint: string | null
+// ): void {
+//   if (!isBusApplicable) {
+//     state.isBusApplicable = false
+//     return
+//   }
+
+//   // Ignored for now — just persist the flag/point, no fee heads injected.
+//   state.isBusApplicable = true
+//   state.busPoint = busPoint
+
+//   // ---- Real logic, ready once bus_routes exists offline ----
+//   // if (!busPoint) throw new Error('busPoint is required when isBusApplicable is true')
+//   // const route = busRouteRepo.findById(busPoint)
+//   // if (!route) throw new Error('Bus route not found for given busPoint')
+//   // if (!route.feeAmount || route.feeAmount <= 0) throw new Error('Bus route has no valid feeAmount configured')
+//   // const termAmount = Number(route.feeAmount)
+//   // for (const head of BUS_FEE_HEADS) {
+//   //   const alreadyExists = head in state.feeStructure
+//   //   state.feeStructure[head] = termAmount
+//   //   if (!alreadyExists) state.feePaid[head] = 0
+//   // }
+// }
+
 function applyBusFeeAllocation(
   state: {
     feeStructure: Record<string, number>
@@ -97,25 +130,35 @@ function applyBusFeeAllocation(
   busPoint: string | null
 ): void {
   if (!isBusApplicable) {
+    // NOTE: existing bus heads are NOT stripped if bus is turned off later —
+    // matches online's exact behavior (preserves dues/paid history).
     state.isBusApplicable = false
     return
   }
 
-  // Ignored for now — just persist the flag/point, no fee heads injected.
+  if (!busPoint) throw new Error('busPoint is required when isBusApplicable is true')
+
+  const route = busRouteRepo.findById(busPoint)
+  if (!route) throw new Error('Bus route not found for given busPoint')
+  // if (!route.feeAmount || route.feeAmount <= 0) {
+  //   throw new Error('Bus route has no valid feeAmount configured')
+  // }
+
+  // Allow 0 as a valid fee. If null/undefined, default to 0 instead of crashing.
+  const termAmount = typeof route.feeAmount === 'number' && !isNaN(route.feeAmount)
+    ? Math.max(0, route.feeAmount)
+    : 0
+
+  // const termAmount = Number(route.feeAmount)
+
+  for (const head of BUS_FEE_HEADS) {
+    const alreadyExists = head in state.feeStructure
+    state.feeStructure[head] = termAmount   // structure always synced to current route amount
+    if (!alreadyExists) state.feePaid[head] = 0   // paid only initialized once, never reset
+  }
+
   state.isBusApplicable = true
   state.busPoint = busPoint
-
-  // ---- Real logic, ready once bus_routes exists offline ----
-  // if (!busPoint) throw new Error('busPoint is required when isBusApplicable is true')
-  // const route = busRouteRepo.findById(busPoint)
-  // if (!route) throw new Error('Bus route not found for given busPoint')
-  // if (!route.feeAmount || route.feeAmount <= 0) throw new Error('Bus route has no valid feeAmount configured')
-  // const termAmount = Number(route.feeAmount)
-  // for (const head of BUS_FEE_HEADS) {
-  //   const alreadyExists = head in state.feeStructure
-  //   state.feeStructure[head] = termAmount
-  //   if (!alreadyExists) state.feePaid[head] = 0
-  // }
 }
 
 // ── term-aware fee status, pure function, ported directly ──
@@ -159,46 +202,6 @@ function computeFeeStatus(
   return anyActiveTermUnpaid ? 'unpaid' : 'paid'
 }
 
-
-
-// Add near the top of studentRecordService.ts
-// const MODULE_BASE_YEAR = 2020
-
-// function packUnlockCode(params: {
-//   schoolCode: string
-//   srId: string
-//   academicYear: string
-//   className: string
-//   sectionName: string
-//   moduleBitmask: number
-//   identitySource: string
-//   privateKeyPem: string
-// }): string {
-//   const yearByte = Math.max(0, Math.min(255, parseInt(params.academicYear.slice(0, 4), 10) - MODULE_BASE_YEAR))
-//   const classByte = parseInt(params.className.replace(/\D/g, ''), 10) || 0
-//   const sectionByte = (params.sectionName || 'A').toUpperCase().charCodeAt(0)
-
-//   const checksum = crypto.createHash('sha256').update(params.identitySource.toLowerCase().trim()).digest()
-//   const checksumBytes = checksum.subarray(0, 2) // 2-byte mismatch check only
-
-//   const schoolCodeBuf = Buffer.from(params.schoolCode, 'utf8')
-//   const srIdBuf = Buffer.from(params.srId, 'utf8')
-
-//   // [1 byte schoolCodeLen][schoolCode][1 byte srIdLen][srId][year][class][section][2 bytes moduleBitmask][2 bytes checksum]
-//   const header = Buffer.from([schoolCodeBuf.length, ...schoolCodeBuf, srIdBuf.length, ...srIdBuf, yearByte, classByte, sectionByte])
-//   const moduleBuf = Buffer.from([params.moduleBitmask >> 8, params.moduleBitmask & 0xff])
-//   const payloadBuf = Buffer.concat([header, moduleBuf, checksumBytes])
-
-//   const privateKeyObject = crypto.createPrivateKey(params.privateKeyPem)
-//   // const signature = crypto.sign(null, payloadBuf, privateKeyObject).subarray(0, 6) // 6-byte truncated sig
-//   const signature = crypto.sign(null, payloadBuf, privateKeyObject)
-
-//   return `DG.${Buffer.concat([payloadBuf, signature]).toString('base64url')}`
-// }
-
-
-// ── receipt numbering, ported EXACTLY as given, including the fact that
-// schoolId is unused in the query (flagged separately in chat) ──
 
 
 

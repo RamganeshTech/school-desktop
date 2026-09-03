@@ -27,6 +27,10 @@ import FinanceLedgerMain from './pages/finance_ledger/FinanceLedgerMain'
 import UserPermissionsEditor from './pages/user/UserPermissionsEditor'
 import UserSingle from './pages/user/UserSingle'
 import UserProfile from './pages/user/UserProfile'
+import BusMain from './pages/bus/BusMain'
+import BusSingle from './pages/bus/BusSingle'
+import BusRouteMain from './pages/bus/busRoute/BusRouteMain'
+import BusRouteSingle from './pages/bus/busRoute/BusRouteSingle'
 
 type AppStatus = 'checking' | 'no-school' | 'needs-login' | 'ready'
 
@@ -45,8 +49,8 @@ function App(): JSX.Element {
 
     const restored = await window.api.auth.restoreSession().catch(() => ({ success: false }))
     if (restored.success && restored.user && restored.token) {
-      console.log('what abotu auth user:', authStore.getUser())  // add this
-      
+      // console.log('what abotu auth user:', authStore.getUser())  // add this
+
       authStore.setSession(restored.token, {
         _id: restored.user._id,
         userName: restored.user.userName,
@@ -55,7 +59,7 @@ function App(): JSX.Element {
         schoolName: currentSchool.name ?? null,
         schoolLogoUrl: currentSchool.logo?.url ?? null,
       })
-      console.log('restored auth user:', authStore.getUser())  // add this
+      // console.log('restored auth user:', authStore.getUser())  // add this
       setStatus('ready')
     } else {
       setStatus('needs-login')
@@ -119,6 +123,14 @@ function App(): JSX.Element {
             <Route path="fee-transaction/:studentRecordId" element={<FeeTransactionMain />} />
           </Route>
         </Route>
+        <Route path="/bus" element={<BusMain />} >
+          <Route path="single/:id" element={<BusSingle />} />
+        </Route>
+
+        <Route path="/bus-routes" element={<BusRouteMain />} >
+          <Route path="single/:routeId" element={<BusRouteSingle />} />
+        </Route>
+
         <Route path="/finance-ledger" element={<FinanceLedgerMain />} />
         <Route path="/students" element={<StudentMain />} >
           <Route path="profile/:studentId" element={<StudentProfile />} />

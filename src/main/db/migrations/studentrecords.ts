@@ -33,7 +33,7 @@ export function createStudentRecordTable(): void {
       isActive INTEGER DEFAULT 1,
       isBusApplicable INTEGER DEFAULT 0,
       isFullyPaid INTEGER DEFAULT 0,
-      busPoint TEXT DEFAULT NULL,     -- Bus route ref — no FK enforced here, see note below
+      busPoint TEXT DEFAULT NULL,     -- Bus route ref (FK to bus_routes)
 
       feeStatus TEXT DEFAULT 'unpaid', -- "paid" | "unpaid"
 
@@ -49,6 +49,7 @@ export function createStudentRecordTable(): void {
       FOREIGN KEY (studentId) REFERENCES students(_id) ON DELETE CASCADE,
       FOREIGN KEY (classId) REFERENCES classes(_id) ON DELETE SET NULL,
       FOREIGN KEY (sectionId) REFERENCES sections(_id) ON DELETE SET NULL
+      FOREIGN KEY (busPoint) REFERENCES bus_routes(_id) ON DELETE SET NULL
     );
 
     CREATE INDEX IF NOT EXISTS idx_student_records_schoolId ON student_records(schoolId);
