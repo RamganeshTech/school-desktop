@@ -1,20 +1,14 @@
 // src/renderer/src/components/school/SchoolConfiguration.tsx
 import { JSX, useEffect, useState, type ReactNode } from 'react'
 import {
-    Building2,
-    Mail,
-    Phone,
-    MapPin,
-    Calendar,
-    Link2,
-    Camera,
-    Users,
-    Play,
-    Pencil,
-    X,
-    Save,
-    ImagePlus,
-    Settings
+    Building2, Mail, Phone, MapPin, Calendar, Link2, Camera, Users, Play, Pencil, X, Save, ImagePlus, Settings,
+    Hash,
+    KeyRound,
+    AlertTriangle,
+    EyeOff,
+    Eye,
+    Check,
+    Copy
 } from 'lucide-react'
 import { toast } from '@renderer/shared/ui/ToastContext'
 import { Tabs, type TabItem } from '@renderer/shared/ui/Tabs'
@@ -56,6 +50,7 @@ interface GeneralFormState {
     email: string
     phoneNo: string
     address: string
+    schoolCode: string
     currentAcademicYear: string
 }
 
@@ -82,12 +77,25 @@ export function SchoolConfiguration(): JSX.Element {
     const [generalForm, setGeneralForm] = useState<GeneralFormState>({
         name: '',
         email: '',
+        schoolCode: "",
         phoneNo: '',
         address: '',
         currentAcademicYear: ''
     })
     const [nameError, setNameError] = useState<string | undefined>()
     const [isSavingGeneral, setIsSavingGeneral] = useState(false)
+
+    const [hasCopied, setHasCopied] = useState(false)
+
+    const handleCopyCode = () => {
+        if (recoveryCode) {
+            navigator.clipboard.writeText(recoveryCode)
+            setHasCopied(true)
+            toast.success("Code copied to clipboard!")
+            setTimeout(() => setHasCopied(false), 2000)
+        }
+    }
+
 
     const [isEditingSocial, setIsEditingSocial] = useState(false)
     const [socialForm, setSocialForm] = useState<SocialFormState>({
@@ -99,6 +107,11 @@ export function SchoolConfiguration(): JSX.Element {
     const [isSavingSocial, setIsSavingSocial] = useState(false)
 
     const [isUploadingLogo, setIsUploadingLogo] = useState(false)
+
+    // --- Recovery Code State ---
+    const [recoveryCode, setRecoveryCode] = useState<string | null>(null)
+    const [isCodeVisible, setIsCodeVisible] = useState(false) // Default hidden as requested
+    const [isGeneratingCode, setIsGeneratingCode] = useState(false)
 
     const academicYearOptions = getAcademicYears()
 
@@ -118,6 +131,7 @@ export function SchoolConfiguration(): JSX.Element {
         if (!school) return
         setGeneralForm({
             name: school.name,
+            schoolCode: school.schoolCode ?? '', // <-- ADD THIS
             email: school.email ?? '',
             phoneNo: school.phoneNo ?? '',
             address: school.address ?? '',
@@ -138,6 +152,7 @@ export function SchoolConfiguration(): JSX.Element {
         try {
             const result = await window.api.school.update(school._id, {
                 name: generalForm.name.trim(),
+                schoolCode: generalForm.schoolCode.trim() || null, // <-- ADD THIS
                 email: generalForm.email.trim() || null,
                 phoneNo: generalForm.phoneNo.trim() || null,
                 address: generalForm.address.trim() || null,
@@ -156,6 +171,32 @@ export function SchoolConfiguration(): JSX.Element {
             setIsSavingGeneral(false)
         }
     }
+
+
+    const handleGenerateRecoveryCode = async (): Promise<void> => {
+        if (!school) return
+
+        if (!window.confirm("Generating a new recovery code will invalidate any previously generated code. Are you sure?")) {
+            return
+        }
+
+        setIsGeneratingCode(true)
+        try {
+            const result = await window.api.school.regenerateRecoveryCode(school._id)
+            if (!result.ok) {
+                toast.error(result.message ?? 'Could not generate recovery code')
+                return
+            }
+            setRecoveryCode(result.recoveryCode || null)
+            setIsCodeVisible(false) // Keeps it hidden initially with closed eye
+            toast.success('Recovery code generated! Please reveal and save it securely.')
+        } catch {
+            toast.error('Something went wrong while generating the code')
+        } finally {
+            setIsGeneratingCode(false)
+        }
+    }
+
 
     const handleChangeLogo = async (): Promise<void> => {
         if (!school) return
@@ -274,14 +315,11 @@ export function SchoolConfiguration(): JSX.Element {
 
             {activeTab === 'general' && (
                 <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-6">
-                    <Card>
-                        <CardContent className="flex flex-col items-center gap-3 py-6">
+                    <Card className='!h-fit'>
+                        <CardContent className="flex flex-col items-center gap-3 py-6 ">
                             <div className="w-32 h-32 rounded-xl border border-border bg-surface-hover flex items-center justify-center overflow-hidden shrink-0">
                                 {school.logo?.url ? (
-                                    //   <img src={school.logo.url} alt={`${school.name} logo`} className="w-full h-full object-cover" />
-                                    // wherever you render the logo image:
                                     <img
-                                        // src={school.logo?.url ? `${school.logo.url}?t=${school.updatedAt}` : undefined}
                                         src={school.logo?.url ? `${getSafeMediaUrl(school.logo.url)}?t=${school.updatedAt}` : undefined}
                                         alt={`${school.name} logo`}
                                         className="w-full h-full object-cover"
@@ -329,7 +367,8 @@ export function SchoolConfiguration(): JSX.Element {
                             {!isEditingGeneral ? (
                                 <>
                                     <InfoRow icon={<Building2 size={16} />} label="School name" value={school.name} />
-                                    <InfoRow label="School code" value={school.schoolCode} />
+                                    {/* <InfoRow label="School code" value={school.schoolCode} /> */}
+                                    <InfoRow icon={<Hash size={16} />} label="School code" value={school.schoolCode} />
                                     <InfoRow icon={<Mail size={16} />} label="Email" value={school.email} />
                                     <InfoRow icon={<Phone size={16} />} label="Phone number" value={school.phoneNo} />
                                     <InfoRow icon={<MapPin size={16} />} label="Address" value={school.address} />
@@ -346,6 +385,12 @@ export function SchoolConfiguration(): JSX.Element {
                                             setNameError(undefined)
                                         }}
                                         error={nameError}
+                                    />
+                                    <Input
+                                        label="School code"
+                                        optional
+                                        value={generalForm.schoolCode}
+                                        onChange={(e) => setGeneralForm((prev) => ({ ...prev, schoolCode: e.target.value }))}
                                     />
                                     <Input
                                         label="Email"
@@ -390,6 +435,67 @@ export function SchoolConfiguration(): JSX.Element {
                                     />
                                 </div>
                             )}
+
+                            {/* --- PASSWORD RECOVERY CODE SECTION --- */}
+                            <div className="mt-8 pt-6 border-t border-border">
+                                <div className="flex flex-col gap-2">
+                                    <div className="flex items-center gap-2 text-heading">
+                                        <KeyRound size={18} className="text-primary" />
+                                        <h3 className="text-sm font-bold">Password Reset Secret Code</h3>
+                                    </div>
+                                    <p className="text-xs text-muted mb-3 max-w-xl">
+                                        Generate a secure secret code used to reset administrator and staff passwords.
+                                        This code will only be shown <strong>once</strong>. Store it in a highly secure place.
+                                    </p>
+
+                                    {!recoveryCode ? (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="w-fit"
+                                            onClick={handleGenerateRecoveryCode}
+                                            isLoading={isGeneratingCode}
+                                        >
+                                            Generate New Secret Code
+                                        </Button>
+                                    ) : (
+                                        // 🌟 Changed from warning colors to sleek primary/surface colors
+                                        <div className="flex flex-col gap-3 p-4 bg-primary-soft/10 border border-primary/20 rounded-lg max-w-md shadow-sm">
+                                            <div className="flex items-center gap-2 text-primary font-semibold text-[11px] uppercase tracking-wider">
+                                                <AlertTriangle size={14} />
+                                                <span>Securely copy this code now. It will not be shown again!</span>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <div className="flex-1 font-mono text-lg tracking-widest bg-background border border-border px-4 py-2 rounded-md font-bold text-heading text-center select-all">
+                                                    {isCodeVisible ? recoveryCode : '••••••••••••'}
+                                                </div>
+
+                                                {/* Show/Hide Button */}
+                                                <Button
+                                                    variant="outline"
+                                                    onClick={() => setIsCodeVisible(!isCodeVisible)}
+                                                    title={isCodeVisible ? "Hide Code" : "Show Code"}
+                                                    className="shrink-0 h-11 w-11 p-0 flex items-center justify-center text-muted hover:text-heading"
+                                                >
+                                                    {isCodeVisible ? <EyeOff size={18} /> : <Eye size={18} />}
+                                                </Button>
+
+                                                {/* 🌟 New Copy Button */}
+                                                <Button
+                                                    variant="primary"
+                                                    onClick={handleCopyCode}
+                                                    title="Copy Code"
+                                                    className="shrink-0 h-11 w-11 p-0 flex items-center justify-center"
+                                                >
+                                                    {hasCopied ? <Check size={18} /> : <Copy size={18} />}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                            {/* --- END RECOVERY CODE SECTION --- */}
+
                         </CardContent>
                     </Card>
                 </div>

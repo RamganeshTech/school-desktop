@@ -167,6 +167,27 @@ export const schoolRepo = {
     return row ? mapRow(row) : null
   },
 
+  findAllWithTermDates(): { _id: string; academicTermDates: any[] }[] {
+    const rows = db.prepare(`SELECT _id, academicTermDates FROM schools`).all() as any[]
+    return rows.map((r) => ({
+      _id: r._id,
+      academicTermDates: r.academicTermDates ? JSON.parse(r.academicTermDates) : []
+    }))
+  },
+
+  findAllWithTermDatesAndRecomputeStamp(): { _id: string; academicTermDates: any[]; lastFeeStatusRecomputeAt: number | null }[] {
+    const rows = db.prepare(`SELECT _id, academicTermDates, lastFeeStatusRecomputeAt FROM schools`).all() as any[]
+    return rows.map((r) => ({
+      _id: r._id,
+      academicTermDates: r.academicTermDates ? JSON.parse(r.academicTermDates) : [],
+      lastFeeStatusRecomputeAt: r.lastFeeStatusRecomputeAt
+    }))
+  },
+
+  updateLastFeeStatusRecomputeAt(schoolId: string, timestamp: number): void {
+    db.prepare(`UPDATE schools SET lastFeeStatusRecomputeAt = ? WHERE _id = ?`).run(timestamp, schoolId)
+  },
+
   getCurrent(): SchoolOutput | null {
     // Desktop app manages exactly one school — just grab the first (only) row
     const row = db.prepare('SELECT * FROM schools LIMIT 1').get() as SchoolRow | undefined
@@ -208,6 +229,20 @@ export const schoolRepo = {
       publicKey: row?.signingPublicKey ?? null,
       generatedAt: row?.signingKeyGeneratedAt ?? null
     }
+  },
+
+
+
+//  sting the revoery code for all the users 
+  saveRecoveryCodeHash(schoolId: string, recoveryCodeHash: string): void {
+    db.prepare(
+      `UPDATE schools SET recoveryCodeHash = @hash, recoveryCodeGeneratedAt = @generatedAt, updatedAt = @updatedAt WHERE _id = @_id`
+    ).run({ _id: schoolId, hash: recoveryCodeHash, generatedAt: Date.now(), updatedAt: Date.now() })
+  },
+
+  getRecoveryCodeHash(schoolId: string): string | null {
+    const row = db.prepare(`SELECT recoveryCodeHash FROM schools WHERE _id = ?`).get(schoolId) as { recoveryCodeHash: string | null } | undefined
+    return row?.recoveryCodeHash ?? null
   },
 
   delete(id: string): boolean {

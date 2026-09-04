@@ -1,7 +1,7 @@
 // src/main/ipc/schoolIpc.ts
 import { ipcMain } from 'electron'
 import { schoolRepo } from '../db/repositories/schoolRepo'
-import { schoolService } from '../services/schoolService'
+import { OnboardingAdminInput, OnboardingSchoolInput, schoolService } from '../services/schoolService'
 import type { AcademicTermDate, SchoolInput } from '../db/repositories/schoolRepo'
 
 export function registerSchoolIpc(): void {
@@ -13,8 +13,13 @@ export function registerSchoolIpc(): void {
     return schoolRepo.findById(id)
   })
 
-  ipcMain.handle('school:create', (_event, data: SchoolInput) => {
-    return schoolService.create(data)
+  ipcMain.handle('school:completeOnboarding', async (_event, payload: { school: OnboardingSchoolInput; admin: OnboardingAdminInput }) => {
+    return await schoolService.completeOnboarding(payload)
+  })
+
+  //  we are usign he onboaidng instead of this create school 
+  ipcMain.handle('school:create', async (_event, data: SchoolInput) => {
+    return await schoolService.create(data)
   })
 
   ipcMain.handle(
@@ -65,6 +70,18 @@ export function registerSchoolIpc(): void {
   ipcMain.handle('school:getSigningKeyInfo', (_event, schoolId: string) => {
     return schoolService.getSigningKeyInfo(schoolId)
   })
+
+
+  ipcMain.handle('school:regenerateRecoveryCode', (_event, schoolId: string) => {
+    return schoolService.regenerateRecoveryCode(schoolId)
+  })
+
+  ipcMain.handle(
+    'school:resetPasswordWithRecoveryCode',
+    (_event, payload: { email: string; recoveryCode: string; newPassword: string }) => {
+      return schoolService.resetPasswordWithRecoveryCode(payload)
+    }
+  )
 
   ipcMain.handle('school:delete', (_event, id: string) => {
     return schoolService.delete(id)

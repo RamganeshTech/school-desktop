@@ -22,7 +22,10 @@ export const api = {
   school: {
     getCurrent: () => ipcRenderer.invoke('school:getCurrent'),
     getById: (id: string) => ipcRenderer.invoke('school:getById', id),
+    //  create is not used instad e can se comleteOnboarding
     create: (data: SchoolInput) => ipcRenderer.invoke('school:create', data),
+    completeOnboarding: (payload: { school: any; admin: any }) =>
+  ipcRenderer.invoke('school:completeOnboarding', payload),
     update: (id: string, data: Partial<SchoolInput>) =>
       ipcRenderer.invoke('school:update', { id, data }),
     updateLogo: (id: string, file: { path: string; originalName: string; mimeType: string }) =>
@@ -39,6 +42,11 @@ export const api = {
 
     generateSigningKeys: (payload: { schoolId: string; force?: boolean }) => ipcRenderer.invoke('school:generateSigningKeys', payload),
     getSigningKeyInfo: (schoolId: string) => ipcRenderer.invoke('school:getSigningKeyInfo', schoolId),
+
+     // 🌟 NEW — recovery code
+    regenerateRecoveryCode: (schoolId: string) => ipcRenderer.invoke('school:regenerateRecoveryCode', schoolId),
+    resetPasswordWithRecoveryCode: (payload: { schoolId: string; userName: string; recoveryCode: string; newPassword: string }) =>
+      ipcRenderer.invoke('school:resetPasswordWithRecoveryCode', payload),
 
     delete: (id: string) => ipcRenderer.invoke('school:delete', id)
   },

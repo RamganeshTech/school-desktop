@@ -35,7 +35,7 @@ export function AdmissionFormMain(): JSX.Element {
 
 
     const defaultFilters = {
-         status: 'All',
+        status: 'All',
         search: '',
         academicYear: '',
         startDate: '',
@@ -111,6 +111,10 @@ export function AdmissionFormMain(): JSX.Element {
         }
     }, [schoolId, filters.academicYear, filters.status, filters.startDate, filters.endDate, debouncedSearch])
 
+
+
+
+    console.log("admissionform", forms)
     // Refetch when filters change
     useEffect(() => {
         if (schoolId && filters.academicYear) {
@@ -191,7 +195,7 @@ export function AdmissionFormMain(): JSX.Element {
         return <Outlet />
     }
 
-return (
+    return (
         <div className="w-full h-full flex flex-col p-2 gap-4 overflow-hidden">
             {/* --- Header --- */}
             <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0 px-2">
@@ -378,14 +382,31 @@ return (
                                         </Td>
 
                                         {/* Student Details */}
+                                        {/* Student Details & Class Assignment */}
                                         <Td>
                                             <div className="flex flex-col">
-                                                <span className={`text-sm ${form.isSubmitted && form.studentName ? '!font-bold text-heading capitalize' : '!font-medium text-muted italic'}`}>
-                                                    {form.isSubmitted && form.studentName ? form.studentName : 'Pending Completion'}
+                                                {/* Student Name */}
+                                                <span className={`text-sm ${form.studentName || form.studentId?.studentName ? '!font-bold text-heading capitalize' : '!font-medium text-muted italic'}`}>
+                                                    {form.studentId?.studentName || form.studentName || 'Pending Completion'}
                                                 </span>
-                                                <span className="text-[11px] !font-medium text-muted mt-0.5">
-                                                    Generated: {new Date(form.createdAt).toLocaleDateString()}
-                                                </span>
+
+                                                {/* Class & Section or Generated Date */}
+                                                {form.studentId?.className ? (
+                                                    <div className="flex items-center gap-1.5 mt-0.5">
+                                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                                                            {form.studentId.className} {form.studentId.sectionName ? `- ${form.studentId.sectionName}` : ''}
+                                                        </span>
+                                                        {form.studentId?.admissionNumber && (
+                                                            <span className="text-[11px] text-muted font-medium">
+                                                                Adm: {form.studentId.admissionNumber}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-[11px] !font-medium text-muted mt-0.5">
+                                                        {form.admissionSoughtFor ? `For Class: ${form.admissionSoughtFor}` : `Generated: ${new Date(form.createdAt).toLocaleDateString()}`}
+                                                    </span>
+                                                )}
                                             </div>
                                         </Td>
 
@@ -403,13 +424,12 @@ return (
 
                                         {/* Status */}
                                         <Td className="text-center">
-                                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] rounded-md uppercase !font-bold tracking-wider border shadow-sm ${
-                                                form.status === 'Approved'
+                                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] rounded-md uppercase !font-bold tracking-wider border shadow-sm ${form.status === 'Approved'
                                                     ? 'bg-success-soft text-success border-success/20'
                                                     : form.status === 'Rejected'
-                                                    ? 'bg-danger-soft text-danger border-danger/20'
-                                                    : 'bg-warning-soft text-warning border-warning/20'
-                                            }`}>
+                                                        ? 'bg-danger-soft text-danger border-danger/20'
+                                                        : 'bg-warning-soft text-warning border-warning/20'
+                                                }`}>
                                                 {form.status === 'Approved' && <CheckCircle size={12} />}
                                                 {form.status === 'Pending' && <Clock size={12} />}
                                                 {form.status === 'Rejected' && <XCircle size={12} />}

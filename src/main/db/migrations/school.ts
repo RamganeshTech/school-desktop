@@ -16,10 +16,14 @@ export function createSchoolTable(): void {
       isActive INTEGER DEFAULT 1, -- 1 = true, 0 = false
       socialPlatform TEXT,     -- Serialized JSON: { facebook, linkedin, instagram, youtube }
       academicTermDates TEXT,  -- Serialized JSON Array: [{ academicYear, firstTerm, secondTerm, thirdTerm }]
+      lastFeeStatusRecomputeAt INTEGER DEFAULT NULL,
 
       signingPublicKey TEXT DEFAULT NULL,
       signingPrivateKey TEXT DEFAULT NULL,
       signingKeyGeneratedAt INTEGER DEFAULT NULL,
+
+      recoveryCodeHash TEXT DEFAULT NULL,
+      recoveryCodeGeneratedAt INTEGER DEFAULT NULL,
       
       createdAt INTEGER NOT NULL,
       updatedAt INTEGER NOT NULL

@@ -1,7 +1,7 @@
 // src/renderer/src/App.tsx
 import { JSX, useEffect, useState } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
-import SchoolRegistrationPage from './pages/school/SchoolRegistrationPage'
+// import SchoolRegistrationPage from './pages/school/SchoolRegistrationPage'
 import { SchoolConfiguration } from './pages/school/SchoolConfiguration'
 
 import { schoolEvents } from './events/schoolEvents'
@@ -31,6 +31,8 @@ import BusMain from './pages/bus/BusMain'
 import BusSingle from './pages/bus/BusSingle'
 import BusRouteMain from './pages/bus/busRoute/BusRouteMain'
 import BusRouteSingle from './pages/bus/busRoute/BusRouteSingle'
+import ForgotPassword from './pages/login/ForgotPassword'
+import { OnboardingFlow } from './pages/onboarding/OnboardingFlow'
 
 type AppStatus = 'checking' | 'no-school' | 'needs-login' | 'ready'
 
@@ -61,6 +63,7 @@ function App(): JSX.Element {
       })
       // console.log('restored auth user:', authStore.getUser())  // add this
       setStatus('ready')
+
     } else {
       setStatus('needs-login')
     }
@@ -87,12 +90,25 @@ function App(): JSX.Element {
     )
   }
 
-  if (status === 'no-school') {
-    return <SchoolRegistrationPage />
-  }
+  // if (status === 'no-school') {
+  //   return <SchoolRegistrationPage />
+  // }
+
+  if (status == 'no-school') { return <OnboardingFlow /> }
+
+  // if (status === 'needs-login') {
+  //   return <LoginPage school={school} onLoginSuccess={() => setStatus('ready')} />
+  // }
+
 
   if (status === 'needs-login') {
-    return <LoginPage school={school} onLoginSuccess={() => setStatus('ready')} />
+    return (
+      <Routes>
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        {/* <Route path="*" element={<LoginPage school={school} onLoginSuccess={() => setStatus('ready')} />} /> */}
+        <Route path="*" element={<LoginPage school={school} onLoginSuccess={() => setStatus('ready')} />} />
+      </Routes>
+    )
   }
 
   return (
@@ -102,8 +118,9 @@ function App(): JSX.Element {
         <Route path="/school" element={<SchoolConfiguration />} />
         <Route path="/classes" element={<ClassList />} />
         <Route path="/sections" element={<SectionList />} />
-        <Route path="/feestructure-config" element={<FeeStructureConfig />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
 
+        <Route path="/feestructure-config" element={<FeeStructureConfig />} />
         <Route path="/feestructure" element={<FeeStructureMain />} >
           <Route path="single/:classId" element={<FeeStructureSingle />} />
         </Route>

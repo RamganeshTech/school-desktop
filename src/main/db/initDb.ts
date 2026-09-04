@@ -2,6 +2,8 @@
 
 // import { addStudentRecordGeneratedByColumns } from "./migrations/addStudentRecordGeneratedByColumns"
 import { createFinanceLedgerTable } from "./financeLedger"
+import { addSchoolRecoveryCodeColumns } from "./migrations/addSchoolRecoveryCodeColumns"
+// import { addLastFeeStatusRecomputeColumn } from "./migrations/addLastFeeStatusRecomputeColumn"
 // import { addStudentRecordGeneratedByColumns } from "./migrations/addStudentRecordGeneratedByColumns"
 // import { addUserPermissionsColumn } from "./migrations/addUserPermissionsColumn"
 import { createAdmissionTables } from "./migrations/admission/admissionForm"
@@ -46,6 +48,8 @@ export function initDatabase(): void {
   // addStudentRecordActivationCodeColumns()
   // addUserPermissionsColumn()
   // addStudentRecordGeneratedByColumns()
+  // addLastFeeStatusRecomputeColumn()
+  addSchoolRecoveryCodeColumns()
 
   createBusRouteTable()
   createBusTable()
@@ -56,7 +60,7 @@ export function initDatabase(): void {
 
 // initDb.ts is the master builder.
 
-// Instead of putting all the table definitions in one giant file, 
+// Instead of putting all the table definitions in one giant file,
 // you created separate files for each model (school, class, section, sessions). initDatabase() simply runs them one after the other in order:
 
 // Creates the schools table first.

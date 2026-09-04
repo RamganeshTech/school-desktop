@@ -2,13 +2,25 @@
 
 export type AdmissionFormStatus = 'Pending' | 'Approved' | 'Rejected'
 
+export interface PopulatedStudentRef {
+  _id: string
+  studentName: string
+  admissionNumber: string | null
+  rollNumber: string | null
+  currentClassId: string | null
+  currentSectionId: string | null
+  className: string | null
+  sectionName: string | null
+}
+
 export interface AdmissionFormOutput {
   _id: string
   schoolId: string
   academicYear: string
   formNumber: string
   admissionBookId: string | null
-  studentId: string | null
+  // studentId: string | null
+  studentId:  PopulatedStudentRef | null // <-- Union type here
 
   // Student Details
   studentName: string | null

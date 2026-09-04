@@ -164,7 +164,7 @@ function applyBusFeeAllocation(
 // ── term-aware fee status, pure function, ported directly ──
 // Simpler than the Mongo version: dues is always a plain object offline,
 // no Map/dot-notation branching needed.
-function computeFeeStatus(
+export function computeFeeStatus(
   feeHeadsConfig: { feeHead: string; associatedTerm: string | null; isTerm: boolean }[],
   duesMap: Record<string, number>,
   academicTermDates: any[] | undefined,

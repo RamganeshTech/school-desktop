@@ -614,6 +614,37 @@ export const studentRecordRepo = {
   },
 
 
+  // for the cron
+
+  // Lightweight read for the cron — only what computeFeeStatus needs, not the full record
+  findActiveForFeeStatusRecompute(schoolId: string, academicYear: string): { _id: string; dues: Record<string, number>; feeStatus: string | null }[] {
+    const rows = db
+      .prepare(`SELECT _id, dues, feeStatus FROM student_records WHERE schoolId = ? AND academicYear = ? AND isActive = 1`)
+      .all(schoolId, academicYear) as any[]
+    return rows.map((r) => ({
+      _id: r._id,
+      dues: r.dues ? JSON.parse(r.dues) : {},
+      feeStatus: r.feeStatus
+    }))
+  },
+
+  // Only writes rows whose status actually changed — same "check everyone,
+  // write only diffs" behavior as the online bulkWrite.
+  bulkUpdateFeeStatus(updates: { _id: string; feeStatus: 'paid' | 'unpaid' }[]): number {
+    if (updates.length === 0) return 0
+    const stmt = db.prepare(`UPDATE student_records SET feeStatus = @feeStatus, updatedAt = @updatedAt WHERE _id = @_id`)
+    const runBulk = db.transaction((rows: typeof updates) => {
+      const now = Date.now()
+      for (const row of rows) {
+        stmt.run({ _id: row._id, feeStatus: row.feeStatus, updatedAt: now })
+      }
+    })
+    runBulk(updates)
+    return updates.length
+  },
+
+
+
 
   //  for importing the builk amount of student records
 

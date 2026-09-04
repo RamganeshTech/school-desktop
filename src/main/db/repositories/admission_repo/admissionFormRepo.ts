@@ -157,6 +157,39 @@ function mapRow(row: AdmissionFormRow): AdmissionFormOutput {
   }
 }
 
+function mapRowWithStudent(row: any): AdmissionFormOutput {
+  const base = mapRow(row)
+
+  if (row.student_ref_id) {
+    let nonMandatoryObj: any = {}
+    let mandatoryObj: any = {}
+
+    try {
+      if (row.student_nonmandatory_json) nonMandatoryObj = JSON.parse(row.student_nonmandatory_json)
+      if (row.student_mandatory_json) mandatoryObj = JSON.parse(row.student_mandatory_json)
+    } catch {
+      // safe fallback if JSON parsing fails
+    }
+
+    base.studentId = {
+      _id: row.student_ref_id,
+      studentName: row.student_ref_name || base.studentName,
+      admissionRefId: row.student_admission_ref_id || null,
+      admissionNumber: nonMandatoryObj?.admissionNumber || null,
+      rollNumber: nonMandatoryObj?.rollNumber || mandatoryObj?.rollNumber || null,
+      currentClassId: row.student_class_id || null,
+      currentSectionId: row.student_section_id || null,
+      className: row.student_class_name || null,
+      sectionName: row.student_section_name || null
+    } as any
+  } else {
+    base.studentId = null
+  }
+
+  return base
+}
+
+
 export const admissionFormRepo = {
   create(input: AdmissionFormInput): AdmissionFormOutput {
     const id = randomUUID()
@@ -236,60 +269,159 @@ export const admissionFormRepo = {
     return row ? mapRow(row) : null
   },
 
+  // getAllFiltered(filter: AdmissionFormFilter): { forms: AdmissionFormOutput[]; totalForms: number } {
+  //   const conditions: string[] = ['schoolId = ?']
+  //   const params: any[] = [filter.schoolId]
+
+  //   if (filter.academicYear) {
+  //     conditions.push('academicYear = ?')
+  //     params.push(filter.academicYear)
+  //   }
+
+  //   if (filter.status && filter.status !== 'All') {
+  //     conditions.push('status = ?')
+  //     params.push(filter.status)
+  //   }
+
+  //   if (filter.search?.trim()) {
+  //     const s = `%${filter.search.trim()}%`
+  //     conditions.push(
+  //       '(studentName LIKE ? OR fatherName LIKE ? OR motherName LIKE ? OR mobileNumber LIKE ? OR formNumber LIKE ?)'
+  //     )
+  //     params.push(s, s, s, s, s)
+  //   }
+
+  //   if (filter.startDate) {
+  //     conditions.push('createdAt >= ?')
+  //     params.push(new Date(new Date(filter.startDate).setHours(0, 0, 0, 0)).toISOString())
+  //   }
+
+  //   if (filter.endDate) {
+  //     conditions.push('createdAt <= ?')
+  //     params.push(new Date(new Date(filter.endDate).setHours(23, 59, 59, 999)).toISOString())
+  //   }
+
+  //   const whereClause = `WHERE ${conditions.join(' AND ')}`
+
+  //   const countResult = db.prepare(`SELECT COUNT(*) as count FROM admission_forms ${whereClause}`).get(...params) as {
+  //     count: number
+  //   }
+  //   const totalForms = countResult?.count ?? 0
+
+  //   const page = filter.page && filter.page > 0 ? filter.page : 1
+  //   const limit = filter.limit && filter.limit > 0 ? filter.limit : 10
+  //   const offset = (page - 1) * limit
+
+  //   // const rows = db
+  //   //   .prepare(
+  //   //     `SELECT * FROM admission_forms 
+  //   //      ${whereClause} 
+  //   //      ORDER BY createdAt DESC 
+  //   //      LIMIT ? OFFSET ?`
+  //   //   )
+  //   //   .all(...params, limit, offset) as AdmissionFormRow[]
+
+
+  //   const rows = db
+  //     .prepare(
+  //       `SELECT 
+  //          af.*,
+  //          s._id AS student_ref_id,
+  //          s.studentName AS student_ref_name,
+  //          s.mandatory AS student_mandatory_json,
+  //          s.nonMandatory AS student_nonmandatory_json,
+  //          c._id AS student_class_id,
+  //          c.name AS student_class_name,
+  //          sec._id AS student_section_id,
+  //          sec.name AS student_section_name
+  //        FROM admission_forms af
+  //        LEFT JOIN students s ON af.studentId = s._id
+  //        LEFT JOIN classes c ON s.currentClassId = c._id
+  //        LEFT JOIN sections sec ON s.currentSectionId = sec._id
+  //        ${whereClause} 
+  //        ORDER BY af.createdAt DESC 
+  //        LIMIT ? OFFSET ?`
+  //     )
+  //     .all(...params, limit, offset) as any[]
+
+  //   return {
+  //     forms: rows.map(mapRowWithStudent),
+  //     totalForms
+  //   }
+  // },
+
+
   getAllFiltered(filter: AdmissionFormFilter): { forms: AdmissionFormOutput[]; totalForms: number } {
-    const conditions: string[] = ['schoolId = ?']
+    // 1. Explicitly prefix every column with 'af.' to avoid ambiguous column errors
+    const conditions: string[] = ['af.schoolId = ?']
     const params: any[] = [filter.schoolId]
 
     if (filter.academicYear) {
-      conditions.push('academicYear = ?')
+      conditions.push('af.academicYear = ?')
       params.push(filter.academicYear)
     }
 
     if (filter.status && filter.status !== 'All') {
-      conditions.push('status = ?')
+      conditions.push('af.status = ?')
       params.push(filter.status)
     }
 
     if (filter.search?.trim()) {
       const s = `%${filter.search.trim()}%`
       conditions.push(
-        '(studentName LIKE ? OR fatherName LIKE ? OR motherName LIKE ? OR mobileNumber LIKE ? OR formNumber LIKE ?)'
+        '(af.studentName LIKE ? OR af.fatherName LIKE ? OR af.motherName LIKE ? OR af.mobileNumber LIKE ? OR af.formNumber LIKE ?)'
       )
       params.push(s, s, s, s, s)
     }
 
     if (filter.startDate) {
-      conditions.push('createdAt >= ?')
+      conditions.push('af.createdAt >= ?')
       params.push(new Date(new Date(filter.startDate).setHours(0, 0, 0, 0)).toISOString())
     }
 
     if (filter.endDate) {
-      conditions.push('createdAt <= ?')
+      conditions.push('af.createdAt <= ?')
       params.push(new Date(new Date(filter.endDate).setHours(23, 59, 59, 999)).toISOString())
     }
 
     const whereClause = `WHERE ${conditions.join(' AND ')}`
 
-    const countResult = db.prepare(`SELECT COUNT(*) as count FROM admission_forms ${whereClause}`).get(...params) as {
-      count: number
-    }
+    // 2. Add alias 'af' to the count query as well
+    const countResult = db
+      .prepare(`SELECT COUNT(*) as count FROM admission_forms af ${whereClause}`)
+      .get(...params) as { count: number }
     const totalForms = countResult?.count ?? 0
 
     const page = filter.page && filter.page > 0 ? filter.page : 1
     const limit = filter.limit && filter.limit > 0 ? filter.limit : 10
     const offset = (page - 1) * limit
 
+    // 3. Main join query using c.name and sec.name
     const rows = db
       .prepare(
-        `SELECT * FROM admission_forms 
+        `SELECT 
+           af.*,
+           s._id AS student_ref_id,
+           s.studentName AS student_ref_name,
+           s.mandatory AS student_mandatory_json,
+           s.admissionRefId AS student_admission_ref_id,
+           s.nonMandatory AS student_nonmandatory_json,
+           c._id AS student_class_id,
+           c.name AS student_class_name,
+           sec._id AS student_section_id,
+           sec.name AS student_section_name
+         FROM admission_forms af
+         LEFT JOIN students s ON af.studentId = s._id
+         LEFT JOIN classes c ON s.currentClassId = c._id
+         LEFT JOIN sections sec ON s.currentSectionId = sec._id
          ${whereClause} 
-         ORDER BY createdAt DESC 
+         ORDER BY af.createdAt DESC 
          LIMIT ? OFFSET ?`
       )
-      .all(...params, limit, offset) as AdmissionFormRow[]
+      .all(...params, limit, offset) as any[]
 
     return {
-      forms: rows.map(mapRow),
+      forms: rows.map(mapRowWithStudent),
       totalForms
     }
   },
