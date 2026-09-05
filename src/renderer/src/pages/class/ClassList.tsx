@@ -1,6 +1,6 @@
 // src/renderer/src/components/class/ClassList.tsx
 import { JSX, useCallback, useEffect, useState } from 'react'
-import { Plus, Pencil, Trash2, GraduationCap } from 'lucide-react'
+import { Plus, Pencil, Trash2, GraduationCap, Lock } from 'lucide-react'
 import { ClassOutput } from '@renderer/types/class.types'
 import { toast } from '@renderer/shared/ui/ToastContext'
 import { Button } from '@renderer/shared/ui/Button'
@@ -9,6 +9,7 @@ import { Badge } from '@renderer/shared/ui/Badge'
 import { SideModal } from '@renderer/shared/ui/SideModal'
 import { Input } from '@renderer/shared/ui/Input'
 import { Toggle } from '@renderer/shared/ui/Toggle'
+import { authStore } from '@renderer/state/authStore'
 
 interface ClassFormState {
   name: string
@@ -27,6 +28,14 @@ export function ClassList(): JSX.Element {
   const [form, setForm] = useState<ClassFormState>(EMPTY_FORM)
   const [nameError, setNameError] = useState<string | undefined>()
   const [isSaving, setIsSaving] = useState(false)
+
+
+  // --- Permission Checks ---
+  const canGet = authStore.can('classes', 'get')
+  const canCreate = authStore.can('classes', 'create')
+  const canUpdate = authStore.can('classes', 'update')
+  const canDelete = authStore.can('classes', 'delete')
+  const showActions = canUpdate || canDelete
 
   const loadClasses = useCallback((sId: string) => {
     window.api.class
@@ -139,13 +148,16 @@ export function ClassList(): JSX.Element {
           </p>
         </div>
 
-        <Button
+        
+        {canCreate && (
+          <Button
           variant="primary"
           leftIcon={<Plus size={16} />}
           onClick={openCreateModal}
         >
           Add Class
         </Button>
+        )}
       </header>
 
       {isLoading ? (
@@ -156,46 +168,70 @@ export function ClassList(): JSX.Element {
         <TableContainer ariaLabel="Classes list">
           <THead>
             <tr>
-              <Th className="text-center">S.No</Th>
-              <Th className="text-center">Name</Th>
+              <Th className="!font-bold text-center">S.No</Th>
+              <Th className="!font-bold text-center">Name</Th>
               {/* <Th>Order</Th> */}
-              <Th className="text-center">Sections</Th>
-              <Th className="text-center">Actions</Th>
+              <Th className="!font-bold text-center">Sections</Th>
+              {showActions && <Th className="!font-bold text-center">Actions</Th>}
             </tr>
           </THead>
           <TBody>
-            {classes.map((cls, idx: number) => (
-              <Tr key={cls._id}>
-                <Td className="text-center">{idx + 1}</Td>
-                <Td className="text-center">{cls.name}</Td>
-                {/* <Td>{cls.order}</Td> */}
-                <Td className="text-center">
-                  <Badge variant={cls.hasSections ? 'primary' : 'default'}>
-                    {cls.hasSections ? 'Yes' : 'No'}
-                  </Badge>
-                </Td>
-                <Td className="text-center">
-                  <div className="flex justify-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(cls)}
-                      aria-label={`Edit ${cls.name}`}
-                      className="p-1.5 cursor-pointer rounded text-muted hover:text-primary hover:bg-primary-chip transition-colors"
-                    >
-                      <Pencil size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(cls)}
-                      aria-label={`Delete ${cls.name}`}
-                      className="p-1.5 cursor-pointer rounded text-muted hover:text-danger hover:bg-danger-soft transition-colors"
-                    >
-                      <Trash2 size={15} />
-                    </button>
+            {!canGet ? (
+              <Tr>
+                <Td colSpan={4} className="text-center py-12">
+                  <div className="flex flex-col items-center justify-center text-muted">
+                    <Lock size={32} className="!mb-3 opacity-50" />
+                    <p className="!font-medium text-heading">Access Restricted</p>
+                    <p className="text-sm">You do not have permission to view class records.</p>
                   </div>
                 </Td>
               </Tr>
-            ))}
+            ) : classes.length === 0 ? (
+              <Tr>
+                <Td colSpan={4} className="text-center py-8 text-sm text-muted">
+                  No classes added yet.
+                </Td>
+              </Tr>
+            ) : (
+              classes.map((cls, idx: number) => (
+                <Tr key={cls._id}>
+                  <Td className="!font-semibold text-center">{idx + 1}</Td>
+                  <Td className="!font-semibold text-center">{cls.name}</Td>
+                  {/* <Td>{cls.order}</Td> */}
+                  <Td className="!font-semibold text-center">
+                    <Badge className='!font-semibold' variant={cls.hasSections ? 'primary' : 'default'}>
+                      {cls.hasSections ? 'Yes' : 'No'}
+                    </Badge>
+                  </Td>
+                  <Td className=" text-center">
+                    <div className="flex justify-center gap-1">
+                     {canUpdate && (
+                       <button
+                        type="button"
+                        onClick={() => openEditModal(cls)}
+                        aria-label={`Edit ${cls.name}`}
+                        className="p-1.5 cursor-pointer rounded text-muted hover:text-primary hover:bg-primary-chip transition-colors"
+                      >
+                        <Pencil size={15} />
+                      </button>
+                     )}
+                     {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(cls)}
+                        aria-label={`Delete ${cls.name}`}
+                        className="p-1.5 cursor-pointer rounded text-muted hover:text-danger hover:bg-danger-soft transition-colors"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                      )}
+
+                    </div>
+                  </Td>
+                </Tr>
+                // ))}
+              ))
+            )}
           </TBody>
         </TableContainer>
       )}

@@ -7,7 +7,8 @@ import {
     FileSignature, Landmark, Check, AlertTriangle, ListTodo, Save,
     Info, List, Paperclip, MessageSquare, X,
     ArrowLeft,
-    ScrollText
+    ScrollText,
+    Lock
 } from 'lucide-react'
 
 // UI Components
@@ -18,6 +19,7 @@ import { Input } from '@renderer/shared/ui/Input'
 import { SearchSelect } from '@renderer/shared/ui/SearchSelect'
 import { toast } from '@renderer/shared/ui/ToastContext'
 import { DocumentAttachment } from '@renderer/shared/components/DocumentAttachment'
+import { authStore } from '@renderer/state/authStore'
 
 export default function FeeTransactionMain() {
     const { studentRecordId } = useParams<{ studentRecordId: string }>()
@@ -42,6 +44,8 @@ export default function FeeTransactionMain() {
     const [selectedStatus, setSelectedStatus] = useState<string>('')
     const [isUpdating, setIsUpdating] = useState(false)
 
+    const canGet = authStore.can('feeCollection', 'get')
+
     // Filter State
     const [filters, setFilters] = useState({
         searchQuery: '',
@@ -59,6 +63,12 @@ export default function FeeTransactionMain() {
 
     const fetchTransactions = useCallback(async () => {
         if (!schoolId || !studentRecordId) return
+
+        if (!authStore.can('feeCollection', 'get')) {
+            setIsLoading(false)
+            return
+        }
+
         setIsLoading(true)
         setIsError(false)
         try {
@@ -330,90 +340,104 @@ export default function FeeTransactionMain() {
                             </tr>
                         </THead>
                         <TBody>
-                            {isLoading ? (
-                                <tr>
-                                    <td colSpan={7} className="py-20">
-                                        <div className="flex flex-col items-center justify-center w-full">
-                                            <Loader2 className="animate-spin text-primary mb-3" size={32} />
-                                            <p className="text-sm text-muted !font-medium">Loading transactions...</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ) : isError ? (
-                                <tr>
-                                    <td colSpan={7} className="py-20 bg-danger-soft/50">
-                                        <div className="flex flex-col items-center justify-center w-full text-danger">
-                                            <AlertCircle size={32} className="mb-3 opacity-80" />
-                                            <p className="!font-medium">Failed to load transactions. Please try again.</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ) : filteredTransactions.length === 0 ? (
-                                <tr>
-                                    <td colSpan={7} className="py-24">
-                                        <div className="flex flex-col items-center justify-center text-center text-muted w-full mx-auto">
-                                            <div className="w-16 h-16 rounded-full bg-background border border-border flex items-center justify-center mb-4 shadow-sm">
-                                                <Receipt size={28} className="text-muted/50" />
-                                            </div>
-                                            <p className="!font-medium text-heading">No transactions found</p>
-                                            <p className="text-xs mt-1">
-                                                {transactions.length > 0
-                                                    ? "No transactions match your current filters."
-                                                    : "There are no fee records available for this student."}
-                                            </p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ) : (
-                                filteredTransactions.map((txn: any, idx: number) => (
-                                    <Tr key={txn._id} className="hover:bg-surface-hover transition-colors group">
-                                        <Td className="!font-semibold text-primary">{idx + 1}</Td>
+                            {!canGet ? (
 
-                                        <Td className="text-muted text-xs !font-medium">
-                                            {new Date(txn.paymentDate || txn.createdAt).toLocaleDateString('en-IN', {
-                                                day: '2-digit', month: 'short', year: 'numeric'
-                                            })}
-                                        </Td>
-                                        <Td className="!font-semibold text-primary">{txn.receiptNo}</Td>
-                                        <Td className="!font-semibold text-body">{txn.billNo || '-'}</Td>
-                                        <Td className="px-5 py-3">
-                                            {txn.collectedByUser ? (
-                                                <div className="flex flex-col gap-0.5">
-                                                    <span className="text-xs !font-bold text-body">
-                                                        {txn.collectedByUser.userName}
-                                                    </span>
-                                                    {txn.collectedByUser.role && (
-                                                        <span className="text-[9px] !!font-bold text-muted uppercase tracking-wider">
-                                                            {txn.collectedByUser.role}
-                                                        </span>
-                                                    )}
+                                <tr>
+                                    <td colSpan={9} className="py-24">
+                                        <div className="flex flex-col items-center justify-center text-center text-muted w-full mx-auto">
+                                            <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center mb-4 shadow-sm">
+                                                <Lock size={28} className="opacity-50" />
+                                            </div>
+                                            <p className="!font-bold text-heading text-lg mb-1">Access Restricted</p>
+                                            <p className="text-sm">You do not have permission to view fee transactions.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ) :
+                                isLoading ? (
+                                    <tr>
+                                        <td colSpan={7} className="py-20">
+                                            <div className="flex flex-col items-center justify-center w-full">
+                                                <Loader2 className="animate-spin text-primary mb-3" size={32} />
+                                                <p className="text-sm text-muted !font-medium">Loading transactions...</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ) : isError ? (
+                                    <tr>
+                                        <td colSpan={7} className="py-20 bg-danger-soft/50">
+                                            <div className="flex flex-col items-center justify-center w-full text-danger">
+                                                <AlertCircle size={32} className="mb-3 opacity-80" />
+                                                <p className="!font-medium">Failed to load transactions. Please try again.</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ) : filteredTransactions.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={7} className="py-24">
+                                            <div className="flex flex-col items-center justify-center text-center text-muted w-full mx-auto">
+                                                <div className="w-16 h-16 rounded-full bg-background border border-border flex items-center justify-center mb-4 shadow-sm">
+                                                    <Receipt size={28} className="text-muted/50" />
                                                 </div>
-                                            ) : (
-                                                <span className="text-xs !font-medium text-muted">
-                                                    {txn.collectedBy || 'System'}
+                                                <p className="!font-medium text-heading">No transactions found</p>
+                                                <p className="text-xs mt-1">
+                                                    {transactions.length > 0
+                                                        ? "No transactions match your current filters."
+                                                        : "There are no fee records available for this student."}
+                                                </p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    filteredTransactions.map((txn: any, idx: number) => (
+                                        <Tr key={txn._id} className="hover:bg-surface-hover transition-colors group">
+                                            <Td className="!font-semibold text-primary">{idx + 1}</Td>
+
+                                            <Td className="text-muted text-xs !font-medium">
+                                                {new Date(txn.paymentDate || txn.createdAt).toLocaleDateString('en-IN', {
+                                                    day: '2-digit', month: 'short', year: 'numeric'
+                                                })}
+                                            </Td>
+                                            <Td className="!font-semibold text-primary">{txn.receiptNo}</Td>
+                                            <Td className="!font-semibold text-body">{txn.billNo || '-'}</Td>
+                                            <Td className="px-5 py-3">
+                                                {txn.collectedByUser ? (
+                                                    <div className="flex flex-col gap-0.5">
+                                                        <span className="text-xs !font-bold text-body">
+                                                            {txn.collectedByUser.userName}
+                                                        </span>
+                                                        {txn.collectedByUser.role && (
+                                                            <span className="text-[9px] !!font-bold text-muted uppercase tracking-wider">
+                                                                {txn.collectedByUser.role}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-xs !font-medium text-muted">
+                                                        {txn.collectedBy || 'System'}
+                                                    </span>
+                                                )}
+                                            </Td>
+                                            <Td className="!font-bold text-heading">₹{txn.amountPaid?.toLocaleString()}</Td>
+                                            <Td>
+                                                <span className="flex items-center gap-1.5 text-xs text-muted !font-medium capitalize bg-background border border-border px-2 py-1 rounded shadow-sm w-fit">
+                                                    {renderPaymentIcon(txn.paymentMode)}
+                                                    {txn.paymentMode ? txn.paymentMode.replace('_', ' ') : 'N/A'}
                                                 </span>
-                                            )}
-                                        </Td>
-                                        <Td className="!font-bold text-heading">₹{txn.amountPaid?.toLocaleString()}</Td>
-                                        <Td>
-                                            <span className="flex items-center gap-1.5 text-xs text-muted !font-medium capitalize bg-background border border-border px-2 py-1 rounded shadow-sm w-fit">
-                                                {renderPaymentIcon(txn.paymentMode)}
-                                                {txn.paymentMode ? txn.paymentMode.replace('_', ' ') : 'N/A'}
-                                            </span>
-                                        </Td>
-                                        <Td>{renderStatusBadge(txn.status)}</Td>
-                                        <Td className="text-center">
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => handleViewReceipt(txn._id)}
-                                            >
-                                                View Receipt
-                                            </Button>
-                                        </Td>
-                                    </Tr>
-                                ))
-                            )}
+                                            </Td>
+                                            <Td>{renderStatusBadge(txn.status)}</Td>
+                                            <Td className="text-center">
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => handleViewReceipt(txn._id)}
+                                                >
+                                                    View Receipt
+                                                </Button>
+                                            </Td>
+                                        </Tr>
+                                    ))
+                                )}
                         </TBody>
                     </table>
                 </TableContainer>

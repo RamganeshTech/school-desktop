@@ -10,7 +10,7 @@ import { AppLayout } from './layout/AppLayout'
 import { SectionList } from './pages/section/SectionList'
 import { AdmissionFormMain } from './pages/admission/AdmissionFormMain'
 import { UserListMain } from './pages/user/UserListMain'
-import { authStore } from './state/authStore'
+import { authStore, UserPermissions } from './state/authStore'
 import { LoginPage } from './pages/login/LoginPage'
 import { SchoolOutput } from './types/school.types'
 import StudentProfile from './pages/student/StudentProfile'
@@ -53,6 +53,17 @@ function App(): JSX.Element {
     if (restored.success && restored.user && restored.token) {
       // console.log('what abotu auth user:', authStore.getUser())  // add this
 
+
+      let parsedPermissions: UserPermissions = {}
+      try {
+        parsedPermissions = typeof restored.user.permissions === 'string'
+          ? JSON.parse(restored.user.permissions || '{}')
+          : (restored.user.permissions ?? {})
+      } catch (e) {
+        console.error("Failed to parse restored permissions", e)
+      }
+
+
       authStore.setSession(restored.token, {
         _id: restored.user._id,
         userName: restored.user.userName,
@@ -60,6 +71,7 @@ function App(): JSX.Element {
         schoolId: restored.user.schoolId ?? currentSchool._id,
         schoolName: currentSchool.name ?? null,
         schoolLogoUrl: currentSchool.logo?.url ?? null,
+        permissions: parsedPermissions // <-- Ensure this is passed on session restore
       })
       // console.log('restored auth user:', authStore.getUser())  // add this
       setStatus('ready')

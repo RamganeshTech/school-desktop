@@ -1,6 +1,6 @@
 // src/renderer/src/components/section/SectionList.tsx
 import { JSX, useCallback, useEffect, useState } from 'react'
-import { Plus, Pencil, Trash2, Layers } from 'lucide-react'
+import { Plus, Pencil, Trash2, Layers, Lock } from 'lucide-react'
 import { TableContainer, THead, TBody, Tr, Th, Td } from '@renderer/shared/ui/Table'
 import { Button } from '@renderer/shared/ui/Button'
 import { SideModal } from '@renderer/shared/ui/SideModal'
@@ -9,6 +9,7 @@ import { SearchSelect, type SelectOption } from '@renderer/shared/ui/SearchSelec
 import { toast } from '@renderer/shared/ui/ToastContext'
 import type { ClassOutput } from '@renderer/types/class.types'
 import type { SectionOutput } from '@renderer/types/section.types'
+import { authStore } from '@renderer/state/authStore'
 
 interface SectionFormState {
     name: string
@@ -32,6 +33,14 @@ export function SectionList(): JSX.Element {
     const [nameError, setNameError] = useState<string | undefined>()
     const [isSaving, setIsSaving] = useState(false)
 
+    const canGet = authStore.can('sections', 'get')
+    const canCreate = authStore.can('sections', 'create')
+    const canUpdate = authStore.can('sections', 'update')
+    const canDelete = authStore.can('sections', 'delete')
+    const showActions = canUpdate || canDelete
+
+    console.log("first updated", authStore.getUser())
+
     useEffect(() => {
         window.api.school.getCurrent().then((school) => {
             if (!school) {
@@ -48,6 +57,12 @@ export function SectionList(): JSX.Element {
     }, [])
 
     const loadSections = useCallback((classId: string) => {
+
+        if (!authStore.can('sections', 'get')) {
+            setIsLoadingSections(false)
+            return
+        }
+
         setIsLoadingSections(true)
         window.api.section
             .getAllByClass(classId)
@@ -159,7 +174,7 @@ export function SectionList(): JSX.Element {
                         />
                     </div>
 
-                    {selectedClassId && (
+                    {selectedClassId && canCreate && (
                         <Button
                             variant="primary"
                             leftIcon={<Plus size={16} strokeWidth={2.5} />}
@@ -190,48 +205,83 @@ export function SectionList(): JSX.Element {
                     ) : sections.length === 0 ? (
                         <div className="flex flex-col items-center justify-center gap-2 py-12 text-center border border-dashed border-border rounded-xl">
                             <p className="text-sm text-muted !font-bold ">No sections added for this class yet</p>
-                            <Button size="sm" variant="outline"  leftIcon={<Plus size={16} />} onClick={openCreateModal}>
+                            <Button size="sm" variant="outline" leftIcon={<Plus size={16} />} onClick={openCreateModal}>
                                 Add the first section
                             </Button>
                         </div>
                     ) : (
                         <TableContainer ariaLabel={`Sections in ${selectedClass?.name}`}>
                             <THead>
-                                <tr>
+                                {/* <tr>
                                     <Th>Name</Th>
                                     <Th>Room number</Th>
                                     <Th>Capacity</Th>
                                     <Th className="text-right">Actions</Th>
+                                </tr> */}
+
+                                <tr>
+                                    <Th className="py-3.5 px-6 text-xs !font-bold uppercase tracking-wider">Name</Th>
+                                    <Th className="text-center py-3.5 px-4 text-xs !font-bold uppercase tracking-wider">Room number</Th>
+                                    <Th className="text-center py-3.5 px-4 text-xs !font-bold uppercase tracking-wider">Capacity</Th>
+                                    {showActions && (
+                                        <Th className="text-center py-3.5 px-4 text-xs !font-bold uppercase tracking-wider">Actions</Th>
+                                    )}
                                 </tr>
                             </THead>
                             <TBody>
-                                {sections.map((section) => (
-                                    <Tr key={section._id}>
-                                        <Td>{section.name}</Td>
-                                        <Td>{section.roomNumber ?? '—'}</Td>
-                                        <Td>{section.capacity ?? '—'}</Td>
-                                        <Td>
-                                            <div className="flex justify-end gap-1">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => openEditModal(section)}
-                                                    aria-label={`Edit ${section.name}`}
-                                                    className="p-1.5 rounded text-muted hover:text-primary hover:bg-primary-chip transition-colors"
-                                                >
-                                                    <Pencil size={15} />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleDelete(section)}
-                                                    aria-label={`Delete ${section.name}`}
-                                                    className="p-1.5 rounded text-muted hover:text-danger hover:bg-danger-soft transition-colors"
-                                                >
-                                                    <Trash2 size={15} />
-                                                </button>
+                                {!canGet ? (
+                                    <Tr>
+                                        <Td colSpan={showActions ? 4 : 3} className="text-center py-16">
+                                            <div className="flex flex-col items-center justify-center text-slate-400">
+                                                <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center !mb-3">
+                                                    <Lock size={22} className="text-slate-500" />
+                                                </div>
+                                                <p className="!font-semibold text-slate-800 text-base !mb-1">Access Restricted</p>
+                                                <p className="text-xs text-slate-500 max-w-xs">You do not have permission to view sections.</p>
                                             </div>
                                         </Td>
                                     </Tr>
-                                ))}
+                                ) : sections.length === 0 ? (
+                                    <Tr>
+                                        <Td colSpan={showActions ? 4 : 3} className="text-center py-12 text-sm !font-medium text-slate-500">
+                                            No sections added for this class yet.
+                                        </Td>
+                                    </Tr>
+                                ) : (
+                                    sections.map((section) => (
+                                        <Tr key={section._id}>
+                                            <Td className='text-center'>{section.name}</Td>
+                                            <Td className='text-center'>{section.roomNumber ?? '—'}</Td>
+                                            <Td className='text-center'>{section.capacity ?? '—'}</Td>
+                                            {showActions && (
+                                                <Td>
+                                                    <div className="flex justify-end gap-1">
+                                                        {canUpdate && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openEditModal(section)}
+                                                                aria-label={`Edit ${section.name}`}
+                                                                className="p-1.5 rounded text-muted hover:text-primary hover:bg-primary-chip transition-colors"
+                                                            >
+                                                                <Pencil size={15} />
+                                                            </button>
+                                                        )}
+                                                        {canDelete && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleDelete(section)}
+                                                                aria-label={`Delete ${section.name}`}
+                                                                className="p-1.5 rounded text-muted hover:text-danger hover:bg-danger-soft transition-colors"
+                                                            >
+                                                                <Trash2 size={15} />
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </Td>
+                                            )}
+                                        </Tr>
+                                    ))
+                                )}
                             </TBody>
                         </TableContainer>
                     )}

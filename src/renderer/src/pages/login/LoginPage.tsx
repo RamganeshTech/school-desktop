@@ -4,9 +4,9 @@ import { LogIn, Lock, Building2, Mail } from 'lucide-react'
 import { Input } from '@renderer/shared/ui/Input'
 import { Button } from '@renderer/shared/ui/Button'
 import type { SchoolOutput } from '@renderer/types/school.types'
-import { authStore } from '@renderer/state/authStore'
+import { authStore, UserPermissions } from '@renderer/state/authStore'
 import { useNavigate } from 'react-router-dom'
-import welcomeSvg from '@renderer/assets/illustrations/welcome.svg' 
+import welcomeSvg from '@renderer/assets/illustrations/welcome.svg'
 // import logo from '@renderer/assets/logo.png'
 
 interface LoginPageProps {
@@ -41,13 +41,26 @@ export function LoginPage({ school, onLoginSuccess }: LoginPageProps): JSX.Eleme
                 return
             }
 
+
+            // Defensively parse permissions into UserPermissions structure
+            let parsedPermissions: UserPermissions = {}
+            try {
+                parsedPermissions = typeof result.user.permissions === 'string'
+                    ? JSON.parse(result.user.permissions || '{}')
+                    : (result.user.permissions ?? {})
+            } catch (e) {
+                console.error("Failed to parse permissions", e)
+            }
+
+
             authStore.setSession(result.token, {
                 _id: result.user._id,
                 userName: result.user.userName,
                 role: result.user.role,
                 schoolId: result.user.schoolId,
                 schoolName: school?.name ?? null,
-                schoolLogoUrl: school?.logo?.url ?? null
+                schoolLogoUrl: school?.logo?.url ?? null,
+                permissions: parsedPermissions // <-- ADD THIS
             })
 
             onLoginSuccess()
@@ -139,9 +152,9 @@ export function LoginPage({ school, onLoginSuccess }: LoginPageProps): JSX.Eleme
         // </div>
 
         <div className="min-h-screen w-full bg-slate-50 flex flex-col items-center justify-center p-6 relative">
-            
+
             <div className="w-full max-w-[900px] h-[600px] bg-white border border-slate-200 shadow-2xl rounded-[2rem] overflow-hidden flex transition-all duration-500">
-                
+
                 {/* LEFT PANEL: Light Blue Gradient & Illustration */}
                 <div className="w-2/5 bg-gradient-to-br from-blue-50 via-white to-slate-50 p-10 flex flex-col justify-between relative overflow-hidden border-r border-slate-200">
                     <div className="relative z-10">
@@ -165,7 +178,7 @@ export function LoginPage({ school, onLoginSuccess }: LoginPageProps): JSX.Eleme
 
                 {/* RIGHT PANEL: Login Form */}
                 <div className="w-full md:w-3/5 p-10 flex flex-col justify-center relative bg-white">
-                    
+
                     <div className="flex flex-col items-center text-center animate-in fade-in slide-in-from-bottom-4 duration-500 !mb-8">
                         <div className="w-20 h-20 bg-white rounded-2xl flex items-center justify-center shadow-lg shadow-slate-200/50 border border-slate-100 !mb-5 p-3 overflow-hidden">
                             {school?.logo?.url ? (
@@ -174,7 +187,7 @@ export function LoginPage({ school, onLoginSuccess }: LoginPageProps): JSX.Eleme
                                 <Building2 size={36} className="text-blue-600" aria-hidden="true" />
                             )}
                         </div>
-                        
+
                         <h1 className="text-2xl !font-extrabold text-slate-800 !mb-2">
                             {school?.name ?? 'DailyGrades Offline'}
                         </h1>
@@ -218,7 +231,7 @@ export function LoginPage({ school, onLoginSuccess }: LoginPageProps): JSX.Eleme
                                 leftIcon={<Lock size={16} className="text-slate-400" />}
                                 placeholder="••••••••"
                             />
-                            
+
                             {/* --- FORGOT PASSWORD LINK --- */}
                             <div className="flex justify-end !mt-1">
                                 <button

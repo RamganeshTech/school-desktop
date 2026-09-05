@@ -111,22 +111,6 @@ export const schoolService = {
             return { ok: false, message: 'This username is already taken.' }
         }
 
-        // School + admin user must succeed together — wrap in one transaction so
-        // a failure on either side leaves neither record behind.
-        // const executeOnboarding = db.transaction(() => {
-        //     const school = schoolRepo.create({
-        //         name,
-        //         phoneNo,
-        //         address,
-        //         currentAcademicYear
-        //     })
-
-        //     const plainRecoveryCode = generateReadableRecoveryCode()
-        //     // bcrypt.hash is async and can't run inside a synchronous db.transaction
-        //     // callback — hashed outside, below, before this transaction runs.
-        //     return { school, plainRecoveryCode }
-        // })
-
         // Hash both secrets BEFORE entering the synchronous transaction (bcrypt is
         // async; better-sqlite3 transactions must be fully synchronous).
         const plainRecoveryCode = generateReadableRecoveryCode()
@@ -143,13 +127,42 @@ export const schoolService = {
 
             schoolRepo.saveRecoveryCodeHash(school._id, recoveryCodeHash)
 
+            // const masterPermissions:Record<string, boolean> = JSON.stringify({
+            type CrudAction = 'get' | 'create' | 'update' | 'delete'
+            type ModulePermissions = Record<CrudAction, boolean>
+
+            const fullCrud: ModulePermissions = {
+                get: true,
+                create: true,
+                update: true,
+                delete: true
+            }
+
+            const masterPermissions: Record<string, ModulePermissions> = {
+
+                classes: { ...fullCrud },
+                sections: { ...fullCrud },
+                studentMain: { ...fullCrud },
+                studentRecord: { ...fullCrud },
+                feeCollection: { ...fullCrud },
+                feeStructureConfig: { ...fullCrud },
+                financeLedger: { ...fullCrud },
+                admission: { ...fullCrud },
+                admissionBook: { ...fullCrud },
+                billBook: { ...fullCrud },
+                users: { ...fullCrud },
+                bus: { ...fullCrud },
+                busRoute: { ...fullCrud }
+            }
+
             userRepo.create({
                 userName,
                 email,
                 password: hashedPassword,
                 role: 'administrator',
                 schoolId: school._id,
-                schoolCode: school.schoolCode ?? null
+                schoolCode: school.schoolCode ?? null,
+                permissions: masterPermissions // <-- PASS IT HERE
             })
 
             return school

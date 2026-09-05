@@ -2,7 +2,8 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
     Loader2, AlertTriangle, ArrowLeft, Edit, Plus,
-    MapPin, Building, Bus, IdCard, Trash2, ClipboardList, X
+    MapPin, Building, Bus, IdCard, Trash2, ClipboardList, X,
+    Lock
 } from 'lucide-react';
 
 // UI Components
@@ -13,6 +14,7 @@ import { SearchSelect } from '../../../shared/ui/SearchSelect';
 import { toast } from '../../../shared/ui/ToastContext';
 import { formatTime12Hour } from '@renderer/utils/utils';
 import { Label } from '@renderer/shared/ui/Label';
+import { authStore } from '@renderer/state/authStore';
 
 // Helper
 
@@ -28,6 +30,9 @@ export default function BusRouteSingle() {
     const [isRemovingAssignment, setIsRemovingAssignment] = useState<string | null>(null);
 
     // Desktop app usually runs with admin privileges
+    const canGet = authStore.can('busRoute', 'get');
+    // const canUpdate = authStore.can('busRoute', 'update');
+
     const canEdit = true;
 
     // Modals State
@@ -48,6 +53,12 @@ export default function BusRouteSingle() {
     // --- 2. Fetch Route Data ---
     const fetchRouteData = useCallback(async () => {
         if (!routeId || !schoolId) return;
+
+        if (!authStore.can('busRoute', 'get')) {
+            setIsLoading(false);
+            return;
+        }
+
         setIsLoading(true);
         setIsError(false);
         try {
@@ -95,6 +106,18 @@ export default function BusRouteSingle() {
             <div className="flex flex-col items-center justify-center h-full w-full">
                 <Loader2 className="animate-spin text-primary !mb-4" size={36} />
                 <p className="text-muted !font-medium">Loading Route Details...</p>
+            </div>
+        );
+    }
+    
+    if (!canGet) {
+        return (
+            <div className="w-full h-full flex flex-col items-center justify-center text-center text-muted">
+                <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center mb-4 shadow-sm">
+                    <Lock size={28} className="opacity-50" />
+                </div>
+                <p className="!font-bold text-heading text-lg mb-1">Access Restricted</p>
+                <p className="text-sm">You do not have permission to view bus route details.</p>
             </div>
         );
     }

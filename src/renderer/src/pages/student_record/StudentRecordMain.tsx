@@ -3,7 +3,8 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
     Search, Filter, X, Loader2, FolderOpen,
     Eye, Tags, GraduationCap, Circle,
-    FileSpreadsheet
+    FileSpreadsheet,
+    Lock
 } from 'lucide-react'
 
 // Hooks & UI
@@ -17,6 +18,7 @@ import { Label } from '@renderer/shared/ui/Label'
 // import { StudentRecordListItem } from '../../../../main/types/studentrecord.types'
 import { getAcademicYears } from '@renderer/lib/getAcademicYears'
 import { StudentRecordListItem } from '@renderer/types/studentrecord.types'
+import { authStore } from '@renderer/state/authStore'
 
 // Types (Adjust paths based on your actual types location)
 
@@ -31,6 +33,9 @@ export default function StudentRecordMain() {
     // --- Permissions ---
     // const canExport = isPrincipal || isVicePrincipal || isCorrespondent || isAdmin || isAccountant
     // const canDelete = isCorrespondent // Uncomment if you want to restrict deletion
+
+    const canGet = authStore.can('studentRecord', 'get')
+    const canCreate = authStore.can('studentRecord', 'create')
 
     // --- State ---
     const [isImporting, setIsImporting] = useState(false)
@@ -109,6 +114,11 @@ export default function StudentRecordMain() {
     // --- Data Fetching Logic ---
     const loadRecords = useCallback(async (pageNum: number, append = false) => {
         if (!schoolId || !filters.academicYear) return
+
+        if (!authStore.can('studentRecord', 'get')) {
+            setIsLoading(false)
+            return
+        }
 
         append ? setIsFetchingNextPage(true) : setIsLoading(true)
 
@@ -257,7 +267,7 @@ export default function StudentRecordMain() {
                         </Button>
                     </div>
 
-                    <Button
+                    {canCreate && (<Button
                         onClick={handleImportClick}
                         leftIcon={<FileSpreadsheet size={16} />}
                         variant="outline"
@@ -267,6 +277,7 @@ export default function StudentRecordMain() {
                         <span className="hidden md:block">Import Records</span>
                         <span className="block md:hidden">Import</span>
                     </Button>
+                    )}
                 </div>
             </header>
 
@@ -340,12 +351,6 @@ export default function StudentRecordMain() {
                                 </div>
                             )
                                 : (
-                                    // <div className="flex flex-col gap-1.5 opacity-60">
-                                    //     <Label>Section</Label>
-                                    //     <div className="h-10 border border-border border-dashed rounded-lg flex items-center px-3 text-xs text-muted">
-                                    //         Select a class first
-                                    //     </div>
-                                    // </div>
                                     null
                                 )}
                         </div>
@@ -414,7 +419,21 @@ export default function StudentRecordMain() {
                             </tr>
                         </THead>
                         <TBody>
-                            {isLoading ? (
+
+                            {!canGet ? (
+                                <tr>
+                                    <td colSpan={6} className="py-16 text-center">
+                                        <div className="flex flex-col items-center justify-center text-muted">
+                                            <div className="w-12 h-12 rounded-full bg-surface-hover flex items-center justify-center !mb-3">
+                                                <Lock size={22} className="opacity-50" />
+                                            </div>
+                                            <p className="!font-bold text-heading text-base !mb-1">Access Restricted</p>
+                                            <p className="text-xs max-w-xs">You do not have permission to view academic records.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ) :
+                            isLoading ? (
                                 <tr>
                                     <td colSpan={6} className="py-16 text-center">
                                         <div className="flex flex-col items-center justify-center">
@@ -527,6 +546,7 @@ export default function StudentRecordMain() {
                                     )}
                                 </>
                             )}
+                            
                         </TBody>
                     </TableContainer>
                 </div>

@@ -3,7 +3,7 @@ import { ipcMain } from 'electron'
 import bcrypt from 'bcryptjs'
 import { userRepo } from '../db/repositories/userRepo'
 import type { UserCreateInput, UserUpdateInput } from '../db/repositories/userRepo'
-import { PermissionsMap } from '../constants/permissions'
+import { PermissionsMap } from '../constants/constants'
 import { fileStorageService } from '../services/fileStorageService'
 
 export function registerUserIpc(): void {

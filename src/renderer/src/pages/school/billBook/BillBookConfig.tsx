@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Edit, List, Trash2, Info, Loader2 } from 'lucide-react';
+import { Edit, List, Trash2, Info, Loader2, Lock } from 'lucide-react';
 
 // UI Components
 import { Card, CardHeader, CardContent } from '../../../shared/ui/Card';
@@ -28,7 +28,7 @@ export default function BillBookConfig() {
 
     const [formData, setFormData] = useState({
         bookName: '',
-        startingBillNumber: '' 
+        startingBillNumber: ''
     });
 
     const [selectedBookForRecords, setSelectedBookForRecords] = useState<any>(null);
@@ -43,9 +43,20 @@ export default function BillBookConfig() {
         isActive: false
     });
 
+    const canGet = authStore.can('billBook', 'get');
+    const canCreate = authStore.can('billBook', 'create');
+    const canUpdate = authStore.can('billBook', 'update');
+    const canDelete = authStore.can('billBook', 'delete');
+
     // --- Data Fetching ---
     const loadBillBooks = useCallback(async (currentSchoolId: string) => {
         if (!currentSchoolId) return;
+
+        if (!authStore.can('billBook', 'get')) {
+            setIsLoading(false);
+            return;
+        }
+
         setIsLoading(true);
         try {
             const data = await window.api.billBook.getAllBillBooks({ schoolId: currentSchoolId });
@@ -96,7 +107,7 @@ export default function BillBookConfig() {
                 billNumber: formData.startingBillNumber.trim(),
                 createdBy: user?.userName || 'Admin' // Fallback to Admin if user object is missing
             });
-            
+
             toast.success("Bill Book created and activated!");
             setFormData({ bookName: '', startingBillNumber: '' });
             loadBillBooks(schoolId); // Refresh list
@@ -126,7 +137,7 @@ export default function BillBookConfig() {
         setEditingBook(book);
         setEditForm({
             bookName: book.bookName,
-            billNumber: book.billNumber, 
+            billNumber: book.billNumber,
             isActive: book.isActive
         });
         setIsEditModalOpen(true);
@@ -148,7 +159,7 @@ export default function BillBookConfig() {
             // 1. Update Name/Status if changed
             if (editForm.bookName !== editingBook.bookName || editForm.isActive !== editingBook.isActive) {
                 await window.api.billBook.updateBillBook({
-                    id: editingBook._id, 
+                    id: editingBook._id,
                     bookName: editForm.bookName,
                     isActive: editForm.isActive
                 });
@@ -159,7 +170,7 @@ export default function BillBookConfig() {
             const currentSeq = editingBook.billNumber;
             if (editForm.billNumber !== currentSeq) {
                 await window.api.billBook.editBillNumber({
-                    id: editingBook._id, 
+                    id: editingBook._id,
                     newBillNumber: editForm.billNumber.trim()
                 });
                 needsRefresh = true;
@@ -167,9 +178,9 @@ export default function BillBookConfig() {
 
             toast.success("Bill Book updated successfully!");
             handleCloseEdit();
-            
+
             if (needsRefresh) loadBillBooks(schoolId);
-            
+
         } catch (error: any) {
             toast.error(error?.message || "Failed to update Bill Book");
         } finally {
@@ -186,7 +197,7 @@ export default function BillBookConfig() {
                     schoolId={schoolId} // 🌟 Passed smoothly to child
                     onBack={() => {
                         setSelectedBookForRecords(null);
-                        
+
                         // Clear the URL params so it doesn't get stuck
                         if (searchParams.get('billBookId')) {
                             searchParams.delete('billBookId');
@@ -205,33 +216,39 @@ export default function BillBookConfig() {
             <Card className="md:col-span-1 h-fit">
                 <CardHeader title="New Bill Book" subtitle="Create a new active sequence." />
                 <CardContent>
-                    <form onSubmit={handleCreate} className="flex flex-col gap-4">
-                        <Input
-                            id="bookName"
-                            label="Bill Book Name"
-                            placeholder="e.g., Main Book 1"
-                            value={formData.bookName}
-                            onChange={(e) => setFormData({ ...formData, bookName: e.target.value })}
-                            required
-                        />
-                        <Input
-                            id="startingBillNumber"
-                            type="text"
-                            label="Starting Receipt Number"
-                            placeholder="e.g., REC-001 or 1001"
-                            value={formData.startingBillNumber}
-                            onChange={(e) => setFormData({ ...formData, startingBillNumber: e.target.value })}
-                            required
-                        />
-                        <Button
-                            type="submit"
-                            variant="primary"
-                            fullWidth
-                            isLoading={isCreating}
-                        >
-                            Create & Activate
-                        </Button>
-                    </form>
+                    {canCreate ? (
+                        <form onSubmit={handleCreate} className="flex flex-col gap-4">
+                            <Input
+                                id="bookName"
+                                label="Bill Book Name"
+                                placeholder="e.g., Main Book 1"
+                                value={formData.bookName}
+                                onChange={(e) => setFormData({ ...formData, bookName: e.target.value })}
+                                required
+                            />
+                            <Input
+                                id="startingBillNumber"
+                                type="text"
+                                label="Starting Receipt Number"
+                                placeholder="e.g., REC-001 or 1001"
+                                value={formData.startingBillNumber}
+                                onChange={(e) => setFormData({ ...formData, startingBillNumber: e.target.value })}
+                                required
+                            />
+                            <Button
+                                type="submit"
+                                variant="primary"
+                                fullWidth
+                                isLoading={isCreating}
+                            >
+                                Create & Activate
+                            </Button>
+                        </form>
+                    ) : (
+                        <div className="text-center py-8 text-sm text-muted bg-surface-hover rounded-xl border border-border">
+                            You do not have permission to create new bill books.
+                        </div>
+                    )}
                 </CardContent>
             </Card>
 
@@ -239,62 +256,73 @@ export default function BillBookConfig() {
             <Card className="md:col-span-2">
                 <CardHeader title="Bill Book History" subtitle="Manage previously created receipt sequences." />
                 <CardContent className='h-full'>
-                    {isLoading ? (
-                        <div className="flex items-center gap-2 text-sm text-muted">
-                            <Loader2 className="animate-spin" size={16} /> Loading bill books...
+                    {!canGet ? (
+                        <div className="flex flex-col items-center justify-center text-center text-muted py-12">
+                            <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center mb-4 shadow-sm">
+                                <Lock size={28} className="opacity-50" />
+                            </div>
+                            <p className="!font-bold text-heading text-lg mb-1">Access Restricted</p>
+                            <p className="text-sm">You do not have permission to view the bill books history.</p>
                         </div>
-                    ) : billBooks?.length === 0 ? (
-                        <p className="text-sm text-muted">No bill books found for this academic year.</p>
-                    ) : (
-                        <div className="flex flex-col gap-3 overflow-y-auto max-h-[350px] md:max-h-[500px] pr-2 custom-scrollbar">
-                            {billBooks?.map((book: any) => (
-                                <div key={book._id} className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-0 p-3 border border-border rounded-lg bg-surface transition-colors hover:border-primary/30 shadow-sm">
-                                    <div className="flex flex-col gap-1">
-                                        <h4 className="!font-semibold text-heading text-sm flex items-center gap-2">
-                                            {book.bookName}
-                                            {book.isActive && <span className="px-2 py-0.5 bg-success-soft text-success text-[10px] uppercase rounded border border-success/20 !font-bold shadow-sm">Active</span>}
-                                        </h4>
-                                        <p className="text-xs text-muted">
-                                            Next Sequence: <span className="!font-bold text-heading bg-background px-1.5 py-0.5 rounded border border-border">#{book?.billNumber || "N/A"}</span>
-                                        </p>
-                                    </div>
-                                    <div className="flex items-center gap-2 shrink-0 w-full md:w-auto flex-wrap sm:flex-nowrap">
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            leftIcon={<Edit size={14} />}
-                                            onClick={() => handleOpenEdit(book)}
-                                        >
-                                            Edit
-                                        </Button>
+                    ) :
+                        isLoading ? (
+                            <div className="flex items-center gap-2 text-sm text-muted">
+                                <Loader2 className="animate-spin" size={16} /> Loading bill books...
+                            </div>
+                        ) : billBooks?.length === 0 ? (
+                            <p className="text-sm text-muted">No bill books found for this academic year.</p>
+                        ) : (
+                            <div className="flex flex-col gap-3 overflow-y-auto max-h-[350px] md:max-h-[500px] pr-2 custom-scrollbar">
+                                {billBooks?.map((book: any) => (
+                                    <div key={book._id} className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-0 p-3 border border-border rounded-lg bg-surface transition-colors hover:border-primary/30 shadow-sm">
+                                        <div className="flex flex-col gap-1">
+                                            <h4 className="!font-semibold text-heading text-sm flex items-center gap-2">
+                                                {book.bookName}
+                                                {book.isActive && <span className="px-2 py-0.5 bg-success-soft text-success text-[10px] uppercase rounded border border-success/20 !font-bold shadow-sm">Active</span>}
+                                            </h4>
+                                            <p className="text-xs text-muted">
+                                                Next Sequence: <span className="!font-bold text-heading bg-background px-1.5 py-0.5 rounded border border-border">#{book?.billNumber || "N/A"}</span>
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-2 shrink-0 w-full md:w-auto flex-wrap sm:flex-nowrap">
+                                            {canUpdate && (
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    leftIcon={<Edit size={14} />}
+                                                    onClick={() => handleOpenEdit(book)}
+                                                >
+                                                    Edit
+                                                </Button>
+                                            )}
 
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            leftIcon={<List size={14} />}
-                                            onClick={() => setSelectedBookForRecords(book)}
-                                        >
-                                            Records
-                                        </Button>
-
-                                        {/* DELETE BUTTON (Hidden if active) */}
-                                        {!book.isActive && (
                                             <Button
-                                                variant="danger"
+                                                variant="outline"
                                                 size="sm"
-                                                onClick={() => handleDelete(book._id)}
-                                                isLoading={deletingId === book._id}
-                                                className="px-2 bg-danger-soft text-danger hover:bg-danger/20 border-danger/20"
-                                                title="Delete Bill Book"
+                                                leftIcon={<List size={14} />}
+                                                onClick={() => setSelectedBookForRecords(book)}
                                             >
-                                                <Trash2 size={16} />
+                                                Records
                                             </Button>
-                                        )}
+
+                                            {/* DELETE BUTTON (Hidden if active) */}
+                                            {(!book.isActive && canDelete) && (
+                                                <Button
+                                                    variant="danger"
+                                                    size="sm"
+                                                    onClick={() => handleDelete(book._id)}
+                                                    isLoading={deletingId === book._id}
+                                                    className="px-2 bg-danger-soft text-danger hover:bg-danger/20 border-danger/20"
+                                                    title="Delete Bill Book"
+                                                >
+                                                    <Trash2 size={16} />
+                                                </Button>
+                                            )}
+                                        </div>
                                     </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
+                                ))}
+                            </div>
+                        )}
                 </CardContent>
             </Card>
 
@@ -332,9 +360,9 @@ export default function BillBookConfig() {
                                 checked={editForm.isActive}
                                 onChange={(checked) => setEditForm({ ...editForm, isActive: checked })}
                                 label="Active Status"
-                                // description={editForm.isActive
-                                //     ? "This is the current active book."
-                                //     : "Activating this will deactivate the current active book."}
+                            // description={editForm.isActive
+                            //     ? "This is the current active book."
+                            //     : "Activating this will deactivate the current active book."}
                             />
                         </div>
                     </div>

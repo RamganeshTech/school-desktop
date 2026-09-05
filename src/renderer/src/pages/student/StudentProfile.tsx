@@ -1,5 +1,5 @@
 // src/renderer/src/features/students/pages/StudentProfile.tsx
-import { useRoleCheck } from '@renderer/hooks/useRoleCheck'
+// import { useRoleCheck } from '@renderer/hooks/useRoleCheck'
 import { Button } from '@renderer/shared/ui/Button'
 import { Input } from '@renderer/shared/ui/Input'
 import { Label } from '@renderer/shared/ui/Label'
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import AdmissionFormCompo, { AdmissionFormData } from '../admission/AdmissionFormCompo'
 import { DocumentAttachment } from '@renderer/shared/components/DocumentAttachment'
+import { authStore } from '@renderer/state/authStore'
 
 // ==========================================
 // Types (mirror src/main/db/repositories/studentRepo.ts)
@@ -204,9 +205,14 @@ const EditableField: React.FC<EditableFieldProps> = ({
 export default function StudentProfile() {
     const { studentId } = useParams()
     const navigate = useNavigate()
-    const { isAdmin, isCorrespondent, isPrincipal, isAccountant, isTeacher } = useRoleCheck()
-    const canEdit = isAdmin || isCorrespondent || isAccountant || isTeacher || isPrincipal
-    const canDeleteDocument = isAdmin || isCorrespondent || isAccountant || isTeacher || isPrincipal
+    // const { isAdmin, isCorrespondent, isPrincipal, isAccountant, isTeacher } = useRoleCheck()
+    // const canUpdate = isAdmin || isCorrespondent || isAccountant || isTeacher || isPrincipal
+    // const canDelete = isAdmin || isCorrespondent || isAccountant || isTeacher || isPrincipal
+
+    // Strict store-based permissions
+    const canUpdate = authStore.can('studentMain', 'update')
+    const canDelete = authStore.can('studentMain', 'delete')
+
 
     // --- Data state ---
     const [student, setStudent] = useState<StudentData | null>(null)
@@ -543,7 +549,7 @@ export default function StudentProfile() {
                             </Button>
                         </>
                     ) : (
-                        canEdit && (
+                        canUpdate && (
                             <Button variant="primary" size="sm" onClick={() => setIsEditing(true)} leftIcon={<Pencil size={16} />}>
                                 Edit
                             </Button>
@@ -735,7 +741,7 @@ export default function StudentProfile() {
 
                 {activeTab === 'documents' && (
                     <div className="flex flex-col gap-8 w-full">
-                        {canEdit && (
+                        {canUpdate && (
                             <section>
                                 <h3 className="text-sm !font-bold text-primary border-b border-border pb-1.5 !mb-4 uppercase tracking-wider flex items-center gap-2">
                                     <UploadCloud size={16} /> Upload New Documents
@@ -815,7 +821,7 @@ export default function StudentProfile() {
                                                         <a href={doc.url} target="_blank" rel="noreferrer">
                                                             <img src={doc.url} alt={doc.originalName || 'document'} className="w-full h-full object-cover" />
                                                         </a>
-                                                        {canDeleteDocument && (
+                                                        {canDelete && (
                                                             <button
                                                                 onClick={() => handleDocumentDelete(doc.key)}
                                                                 disabled={deletingDocKey === doc.key}
@@ -840,46 +846,6 @@ export default function StudentProfile() {
                                             <p className="text-xs !font-bold text-muted uppercase tracking-wider mb-3">PDF Documents</p>
                                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                                                 {pdfDocuments.map((doc, index) => (
-                                                    // <div
-                                                    //     key={doc.key || index}
-                                                    //     className="group flex items-center justify-between bg-surface border border-border rounded-xl p-3 hover:shadow-sm hover:border-danger/40 transition-all"
-                                                    // >
-                                                    //     <a
-                                                    //         href={doc.url}
-                                                    //         target="_blank"
-                                                    //         rel="noreferrer"
-                                                    //         className="flex items-center gap-3 overflow-hidden flex-1 cursor-pointer"
-                                                    //     >
-                                                    //         <div className="w-10 h-10 rounded-lg bg-danger-soft text-danger flex items-center justify-center shrink-0">
-                                                    //             <FileText size={20} />
-                                                    //         </div>
-                                                    //         <div className="flex flex-col min-w-0 pr-2">
-                                                    //             <span className="text-sm !font-semibold text-foreground truncate" title={doc.originalName || 'Uploaded Document'}>
-                                                    //                 {doc.originalName || `PDF Document ${index + 1}`}
-                                                    //             </span>
-                                                    //             <span className="text-[10px] text-muted">
-                                                    //                 {doc.uploadedAt ? new Date(doc.uploadedAt).toLocaleDateString() : 'Record File'}
-                                                    //             </span>
-                                                    //         </div>
-                                                    //     </a>
-
-                                                    //     {canDeleteDocument && (
-                                                    //         <button
-                                                    //             onClick={() => handleDocumentDelete(doc.key)}
-                                                    //             disabled={deletingDocKey === doc.key}
-                                                    //             className="w-8 h-8 rounded-full bg-background flex items-center justify-center text-muted hover:bg-danger-soft hover:text-danger transition-colors shrink-0"
-                                                    //             title="Delete Document"
-                                                    //         >
-                                                    //             {deletingDocKey === doc.key ? (
-                                                    //                 <Loader2 className="animate-spin" size={12} />
-                                                    //             ) : (
-                                                    //                 <Trash2 size={12} />
-                                                    //             )}
-                                                    //         </button>
-                                                    //     )}
-                                                    // </div>
-
-
                                                     <div 
                                                         key={doc.key || index} 
                                                         className="flex items-center gap-2 group"
@@ -894,7 +860,7 @@ export default function StudentProfile() {
                                                         </div>
 
                                                         {/* Delete Button */}
-                                                        {canDeleteDocument && (
+                                                        {canDelete && (
                                                             <button
                                                                 onClick={() => handleDocumentDelete(doc.key)}
                                                                 disabled={deletingDocKey === doc.key}
@@ -926,7 +892,7 @@ export default function StudentProfile() {
                             mode="view"
                             studentId={studentId}
                             enableLinking={true}
-                            canEdit={canEdit}
+                            canEdit={canUpdate}
                             onSubmit={handleUpdateAdmissionForm}
                             isSubmitting={isSubmittingAdmission}
                             onLinkSuccess={() => loadStudent()} // Refresh student profile when linked

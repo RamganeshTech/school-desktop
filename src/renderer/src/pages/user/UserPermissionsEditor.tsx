@@ -1,9 +1,13 @@
-import  { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { 
-    ArrowLeft, Shield, Loader2, Users, LayoutGrid, 
-    UserCircle, FileText, Wallet, Settings, BookOpen, 
-    UserPlus, Receipt, ShieldCheck, Box, Check
+import {
+    ArrowLeft, Shield, Loader2, Users, LayoutGrid,
+    UserCircle, FileText, Wallet, Settings, BookOpen,
+    UserPlus, ShieldCheck, Box, Check,
+    Building2,
+    Route,
+    Bus,
+    ReceiptText
 } from 'lucide-react'
 
 import { Button } from '@renderer/shared/ui/Button'
@@ -11,16 +15,20 @@ import { toast } from '@renderer/shared/ui/ToastContext'
 
 // --- 1. Strict Types & Constants ---
 export const PERMISSION_MODULES = [
-    'classes',
-    'sections',
-    'studentMain',
-    'studentRecord',
-    'feeCollection',
-    'feeStructureConfig',
-    'financeLedger',
-    'admission',
-    'billBook',
-    'users'
+    "school",
+    "classes",
+    "sections",
+    "studentMain",
+    "studentRecord",
+    "feeCollection",
+    "feeStructureConfig",
+    "financeLedger",
+    "admission",
+    "admissionBook",
+    "billBook",
+    "users",
+    "bus",
+    "busRoute",
 ] as const
 
 export type PermissionModule = (typeof PERMISSION_MODULES)[number]
@@ -47,6 +55,7 @@ const formatActionName = (action: string) => {
 
 const getModuleIcon = (mod: string) => {
     switch (mod) {
+        case 'school':return <Building2 size={16} />
         case 'classes': return <Users size={16} />
         case 'sections': return <LayoutGrid size={16} />
         case 'studentMain': return <UserCircle size={16} />
@@ -55,8 +64,10 @@ const getModuleIcon = (mod: string) => {
         case 'feeStructureConfig': return <Settings size={16} />
         case 'financeLedger': return <BookOpen size={16} />
         case 'admission': return <UserPlus size={16} />
-        case 'billBook': return <Receipt size={16} />
+        case 'billBook': return <ReceiptText size={16} />
         case 'users': return <ShieldCheck size={16} />
+        case 'bus': return <Bus size={16} />
+        case 'busRoute': return <Route size={16} />
         default: return <Box size={16} />
     }
 }
@@ -76,7 +87,7 @@ export default function UserPermissionsEditor() {
 
     const [userName, setUserName] = useState<string>('')
     const [permissions, setPermissions] = useState<PermissionsMap>(generateEmptyPermissions())
-    
+
     const [isLoading, setIsLoading] = useState(true)
     const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
     const isFirstRender = useRef(true)
@@ -89,7 +100,7 @@ export default function UserPermissionsEditor() {
             if (res) {
                 setUserName(res.userName)
                 setPermissions({ ...generateEmptyPermissions(), ...(res.permissions || {}) })
-                
+
                 // Allow state to settle before enabling auto-save observer
                 setTimeout(() => { isFirstRender.current = false }, 200)
             } else {
@@ -179,12 +190,12 @@ export default function UserPermissionsEditor() {
 
     return (
         <div className="w-full h-full flex flex-col bg-surface overflow-hidden">
-            
+
             {/* --- HEADER --- */}
             <header className="shrink-0 px-6 py-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between bg-surface shadow-sm z-10 gap-4">
                 <div className="flex items-center gap-4">
-                    <button 
-                        onClick={() => navigate(-1)} 
+                    <button
+                        onClick={() => navigate(-1)}
                         className="w-8 h-8 cursor-pointer flex items-center justify-center rounded-full bg-background border border-border text-muted hover:text-primary hover:border-primary/40 transition-colors"
                     >
                         <ArrowLeft size={16} />
@@ -197,7 +208,7 @@ export default function UserPermissionsEditor() {
                         <p className="text-sm text-muted mt-0.5">Editing access rights for <span className="!font-bold text-primary">{userName}</span></p>
                     </div>
                 </div>
-                
+
                 <div className="flex items-center gap-4">
                     <div className="flex items-center gap-2 border-r border-border pr-4">
                         <span className="text-[10px] !font-bold text-muted uppercase tracking-wider">Global:</span>
@@ -208,7 +219,7 @@ export default function UserPermissionsEditor() {
                             Clear All
                         </Button>
                     </div>
-                    
+
                     {/* Auto-Save Status Indicator */}
                     <div className="flex items-center justify-end min-w-[80px]">
                         {saveStatus === 'saving' && (
@@ -233,14 +244,14 @@ export default function UserPermissionsEditor() {
             {/* --- MAIN GRID --- */}
             <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 max-w-full">
-                    
+
                     {PERMISSION_MODULES.map((mod) => {
                         const modPerms = permissions[mod]
                         const isAllChecked = modPerms.create && modPerms.update && modPerms.delete && modPerms.get
 
                         return (
                             <div key={mod} className="bg-surface border border-border rounded-xl shadow-sm flex flex-col transition-all hover:border-primary/30 hover:shadow-md">
-                                
+
                                 {/* Card Header */}
                                 <div className="flex items-center justify-between p-4 border-b border-border rounded-t-xl">
                                     <div className="flex items-center gap-2.5">
@@ -269,12 +280,12 @@ export default function UserPermissionsEditor() {
                                             <span className="text-xs !font-semibold text-muted group-hover:text-heading transition-colors">
                                                 {formatActionName(action)}
                                             </span>
-                                            
+
                                             {/* Custom Toggle Switch */}
                                             <label className="relative inline-flex items-center cursor-pointer">
-                                                <input 
-                                                    type="checkbox" 
-                                                    className="sr-only peer" 
+                                                <input
+                                                    type="checkbox"
+                                                    className="sr-only peer"
                                                     checked={modPerms[action]}
                                                     onChange={() => handleToggle(mod, action)}
                                                 />

@@ -9,7 +9,7 @@ export interface SubMenuItem {
 
 export interface MenuItem {
   name: string
-  path: string
+  path?: string
   icon: LucideIcon
   subMenu?: SubMenuItem[]
 }

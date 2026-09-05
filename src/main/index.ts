@@ -45,118 +45,273 @@ function createWindow(): void {
 
   // Read the icon as a base64 string so it can render securely inside the data URI
   // const iconBase64 = `data:image/png;base64,${fs.readFileSync(icon).toString('base64')}`
-  const iconBase64 = `data:image/png;base64,${fs.readFileSync(appLogo).toString('base64')}`
+  // const iconBase64 = `data:image/png;base64,${fs.readFileSync(appLogo).toString('base64')}`
 
-  const splashHtml = `data:text/html;charset=utf-8,${encodeURIComponent(`
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-      <style>
-        body { 
-          margin: 0; 
-          background: transparent; 
-          display: flex; 
-          justify-content: center; 
-          align-items: center; 
-          height: 100vh; 
-          overflow: hidden; 
-          font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; 
-        }
-        .card { 
-          background: #ffffff; 
-          width: 95%; 
-          height: 95%; 
-          border-radius: 24px; 
-          display: flex; 
-          flex-direction: column; 
-          justify-content: center; 
-          align-items: center; 
-          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); 
-          border: 1px solid #e2e8f0;
-          position: relative;
-          overflow: hidden;
-        }
-        /* Sleek blue accent line across the top */
-        .card::before {
-          content: '';
-          position: absolute;
-          top: 0; left: 0; right: 0;
-          height: 6px;
-          background: linear-gradient(90deg, #3b82f6, #60a5fa, #93c5fd);
-        }
-        .logo-container {
-          width: 85px;
-          height: 85px;
-          background: #ffffff;
-          border-radius: 22px;
-          box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.15), 0 8px 10px -6px rgba(59, 130, 246, 0.1);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin-bottom: 24px;
-          padding: 12px;
-          border: 1px solid #eff6ff;
-          animation: float 3s ease-in-out infinite;
-        }
-        .logo {
-          width: 100%;
-          height: 100%;
-          object-fit: contain;
-        }
-        .title { 
-          color: #0f172a; 
-          font-size: 26px; 
-          font-weight: 800; 
-          margin: 0 0 8px 0; 
-          letter-spacing: -0.5px; 
-        }
-        .subtitle { 
-          color: #64748b; 
-          font-size: 14px; 
-          margin: 0; 
-          font-weight: 500; 
-        }
-        /* Modern indeterminate progress bar */
-        .progress-container {
-          width: 220px;
-          height: 4px;
-          background: #f1f5f9;
-          border-radius: 4px;
-          margin-top: 35px;
-          overflow: hidden;
-          position: relative;
-        }
-        .progress-bar {
-          position: absolute;
-          top: 0; left: 0;
-          height: 100%;
-          width: 40%;
-          background: #2563eb;
-          border-radius: 4px;
-          animation: slide 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
-        }
+  // const splashHtml = `data:text/html;charset=utf-8,${encodeURIComponent(`
+  //   <!DOCTYPE html>
+  //   <html lang="en">
+  //   <head>
+  //     <style>
+  //       body { 
+  //         margin: 0; 
+  //         background: transparent; 
+  //         display: flex; 
+  //         justify-content: center; 
+  //         align-items: center; 
+  //         height: 100vh; 
+  //         overflow: hidden; 
+  //         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; 
+  //       }
+  //       .card { 
+  //         background: #ffffff; 
+  //         width: 95%; 
+  //         height: 95%; 
+  //         border-radius: 24px; 
+  //         display: flex; 
+  //         flex-direction: column; 
+  //         justify-content: center; 
+  //         align-items: center; 
+  //         box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); 
+  //         border: 1px solid #e2e8f0;
+  //         position: relative;
+  //         overflow: hidden;
+  //       }
+  //       /* Sleek blue accent line across the top */
+  //       .card::before {
+  //         content: '';
+  //         position: absolute;
+  //         top: 0; left: 0; right: 0;
+  //         height: 6px;
+  //         background: linear-gradient(90deg, #3b82f6, #60a5fa, #93c5fd);
+  //       }
+  //       .logo-container {
+  //         width: 85px;
+  //         height: 85px;
+  //         background: #ffffff;
+  //         border-radius: 22px;
+  //         box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.15), 0 8px 10px -6px rgba(59, 130, 246, 0.1);
+  //         display: flex;
+  //         align-items: center;
+  //         justify-content: center;
+  //         margin-bottom: 24px;
+  //         padding: 12px;
+  //         border: 1px solid #eff6ff;
+  //         animation: float 3s ease-in-out infinite;
+  //       }
+  //       .logo {
+  //         width: 100%;
+  //         height: 100%;
+  //         object-fit: contain;
+  //       }
+  //       .title { 
+  //         color: #0f172a; 
+  //         font-size: 26px; 
+  //         font-weight: 800; 
+  //         margin: 0 0 8px 0; 
+  //         letter-spacing: -0.5px; 
+  //       }
+  //       .subtitle { 
+  //         color: #64748b; 
+  //         font-size: 14px; 
+  //         margin: 0; 
+  //         font-weight: 500; 
+  //       }
+  //       /* Modern indeterminate progress bar */
+  //       .progress-container {
+  //         width: 220px;
+  //         height: 4px;
+  //         background: #f1f5f9;
+  //         border-radius: 4px;
+  //         margin-top: 35px;
+  //         overflow: hidden;
+  //         position: relative;
+  //       }
+  //       .progress-bar {
+  //         position: absolute;
+  //         top: 0; left: 0;
+  //         height: 100%;
+  //         width: 40%;
+  //         background: #2563eb;
+  //         border-radius: 4px;
+  //         animation: slide 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+  //       }
         
       
-        @keyframes slide {
-          0% { left: -40%; }
-          100% { left: 100%; }
-        }
-      </style>
-    </head>
-    <body>
-      <div class="card">
-        <div class="logo-container">
-          <img src="${iconBase64}" class="logo" alt="Logo" />
-        </div>
-        <h1 class="title">DailyGrades Offline</h1>
-        <p class="subtitle">Starting secure local environment...</p>
-        <div class="progress-container">
-          <div class="progress-bar"></div>
-        </div>
+  //       @keyframes slide {
+  //         0% { left: -40%; }
+  //         100% { left: 100%; }
+  //       }
+  //     </style>
+  //   </head>
+  //   <body>
+  //     <div class="card">
+  //       <div class="logo-container">
+  //         <img src="${iconBase64}" class="logo" alt="Logo" />
+  //       </div>
+  //       <h1 class="title">DailyGrades Offline</h1>
+  //       <p class="subtitle">Starting secure local environment...</p>
+  //       <div class="progress-container">
+  //         <div class="progress-bar"></div>
+  //       </div>
+  //     </div>
+  //   </body>
+  //   </html>
+  // `)}`
+
+
+  const iconBase64 = `data:image/png;base64,${fs.readFileSync(appLogo).toString('base64')}`
+
+const splashHtml = `data:text/html;charset=utf-8,${encodeURIComponent(`
+  <!DOCTYPE html>
+  <html lang="en">
+  <head>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: transparent;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        overflow: hidden;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+
+      .card {
+        background: #ffffff;
+        width: 95%;
+        height: 95%;
+        border-radius: 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        box-shadow: 0 20px 40px -12px rgba(200, 16, 46, 0.15);
+        border: 1px solid #e5e7eb;
+        position: relative;
+        overflow: hidden;
+        opacity: 0;
+        animation: fadeIn 0.4s ease-out forwards;
+      }
+
+      /* Signature red accent line */
+      .card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #c8102e, #e11d48, #f472b6);
+      }
+
+      .logo-container {
+        width: 80px;
+        height: 80px;
+        background: #ffffff;
+        border-radius: 18px;
+        box-shadow: 0 8px 20px -6px rgba(200, 16, 46, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 22px;
+        padding: 12px;
+        border: 1px solid #fef2f2;
+      }
+
+      .logo {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      .title {
+        color: #1a1a1a;
+        font-size: 24px;
+        font-weight: 600;
+        margin: 0 0 6px 0;
+        letter-spacing: -0.3px;
+      }
+
+      .subtitle {
+        color: #6b6b6b;
+        font-size: 13px;
+        margin: 0;
+        font-weight: 500;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 14px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #fef2f2;
+        border: 1px solid #fecdd3;
+        font-size: 11px;
+        font-weight: 500;
+        color: #c8102e;
+        letter-spacing: 0.3px;
+        text-transform: uppercase;
+      }
+
+      .badge-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #10b981;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+      }
+
+      .progress-container {
+        width: 200px;
+        height: 3px;
+        background: #f1f5f9;
+        border-radius: 4px;
+        margin-top: 28px;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .progress-bar {
+        position: absolute;
+        top: 0; left: 0;
+        height: 100%;
+        width: 35%;
+        background: #c8102e;
+        border-radius: 4px;
+        animation: slide 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; transform: scale(0.98); }
+        to { opacity: 1; transform: scale(1); }
+      }
+
+      @keyframes slide {
+        0% { left: -35%; }
+        100% { left: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="logo-container">
+        <img src="${iconBase64}" class="logo" alt="Logo" />
       </div>
-    </body>
-    </html>
-  `)}`
+      <h1 class="title">DailyGrades</h1>
+      <p class="subtitle">Starting secure local environment...</p>
+      <div class="badge">
+        <span class="badge-dot"></span>
+        Offline Mode
+      </div>
+      <div class="progress-container">
+        <div class="progress-bar"></div>
+      </div>
+    </div>
+  </body>
+  </html>
+`)}`
 
   splashWindow.loadURL(splashHtml)
 

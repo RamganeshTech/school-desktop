@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, Outlet, useLocation } from 'react-router-dom';
-import { Loader2, Bus, Filter, Plus, X, Search, Circle, Eye, Trash2 } from 'lucide-react';
+import { Loader2, Bus, Filter, Plus, X, Search, Circle, Eye, Trash2, Lock } from 'lucide-react';
 
 // UI Components
 import { Button } from '../../shared/ui/Button'; // Adjust path
@@ -13,6 +13,7 @@ import { toast } from '../../shared/ui/ToastContext';
 import useDebounce from '../../hooks/useDebounce';
 import BusCreateModel from './BusCreateModel';
 import { TableContainer, TBody, Td, Th, THead, Tr } from '@renderer/shared/ui/Table';
+import { authStore } from '@renderer/state/authStore';
 
 export default function BusMain() {
     const navigate = useNavigate();
@@ -39,8 +40,14 @@ export default function BusMain() {
 
     // Desktop apps typically run with full admin privileges locally,
     // but you can reconnect your role check here if your desktop app supports multi-user login.
-    const canCreate = true;
-    const canDelete = true;
+    // const canCreate = true;
+    // const canDelete = true;
+
+
+    // 🌟 Strict Store-Based Permissions
+    const canGet = authStore.can('bus', 'get');
+    const canCreate = authStore.can('bus', 'create');
+    const canDelete = authStore.can('bus', 'delete');
 
     // --- 1. Initialization (Get School ID from Desktop Storage) ---
     // --- 1. Initialization (Get School ID) ---
@@ -64,6 +71,12 @@ export default function BusMain() {
     // --- 2. Data Fetching via IPC ---
     const fetchBuses = useCallback(async () => {
         if (!schoolId) return;
+
+
+        if (!authStore.can('bus', 'get')) {
+            setIsLoading(false);
+            return;
+        }
 
         setIsLoading(true);
         setIsError(false);
@@ -279,7 +292,20 @@ export default function BusMain() {
                             </tr>
                         </THead>
                         <TBody>
-                            {isLoading ? (
+                            {!canGet ? (
+                                <tr>
+                                    <td colSpan={7} className="py-24">
+                                        <div className="flex flex-col items-center justify-center text-center text-muted w-full mx-auto">
+                                            <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center mb-4 shadow-sm">
+                                                <Lock size={28} className="opacity-50" />
+                                            </div>
+                                            <p className="!font-bold text-heading text-lg !mb-1">Access Restricted</p>
+                                            <p className="text-sm">You do not have permission to view the fleet directory.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ) :
+                            isLoading ? (
                                 <tr>
                                     <td colSpan={7} className="py-16 text-center">
                                         <div className="flex flex-col items-center justify-center">

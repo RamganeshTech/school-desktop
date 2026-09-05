@@ -4,8 +4,9 @@ import { Button } from '@renderer/shared/ui/Button'
 import { Input } from '@renderer/shared/ui/Input'
 import { toast } from '@renderer/shared/ui/ToastContext'
 import { SearchSelect } from '@renderer/shared/ui/SearchSelect'
-import { useRoleCheck } from '@renderer/hooks/useRoleCheck'
-import { Loader2, Pencil, CheckCircle, XCircle } from 'lucide-react'
+// import { useRoleCheck } from '@renderer/hooks/useRoleCheck'
+import { Loader2, Pencil, CheckCircle, XCircle, Lock } from 'lucide-react'
+import { authStore } from '@renderer/state/authStore'
 
 // --- Interfaces ---
 export interface AdmissionFormData {
@@ -45,7 +46,10 @@ export default function AdmissionFormCompo({
     onLinkSuccess,
     showHeading = false
 }: AdmissionFormCompoProps) {
-    const { isParent } = useRoleCheck()
+    // const { isParent } = useRoleCheck()
+
+    const canGet = authStore.can('admission', 'get')
+    const canUpdate = authStore.can('admission', 'update')
 
     // --- State Management ---
     const [currentMode, setCurrentMode] = useState<'create' | 'view' | 'edit'>(initialMode)
@@ -68,6 +72,12 @@ export default function AdmissionFormCompo({
 
     // --- Initialization & Data Fetching ---
     const loadInitialData = async () => {
+
+        if (!authStore.can('admission', 'get')) {
+            setIsFetchingForm(false)
+            return
+        }
+
         try {
             // 1. Get School Info
             const school = await window.api.school.getCurrent()
@@ -174,6 +184,19 @@ export default function AdmissionFormCompo({
         )
     }
 
+    if (!canGet) {
+        return (
+            <div className="w-full h-full flex flex-col items-center justify-center text-center text-muted py-16">
+                <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center mb-4 shadow-sm">
+                    <Lock size={28} className="opacity-50" />
+                </div>
+                <p className="!font-bold text-heading text-lg mb-1">Access Restricted</p>
+                <p className="text-sm">You do not have permission to view this admission form.</p>
+            </div>
+        )
+    }
+
+
     // ==========================================
     // RENDER: LINKING SECTION
     // ==========================================
@@ -212,7 +235,7 @@ export default function AdmissionFormCompo({
     if (currentMode === 'view') {
         return (
             <div className="flex flex-col gap-6 w-full animate-in fade-in duration-300">
-                {(!isParent && !formData?.studentId) && renderLinkingSection()}
+                {(!formData?.studentId) && renderLinkingSection()}
 
                 {fetchedForm && (
                     <>
@@ -234,7 +257,7 @@ export default function AdmissionFormCompo({
                             </div>
 
                             <div className="flex items-center gap-2 w-full sm:w-auto bg-surface-raised p-1.5 rounded-lg border border-border">
-                                {onUpdateStatus && formData.status !== 'Rejected' && (
+                                {onUpdateStatus && formData.status !== 'Rejected' && canUpdate && (
                                     <Button variant="ghost" size="sm" 
                                     leftIcon={<XCircle size={14} className="mr-1.5 text-danger" />}
                                     onClick={() => onUpdateStatus('Rejected')} isLoading={isUpdatingStatus}
@@ -242,7 +265,7 @@ export default function AdmissionFormCompo({
                                          Reject
                                     </Button>
                                 )}
-                                {onUpdateStatus && formData.status !== 'Approved' && (
+                                {onUpdateStatus && formData.status !== 'Approved' && canUpdate && (
                                     <Button variant="ghost" size="sm" onClick={() => onUpdateStatus('Approved')}
                                     
                                     leftIcon={<CheckCircle size={14} className="mr-1.5 text-success" />}
@@ -316,7 +339,7 @@ export default function AdmissionFormCompo({
                 </div>
             )}
 
-            {(!isParent && !formData?.studentId) && renderLinkingSection()}
+            {(!formData?.studentId) && renderLinkingSection()}
 
             {!showHeading && (
                 <div className="flex justify-between items-center bg-surface p-4 rounded-xl border border-border shadow-sm">

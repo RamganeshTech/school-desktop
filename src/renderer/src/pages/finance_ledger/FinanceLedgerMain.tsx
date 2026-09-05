@@ -1,10 +1,11 @@
 import React, { useState, useCallback, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { 
-    BookOpen, Filter, X, Receipt, ArrowUp, ArrowDown, 
-    Banknote, Smartphone, FileSignature, Landmark, 
-    AlertTriangle, Loader2, Info, Paperclip, FileText, 
-    Image as ImageIcon, Calendar, User
+import {
+    BookOpen, Filter, X, Receipt, ArrowUp, ArrowDown,
+    Banknote, Smartphone, FileSignature, Landmark,
+    AlertTriangle, Loader2, Info, Paperclip, FileText,
+    Image as ImageIcon, Calendar, User,
+    Lock
 } from 'lucide-react'
 
 import { Input } from '@renderer/shared/ui/Input'
@@ -16,6 +17,7 @@ import { toast } from '@renderer/shared/ui/ToastContext'
 import useDebounce from '@renderer/hooks/useDebounce'
 import { getAcademicYears } from '@renderer/lib/getAcademicYears'
 import { Label } from '@renderer/shared/ui/Label'
+import { authStore } from '@renderer/state/authStore'
 
 const TXN_TYPES = [
     { label: 'All Types', value: '' },
@@ -39,7 +41,7 @@ const STATUS_OPTIONS = [
 export default function FinanceLedgerMain() {
     // const navigate = useNavigate()
     const [searchParams, setSearchParams] = useSearchParams()
-    
+
     // --- States ---
     const [schoolId, setSchoolId] = useState<string | null>(null)
     const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false)
@@ -54,6 +56,8 @@ export default function FinanceLedgerMain() {
         fromDate: '',
         toDate: ''
     })
+
+    const canGet = authStore.can('financeLedger', 'get')
 
     const debouncedSearch = useDebounce(filters.search, 500)
 
@@ -83,6 +87,12 @@ export default function FinanceLedgerMain() {
     // --- IPC Fetching Logic ---
     const fetchTransactions = useCallback(async (currentPage = 1, isAppend = false) => {
         if (!schoolId) return
+
+        if (!authStore.can('financeLedger', 'get')) {
+            setIsListLoading(false)
+            setIsFetchingNextPage(false)
+            return
+        }
 
         isAppend ? setIsFetchingNextPage(true) : setIsListLoading(true)
         try {
@@ -123,7 +133,7 @@ export default function FinanceLedgerMain() {
         fetchTransactions(1, false)
     }, [fetchTransactions])
 
-      const handleCloseModal = () => {
+    const handleCloseModal = () => {
         setIsModalOpen(false)
         if (searchParams.has('ledgerId')) {
             searchParams.delete('ledgerId')
@@ -134,6 +144,13 @@ export default function FinanceLedgerMain() {
 
     // Fetch Single Details
     const fetchSingleTransaction = useCallback(async (id: string) => {
+
+        if (!authStore.can('financeLedger', 'get')) {
+            setIsSingleLoading(false)
+            handleCloseModal()
+            return
+        }
+
         setIsSingleLoading(true)
         try {
             const res = await window.api.financeLedger.getById(id)
@@ -183,7 +200,7 @@ export default function FinanceLedgerMain() {
         setSearchParams({ ledgerId: id })
     }
 
-  
+
 
     // --- UI Helpers ---
     const renderPaymentIcon = (mode?: string | null) => {
@@ -255,72 +272,94 @@ export default function FinanceLedgerMain() {
 
                 {/* 80% RIGHT: TABLE LIST PANE */}
                 <main className="flex-1 w-full lg:w-[80%] px-2 lg:px-6 py-3 flex flex-col overflow-hidden bg-background">
-                    {isListLoading ? (
-                        <div className="flex flex-1 justify-center items-center">
-                            <Loader2 className="animate-spin text-primary" size={32} />
-                        </div>
-                    ) : transactions.length === 0 ? (
-                        <div className="flex flex-1 flex-col items-center justify-center text-muted">
-                            <Receipt size={48} className="opacity-30 mb-4" />
-                            <h2 className="text-lg !font-bold text-foreground">No Ledger Records Found</h2>
-                            <p className="text-sm mt-1 text-center">Adjust your filters to see more results.</p>
-                        </div>
-                    ) : (
-                        <TableContainer onScroll={handleScroll} className="h-full custom-scrollbar overscroll-none">
-                            <THead className="sticky top-0 z-10 shadow-sm border-b border-border">
-                                <tr>
-                                    <Th>S.No</Th>
-                                    <Th>Ref No</Th>
-                                    <Th>Date</Th>
-                                    <Th>Type</Th>
-                                    <Th>Mode</Th>
-                                    <Th className="text-right">Amount</Th>
-                                    <Th className="text-center pr-6">Action</Th>
-                                </tr>
-                            </THead>
-                            <TBody>
-                                {transactions.map((txn, idx) => (
-                                    <Tr key={txn._id} className="hover:bg-primary-soft/20 transition-colors">
-                                        <Td className="!font-medium whitespace-nowrap text-muted">{idx + 1}</Td>
-                                        <Td className="!font-medium whitespace-nowrap text-muted">{txn.referenceNo || "N/A"}</Td>
-                                        <Td className="whitespace-nowrap !font-medium text-foreground">
-                                            {new Date(txn.date).toLocaleDateString('en-GB')}
-                                        </Td>
-                                        <Td>
-                                            <span className={`px-2 py-1 text-[9px] rounded uppercase !font-bold tracking-wider inline-flex items-center gap-1.5 border ${txn.transactionType === 'CREDIT' ? 'bg-success/10 text-success border-success/20' : 'bg-danger/10 text-danger border-danger/20'}`}>
-                                                {txn.transactionType === 'CREDIT' ? <ArrowDown size={10} /> : <ArrowUp size={10} />}
-                                                {txn.transactionType}
-                                            </span>
-                                        </Td>
-                                        <Td>
-                                            <span className="flex items-center gap-1.5 text-[10px] !font-bold text-muted uppercase tracking-wider">
-                                                {renderPaymentIcon(txn.unifiedSourceDetails?.paymentMode)}
-                                                {txn.unifiedSourceDetails?.paymentMode?.replace(/_/g, ' ') || 'N/A'}
-                                            </span>
-                                        </Td>
-                                        <Td className={`text-right !font-bold whitespace-nowrap ${txn.status !== 'active' ? 'line-through opacity-50' : 'text-foreground'}`}>
-                                            ₹ {txn.amount?.toLocaleString('en-IN')}
-                                        </Td>
-                                        <Td>
-                                            <div className="flex items-center justify-end pr-2">
-                                                <Button variant="outline" size="sm" onClick={() => handleViewDetails(txn._id)}>
-                                                    View
-                                                </Button>
-                                            </div>
-                                        </Td>
-                                    </Tr>
-                                ))}
-                                {isFetchingNextPage && (
+                    {!canGet ? (
+                        <tr>
+                            <td colSpan={7} className="py-24">
+                                <div className="flex flex-col items-center justify-center text-center text-muted w-full mx-auto">
+                                    <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center mb-4 shadow-sm">
+                                        <Lock size={28} className="opacity-50" />
+                                    </div>
+                                    <p className="!font-bold text-heading text-lg mb-1">Access Restricted</p>
+                                    <p className="text-sm">You do not have permission to view the finance ledger.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    ) :
+                        isListLoading ? (
+                            // <div className="flex flex-1 justify-center items-center">
+                            //     <Loader2 className="animate-spin text-primary" size={32} />
+                            // </div>
+
+                            <tr>
+                                <td colSpan={7} className="py-20">
+                                    <div className="flex flex-col items-center justify-center w-full">
+                                        <Loader2 className="animate-spin text-primary mb-3" size={32} />
+                                        <p className="text-sm text-muted !font-medium">Loading ledger records...</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        ) : transactions.length === 0 ? (
+                            <div className="flex flex-1 flex-col items-center justify-center text-muted">
+                                <Receipt size={48} className="opacity-30 mb-4" />
+                                <h2 className="text-lg !font-bold text-foreground">No Ledger Records Found</h2>
+                                <p className="text-sm mt-1 text-center">Adjust your filters to see more results.</p>
+                            </div>
+                        ) : (
+                            <TableContainer onScroll={handleScroll} className="h-full custom-scrollbar overscroll-none">
+                                <THead className="sticky top-0 z-10 shadow-sm border-b border-border">
                                     <tr>
-                                        <td colSpan={7} className="py-6 text-center">
-                                            <Loader2 className="animate-spin text-primary mx-auto mb-2" size={20} />
-                                            <p className="text-xs text-muted">Loading older records...</p>
-                                        </td>
+                                        <Th>S.No</Th>
+                                        <Th>Ref No</Th>
+                                        <Th>Date</Th>
+                                        <Th>Type</Th>
+                                        <Th>Mode</Th>
+                                        <Th className="text-right">Amount</Th>
+                                        <Th className="text-center pr-6">Action</Th>
                                     </tr>
-                                )}
-                            </TBody>
-                        </TableContainer>
-                    )}
+                                </THead>
+                                <TBody>
+                                    {transactions.map((txn, idx) => (
+                                        <Tr key={txn._id} className="hover:bg-primary-soft/20 transition-colors">
+                                            <Td className="!font-medium whitespace-nowrap text-muted">{idx + 1}</Td>
+                                            <Td className="!font-medium whitespace-nowrap text-muted">{txn.referenceNo || "N/A"}</Td>
+                                            <Td className="whitespace-nowrap !font-medium text-foreground">
+                                                {new Date(txn.date).toLocaleDateString('en-GB')}
+                                            </Td>
+                                            <Td>
+                                                <span className={`px-2 py-1 text-[9px] rounded uppercase !font-bold tracking-wider inline-flex items-center gap-1.5 border ${txn.transactionType === 'CREDIT' ? 'bg-success/10 text-success border-success/20' : 'bg-danger/10 text-danger border-danger/20'}`}>
+                                                    {txn.transactionType === 'CREDIT' ? <ArrowDown size={10} /> : <ArrowUp size={10} />}
+                                                    {txn.transactionType}
+                                                </span>
+                                            </Td>
+                                            <Td>
+                                                <span className="flex items-center gap-1.5 text-[10px] !font-bold text-muted uppercase tracking-wider">
+                                                    {renderPaymentIcon(txn.unifiedSourceDetails?.paymentMode)}
+                                                    {txn.unifiedSourceDetails?.paymentMode?.replace(/_/g, ' ') || 'N/A'}
+                                                </span>
+                                            </Td>
+                                            <Td className={`text-right !font-bold whitespace-nowrap ${txn.status !== 'active' ? 'line-through opacity-50' : 'text-foreground'}`}>
+                                                ₹ {txn.amount?.toLocaleString('en-IN')}
+                                            </Td>
+                                            <Td>
+                                                <div className="flex items-center justify-end pr-2">
+                                                    <Button variant="outline" size="sm" onClick={() => handleViewDetails(txn._id)}>
+                                                        View
+                                                    </Button>
+                                                </div>
+                                            </Td>
+                                        </Tr>
+                                    ))}
+                                    {isFetchingNextPage && (
+                                        <tr>
+                                            <td colSpan={7} className="py-6 text-center">
+                                                <Loader2 className="animate-spin text-primary mx-auto mb-2" size={20} />
+                                                <p className="text-xs text-muted">Loading older records...</p>
+                                            </td>
+                                        </tr>
+                                    )}
+                                </TBody>
+                            </TableContainer>
+                        )}
                 </main>
             </div>
 
@@ -333,7 +372,7 @@ export default function FinanceLedgerMain() {
                         </div>
                     ) : (
                         <div className="flex flex-col gap-3 flex-1 overflow-y-auto custom-scrollbar pb-6 animate-in fade-in duration-200">
-                            
+
                             {/* Top Status & Amount Banner */}
                             <div className={`p-5 rounded-xl border relative overflow-hidden ${singleTxnData.status !== 'active' ? 'bg-surface border-border opacity-70' : singleTxnData.transactionType === 'CREDIT' ? 'bg-success/5 border-success/20' : 'bg-danger/5 border-danger/20'}`}>
                                 <div className="flex justify-between items-start mb-2 relative z-10">
@@ -353,15 +392,15 @@ export default function FinanceLedgerMain() {
                             <div className="bg-surface border border-border rounded-xl p-0 overflow-hidden shadow-sm">
                                 <div className="grid grid-cols-2 divide-x divide-y sm:divide-y-0 divide-border">
                                     <div className="p-4 border-b sm:border-b-0 border-border">
-                                        <p className="text-[10px] !font-bold text-muted uppercase tracking-wider !mb-1 flex items-center gap-1.5"><Calendar size={12}/> Date</p>
+                                        <p className="text-[10px] !font-bold text-muted uppercase tracking-wider !mb-1 flex items-center gap-1.5"><Calendar size={12} /> Date</p>
                                         <p className="text-sm !font-medium text-foreground">{new Date(singleTxnData.date).toLocaleDateString('en-GB')}</p>
                                     </div>
                                     <div className="p-4 border-b sm:border-b-0 border-border">
-                                        <p className="text-[10px] !font-bold text-muted uppercase tracking-wider !mb-1 flex items-center gap-1.5"><Landmark size={12}/> Account</p>
+                                        <p className="text-[10px] !font-bold text-muted uppercase tracking-wider !mb-1 flex items-center gap-1.5"><Landmark size={12} /> Account</p>
                                         <p className="text-sm !font-medium text-foreground capitalize">{singleTxnData.accountType?.replace(/_/g, ' ')}</p>
                                     </div>
                                     <div className="p-4 col-span-2 border-t border-border">
-                                        <p className="text-[10px] !font-bold text-muted uppercase  tracking-wider !mb-1 flex items-center gap-1.5"><Info size={12}/> Reference Number</p>
+                                        <p className="text-[10px] !font-bold text-muted uppercase  tracking-wider !mb-1 flex items-center gap-1.5"><Info size={12} /> Reference Number</p>
                                         <p className="text-xs !font-mono text-primary px-2 py-1 rounded w-fit border border-primary/20">
                                             {singleTxnData.referenceNo}
                                         </p>
@@ -373,7 +412,7 @@ export default function FinanceLedgerMain() {
                             {singleTxnData.unifiedSourceDetails && (
                                 <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3 shadow-sm">
                                     <h4 className="text-xs !font-bold text-foreground uppercase tracking-wider border-b border-border pb-2 mb-2 flex items-center gap-2">
-                                        <FileText size={14} className="text-primary"/> Source Details
+                                        <FileText size={14} className="text-primary" /> Source Details
                                     </h4>
 
                                     <div className="grid grid-cols-2 gap-4">
@@ -450,7 +489,7 @@ export default function FinanceLedgerMain() {
                                 <div className="bg-background border border-border rounded-lg p-4 flex flex-col gap-2 text-sm">
                                     <div className="flex justify-between items-start">
                                         <div className="flex flex-col gap-2">
-                                            <span className="text-xs text-muted flex items-center gap-1"><User size={12}/> Recorded By</span>
+                                            <span className="text-xs text-muted flex items-center gap-1"><User size={12} /> Recorded By</span>
                                             <span className="!font-medium text-foreground">{singleTxnData.createdByUser?.userName || 'System'}</span>
                                         </div>
                                         <span className="text-[10px] text-muted text-right ml-2">{new Date(singleTxnData.createdAt).toLocaleString()}</span>
@@ -458,7 +497,7 @@ export default function FinanceLedgerMain() {
                                     {singleTxnData.status !== 'active' && singleTxnData.cancelledByUser && (
                                         <div className="flex justify-between items-start pt-3 border-t border-border">
                                             <div className="flex flex-col">
-                                                <span className="text-xs text-danger !font-bold flex items-center gap-1"><AlertTriangle size={12}/> {singleTxnData.status.toUpperCase()} BY</span>
+                                                <span className="text-xs text-danger !font-bold flex items-center gap-1"><AlertTriangle size={12} /> {singleTxnData.status.toUpperCase()} BY</span>
                                                 <span className="!font-medium text-foreground">{singleTxnData.cancelledByUser.userName}</span>
                                             </div>
                                             <span className="text-[10px] text-muted text-right ml-2">{new Date(singleTxnData.updatedAt).toLocaleString()}</span>

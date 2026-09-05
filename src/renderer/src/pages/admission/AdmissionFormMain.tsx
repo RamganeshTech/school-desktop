@@ -3,7 +3,8 @@ import { JSX, useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
     GraduationCap, Filter, FilePlus, X, Search, FileSignature,
-    Check, Eye, Trash2, Loader2, CheckCircle, Clock, XCircle
+    Check, Eye, Trash2, Loader2, CheckCircle, Clock, XCircle,
+    Lock
 } from 'lucide-react'
 
 import { toast } from '@renderer/shared/ui/ToastContext'
@@ -14,6 +15,7 @@ import { SideModal } from '@renderer/shared/ui/SideModal'
 import { SearchSelect } from '@renderer/shared/ui/SearchSelect' // Ensure this component exists in your ui folder
 import type { AdmissionFormOutput } from '@renderer/types/admissionForm.types'
 import { getAcademicYears } from '@renderer/lib/getAcademicYears'
+import { authStore } from '@renderer/state/authStore'
 
 
 const STATUS_OPTIONS = [
@@ -33,6 +35,10 @@ export function AdmissionFormMain(): JSX.Element {
     const academicYearOptions = getAcademicYears()
 
 
+
+    const canGet = authStore.can('admission', 'get')
+    const canCreate = authStore.can('admission', 'create')
+    const canDelete = authStore.can('admission', 'delete')
 
     const defaultFilters = {
         status: 'All',
@@ -81,6 +87,12 @@ export function AdmissionFormMain(): JSX.Element {
     // 3. Fetch Forms Logic
     const fetchForms = useCallback(async (currentPage: number, append = false) => {
         if (!schoolId || !filters.academicYear) return
+
+        if (!authStore.can('admission', 'get')) {
+            setIsLoading(false)
+            setIsFetchingNextPage(false)
+            return
+        }
 
         try {
             if (!append) setIsLoading(true)
@@ -221,16 +233,18 @@ export function AdmissionFormMain(): JSX.Element {
                         </Button>
                     </div>
 
-                    <Button
-                        size="sm"
-                        variant="primary"
-                        className="flex-1 sm:flex-none justify-center"
-                        leftIcon={<FilePlus size={16} />}
-                        onClick={handleGenerateForm}
-                        isLoading={isGenerating}
-                    >
-                        Generate Blank Form
-                    </Button>
+                    {canCreate && (
+                        <Button
+                            size="sm"
+                            variant="primary"
+                            className="flex-1 sm:flex-none justify-center"
+                            leftIcon={<FilePlus size={16} />}
+                            onClick={handleGenerateForm}
+                            isLoading={isGenerating}
+                        >
+                            Generate Blank Form
+                        </Button>
+                    )}
                 </div>
             </header>
 
@@ -348,122 +362,137 @@ export function AdmissionFormMain(): JSX.Element {
                             </tr>
                         </THead>
                         <TBody>
-                            {isLoading ? (
+                            {!canGet ? (
                                 <tr>
-                                    <td colSpan={6} className="py-16 text-center">
-                                        <div className="flex flex-col items-center justify-center">
-                                            <Loader2 className="animate-spin text-primary mb-4" size={32} />
-                                            <p className="text-muted text-sm !font-medium">Loading admission forms...</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ) : forms.length === 0 ? (
-                                <tr>
-                                    <td colSpan={6} className="py-16 text-center">
-                                        <div className="flex flex-col items-center justify-center">
-                                            <div className="w-16 h-16 rounded-full bg-background border border-border flex items-center justify-center mb-4 text-muted text-2xl shadow-sm">
-                                                <FileSignature size={32} />
+                                    <td colSpan={6} className="py-24">
+                                        <div className="flex flex-col items-center justify-center text-center text-muted w-full mx-auto">
+                                            <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center mb-4 shadow-sm">
+                                                <Lock size={28} className="opacity-50" />
                                             </div>
-                                            <h3 className="text-lg !font-medium text-foreground mb-2">No Forms Found</h3>
-                                            <p className="text-muted text-sm max-w-md">
-                                                Adjust your filters or generate a new blank form to see data here.
-                                            </p>
+                                            <p className="!font-bold text-heading text-lg mb-1">Access Restricted</p>
+                                            <p className="text-sm">You do not have permission to view admission forms.</p>
                                         </div>
                                     </td>
                                 </tr>
-                            ) : (
-                                forms.map((form, idx: number) => (
-                                    <Tr key={form._id} className="group border-b border-border-soft hover:bg-surface-hover transition-colors">
-                                        <Td className="text-center !font-medium text-muted">
-                                            {idx + 1}
-                                        </Td>
-                                        <Td className="!font-bold text-heading whitespace-nowrap">
-                                            {form.formNumber}
-                                        </Td>
+                            ) :
+                                isLoading ? (
+                                    <tr>
+                                        <td colSpan={6} className="py-16 text-center">
+                                            <div className="flex flex-col items-center justify-center">
+                                                <Loader2 className="animate-spin text-primary mb-4" size={32} />
+                                                <p className="text-muted text-sm !font-medium">Loading admission forms...</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ) : forms.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={6} className="py-16 text-center">
+                                            <div className="flex flex-col items-center justify-center">
+                                                <div className="w-16 h-16 rounded-full bg-background border border-border flex items-center justify-center mb-4 text-muted text-2xl shadow-sm">
+                                                    <FileSignature size={32} />
+                                                </div>
+                                                <h3 className="text-lg !font-medium text-foreground mb-2">No Forms Found</h3>
+                                                <p className="text-muted text-sm max-w-md">
+                                                    Adjust your filters or generate a new blank form to see data here.
+                                                </p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    forms.map((form, idx: number) => (
+                                        <Tr key={form._id} className="group border-b border-border-soft hover:bg-surface-hover transition-colors">
+                                            <Td className="text-center !font-medium text-muted">
+                                                {idx + 1}
+                                            </Td>
+                                            <Td className="!font-bold text-heading whitespace-nowrap">
+                                                {form.formNumber}
+                                            </Td>
 
-                                        {/* Student Details */}
-                                        {/* Student Details & Class Assignment */}
-                                        <Td>
-                                            <div className="flex flex-col">
-                                                {/* Student Name */}
-                                                <span className={`text-sm ${form.studentName || form.studentId?.studentName ? '!font-bold text-heading capitalize' : '!font-medium text-muted italic'}`}>
-                                                    {form.studentId?.studentName || form.studentName || 'Pending Completion'}
-                                                </span>
-
-                                                {/* Class & Section or Generated Date */}
-                                                {form.studentId?.className ? (
-                                                    <div className="flex items-center gap-1.5 mt-0.5">
-                                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
-                                                            {form.studentId.className} {form.studentId.sectionName ? `- ${form.studentId.sectionName}` : ''}
-                                                        </span>
-                                                        {form.studentId?.admissionNumber && (
-                                                            <span className="text-[11px] text-muted font-medium">
-                                                                Adm: {form.studentId.admissionNumber}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-[11px] !font-medium text-muted mt-0.5">
-                                                        {form.admissionSoughtFor ? `For Class: ${form.admissionSoughtFor}` : `Generated: ${new Date(form.createdAt).toLocaleDateString()}`}
+                                            {/* Student Details */}
+                                            {/* Student Details & Class Assignment */}
+                                            <Td>
+                                                <div className="flex flex-col">
+                                                    {/* Student Name */}
+                                                    <span className={`text-sm ${form.studentName || form.studentId?.studentName ? '!font-bold text-heading capitalize' : '!font-medium text-muted italic'}`}>
+                                                        {form.studentId?.studentName || form.studentName || 'Pending Completion'}
                                                     </span>
-                                                )}
-                                            </div>
-                                        </Td>
 
-                                        {/* Parent Contact */}
-                                        <Td>
-                                            <div className="flex flex-col text-sm">
-                                                <span className={`!font-medium ${form.isSubmitted && form.fatherName ? 'text-body !font-semibold' : 'text-muted'}`}>
-                                                    {form.fatherName ? form.fatherName : 'N/A'}
-                                                </span>
-                                                <span className="text-[11px] !font-medium text-muted mt-0.5">
-                                                    {form.mobileNumber ? form.mobileNumber : ''}
-                                                </span>
-                                            </div>
-                                        </Td>
+                                                    {/* Class & Section or Generated Date */}
+                                                    {form.studentId?.className ? (
+                                                        <div className="flex items-center gap-1.5 mt-0.5">
+                                                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                                                                {form.studentId.className} {form.studentId.sectionName ? `- ${form.studentId.sectionName}` : ''}
+                                                            </span>
+                                                            {form.studentId?.admissionNumber && (
+                                                                <span className="text-[11px] text-muted font-medium">
+                                                                    Adm: {form.studentId.admissionNumber}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-[11px] !font-medium text-muted mt-0.5">
+                                                            {form.admissionSoughtFor ? `For Class: ${form.admissionSoughtFor}` : `Generated: ${new Date(form.createdAt).toLocaleDateString()}`}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </Td>
 
-                                        {/* Status */}
-                                        <Td className="text-center">
-                                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] rounded-md uppercase !font-bold tracking-wider border shadow-sm ${form.status === 'Approved'
+                                            {/* Parent Contact */}
+                                            <Td>
+                                                <div className="flex flex-col text-sm">
+                                                    <span className={`!font-medium ${form.isSubmitted && form.fatherName ? 'text-body !font-semibold' : 'text-muted'}`}>
+                                                        {form.fatherName ? form.fatherName : 'N/A'}
+                                                    </span>
+                                                    <span className="text-[11px] !font-medium text-muted mt-0.5">
+                                                        {form.mobileNumber ? form.mobileNumber : ''}
+                                                    </span>
+                                                </div>
+                                            </Td>
+
+                                            {/* Status */}
+                                            <Td className="text-center">
+                                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] rounded-md uppercase !font-bold tracking-wider border shadow-sm ${form.status === 'Approved'
                                                     ? 'bg-success-soft text-success border-success/20'
                                                     : form.status === 'Rejected'
                                                         ? 'bg-danger-soft text-danger border-danger/20'
                                                         : 'bg-warning-soft text-warning border-warning/20'
-                                                }`}>
-                                                {form.status === 'Approved' && <CheckCircle size={12} />}
-                                                {form.status === 'Pending' && <Clock size={12} />}
-                                                {form.status === 'Rejected' && <XCircle size={12} />}
-                                                {form.status}
-                                            </span>
-                                        </Td>
+                                                    }`}>
+                                                    {form.status === 'Approved' && <CheckCircle size={12} />}
+                                                    {form.status === 'Pending' && <Clock size={12} />}
+                                                    {form.status === 'Rejected' && <XCircle size={12} />}
+                                                    {form.status}
+                                                </span>
+                                            </Td>
 
-                                        {/* Action Buttons */}
-                                        <Td className="text-right">
-                                            <div className="flex items-center justify-end gap-1 pr-2">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    leftIcon={<Eye size={16} />}
-                                                    onClick={() => navigate(`single/${form._id}`)}
-                                                    title="View Form"
-                                                >
-                                                    View
-                                                </Button>
-                                                <Button
-                                                    variant="danger"
-                                                    size="sm"
-                                                    className="text-danger bg-danger/10"
-                                                    onClick={() => handleDelete(form._id)}
-                                                    isLoading={isDeletingId === form._id}
-                                                    title="Delete Form"
-                                                >
-                                                    <Trash2 size={16} />
-                                                </Button>
-                                            </div>
-                                        </Td>
-                                    </Tr>
-                                ))
-                            )}
+                                            {/* Action Buttons */}
+                                            <Td className="text-right">
+                                                <div className="flex items-center justify-end gap-1 pr-2">
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        leftIcon={<Eye size={16} />}
+                                                        onClick={() => navigate(`single/${form._id}`)}
+                                                        title="View Form"
+                                                    >
+                                                        View
+                                                    </Button>
+                                                    {canDelete && (
+                                                        <Button
+                                                            variant="danger"
+                                                            size="sm"
+                                                            className="text-danger bg-danger/10"
+                                                            onClick={() => handleDelete(form._id)}
+                                                            isLoading={isDeletingId === form._id}
+                                                            title="Delete Form"
+                                                        >
+                                                            <Trash2 size={16} />
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            </Td>
+                                        </Tr>
+                                    ))
+                                )}
                         </TBody>
                     </TableContainer>
                 </div>

@@ -1,7 +1,7 @@
 // src/main/db/repositories/userRepo.ts
 import { db } from '../../config/db'
 import { randomUUID } from 'crypto'
-import { getDefaultPermissionsForRole, ModulePermission, normalizePermissions, PERMISSION_MODULES, PermissionModule, PermissionsMap } from '../../constants/permissions'
+import { getDefaultPermissionsForRole, ModulePermission, normalizePermissions, PERMISSION_MODULES, PermissionModule, PermissionsMap } from '../../constants/constants'
 
 export interface UserRow {
   _id: string
@@ -95,12 +95,12 @@ function mapRow(row: UserRow): UserOutput {
 }
 
 export const userRepo = {
-    create(input: UserCreateInput): UserOutput {
-      const _id = randomUUID()
-      const now = Date.now()
+  create(input: UserCreateInput): UserOutput {
+    const _id = randomUUID()
+    const now = Date.now()
 
-      db.prepare(
-        `
+    db.prepare(
+      `
         INSERT INTO users (
           _id, email, userName, password, role, phoneNo, schoolCode, schoolId,
           isPlatformAdmin, profileImage, fcmTokens, assignments, studentId, permissions,
@@ -111,29 +111,29 @@ export const userRepo = {
           @createdAt, @updatedAt
         )
       `
-      ).run({
-        _id,
-        email: input.email ?? '',
-        userName: input.userName,
-        password: input.password,
-        role: input.role ?? null,
-        phoneNo: input.phoneNo ?? '',
-        schoolCode: input.schoolCode ?? null,
-        schoolId: input.schoolId ?? null,
-        isPlatformAdmin: input.isPlatformAdmin ? 1 : 0,
-        profileImage: input.profileImage ? JSON.stringify(input.profileImage) : null,
-        // permissions: input.permissions
-        //   ? JSON.stringify(normalizePermissions(input.permissions))
-        //   : JSON.stringify(getDefaultPermissionsForRole(input.role)),
-        permissions: JSON.stringify(getDefaultPermissionsForRole(input.role)),
-        assignments: JSON.stringify(input.assignments ?? []),
-        studentId: JSON.stringify(input.studentId ?? []),
-        createdAt: now,
-        updatedAt: now
-      })
+    ).run({
+      _id,
+      email: input.email ?? '',
+      userName: input.userName,
+      password: input.password,
+      role: input.role ?? null,
+      phoneNo: input.phoneNo ?? '',
+      schoolCode: input.schoolCode ?? null,
+      schoolId: input.schoolId ?? null,
+      isPlatformAdmin: input.isPlatformAdmin ? 1 : 0,
+      profileImage: input.profileImage ? JSON.stringify(input.profileImage) : null,
+      // permissions: input.permissions
+      //   ? JSON.stringify(normalizePermissions(input.permissions))
+      //   : JSON.stringify(getDefaultPermissionsForRole(input.role)),
+      permissions: JSON.stringify(getDefaultPermissionsForRole(input.role)),
+      assignments: JSON.stringify(input.assignments ?? []),
+      studentId: JSON.stringify(input.studentId ?? []),
+      createdAt: now,
+      updatedAt: now
+    })
 
-      return this.findById(_id) as UserOutput
-    },
+    return this.findById(_id) as UserOutput
+  },
 
   update(id: string, input: UserUpdateInput): UserOutput | null {
     const existing = db.prepare('SELECT * FROM users WHERE _id = ?').get(id) as

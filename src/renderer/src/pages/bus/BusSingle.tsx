@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Loader2, ArrowLeft, Save, Edit, Bus, FolderOpen, FileText, Trash2 } from 'lucide-react';
+import { Loader2, ArrowLeft, Save, Edit, Bus, FolderOpen, FileText, Trash2, Lock } from 'lucide-react';
 
 // UI Components
 import { Button } from '../../shared/ui/Button'; // Adjust paths as needed
@@ -9,6 +9,7 @@ import { SearchSelect } from '../../shared/ui/SearchSelect';
 import { toast } from '../../shared/ui/ToastContext';
 import { operationalOptions } from './BusCreateModel'; // Ensure this is exported from BusCreateModel
 import { ImageGallery } from '@renderer/shared/ui/ImageGallery';
+import { authStore } from '@renderer/state/authStore';
 
 // Fixed set — every bus must have exactly these 5 statutory documents
 const ALLOWED_BUS_DOCUMENT_NAMES = [
@@ -31,7 +32,16 @@ export default function BusSingle() {
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     // In desktop app, user usually has full admin privileges, bypass web roles
-    const canEdit = true;
+    // const canEdit = true;
+
+    // 🌟 Strict Store-Based Permissions
+    const canGet = authStore.can('bus', 'get');
+    const canUpdate = authStore.can('bus', 'update');
+    const canDelete = authStore.can('bus', 'delete');
+
+    // Combining for UI simplification
+    const canEdit = canUpdate;
+
 
     // --- Local Form State ---
     const [isEditMode, setIsEditMode] = useState(false);
@@ -81,6 +91,12 @@ export default function BusSingle() {
     // --- 2. Fetch Data via IPC ---
     const fetchBusData = useCallback(async () => {
         if (!id || !schoolId) return;
+
+        if (!authStore.can('bus', 'get')) {
+            setIsLoading(false);
+            return;
+        }
+
         setIsLoading(true);
         setIsError(false);
 
@@ -281,7 +297,7 @@ export default function BusSingle() {
     };
 
 
-    console.log("record data", busData)
+    // console.log("record data", busData)
 
     // --- Render Options ---
     const fuelOptions = [
@@ -295,6 +311,18 @@ export default function BusSingle() {
             <Loader2 className="fa-spin text-2xl" />
         </div>
     );
+
+    if (!canGet) {
+        return (
+            <div className="w-full h-full flex flex-col items-center justify-center text-center text-muted">
+                <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center mb-4 shadow-sm">
+                    <Lock size={28} className="opacity-50" />
+                </div>
+                <p className="!font-bold text-heading text-lg mb-1">Access Restricted</p>
+                <p className="text-sm">You do not have permission to view bus details.</p>
+            </div>
+        );
+    }
 
     if (isError || !busData) return <div className="p-8 text-center text-danger">Failed to load bus details.</div>;
 
@@ -535,7 +563,7 @@ export default function BusSingle() {
                                                                     </button>
 
                                                                     {/* Delete Button (Edit Mode Only) */}
-                                                                    <button
+                                                                    {canDelete && <button
                                                                         type="button"
                                                                         onClick={(e) => handleDeleteFileClick(e, doc.id, file.key)}
                                                                         className="w-7 h-7 rounded flex items-center justify-center text-danger bg-danger/10 border border-danger/20 hover:bg-danger hover:text-white transition-colors shrink-0 cursor-pointer"
@@ -543,6 +571,7 @@ export default function BusSingle() {
                                                                     >
                                                                         <Trash2 size={13} />
                                                                     </button>
+                                                                    }
                                                                 </div>
                                                             ))}
                                                         </div>

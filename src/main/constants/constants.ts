@@ -4,6 +4,7 @@
 // needs to change structurally — existing users simply won't have this key
 // yet (checkPermission treats a missing module as all-false by default).
 export const PERMISSION_MODULES = [
+  'school',
   'classes',
   'sections',
   'studentMain',
@@ -12,8 +13,11 @@ export const PERMISSION_MODULES = [
   'feeStructureConfig',
   'financeLedger',
   'admission',
+  'admissionBook',
   'billBook',
-  'users'
+  'users',
+  'bus',
+  'busRoute'
 ] as const
 
 export type PermissionModule = (typeof PERMISSION_MODULES)[number]
@@ -30,6 +34,8 @@ export type PermissionsMap = Record<PermissionModule, ModulePermission>
 const ALL_TRUE: ModulePermission = { create: true, update: true, delete: true, get: true }
 const ALL_FALSE: ModulePermission = { create: false, update: false, delete: false, get: false }
 const READ_ONLY: ModulePermission = { create: false, update: false, delete: false, get: true }
+const NO_DELETE: ModulePermission = { create: true, update: true, delete: false, get: true }
+
 
 function buildMap(overrides: Partial<Record<PermissionModule, ModulePermission>>, fallback: ModulePermission): PermissionsMap {
   const map = {} as PermissionsMap
@@ -42,38 +48,27 @@ function buildMap(overrides: Partial<Record<PermissionModule, ModulePermission>>
 // Applied at user CREATION time only — after that, permissions are the
 // user's own row and can be edited independently of role.
 export const ROLE_DEFAULT_PERMISSIONS: Record<string, PermissionsMap> = {
-  correspondent: buildMap({}, ALL_TRUE),   // owner-level role — everything on
+  // owner / leadership level roles — everything on, every module
+  correspondent: buildMap({}, ALL_TRUE),
+  principal: buildMap({}, ALL_TRUE),
+  viceprincipal: buildMap({}, ALL_TRUE),
+  administrator: buildMap({}, ALL_TRUE),
 
-  admin: buildMap({}, ALL_TRUE),
+  // full access everywhere, just no delete anywhere
+  accountant: buildMap({}, NO_DELETE),
 
-  accountant: buildMap(
-    {
-      feeCollection: ALL_TRUE,
-      financeLedger: ALL_TRUE,
-      billBook: ALL_TRUE,
-      studentMain: READ_ONLY,
-      studentRecord: READ_ONLY,
-      classes: READ_ONLY,
-      sections: READ_ONLY,
-      admission: READ_ONLY,
-      feeStructureConfig: READ_ONLY,
-      users: ALL_FALSE
-    },
-    ALL_FALSE
-  ),
-
+  // only get (read) access, and only on these 4 modules — everything else false
   teacher: buildMap(
     {
-      studentMain: READ_ONLY,
-      studentRecord: READ_ONLY,
       classes: READ_ONLY,
-      sections: READ_ONLY
+      sections: READ_ONLY,
+      studentMain: READ_ONLY,
+      studentRecord: READ_ONLY
     },
     ALL_FALSE
-  ),
-
-  parent: buildMap({}, ALL_FALSE)
+  )
 }
+
 
 export function getDefaultPermissionsForRole(role: string | null | undefined): PermissionsMap {
   const key = (role || '').toLowerCase()

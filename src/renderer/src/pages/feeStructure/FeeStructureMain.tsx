@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
-import { 
-    Coins, Layers, X, Loader2, School, Edit, 
-    UserPlus, GraduationCap, AlertCircle 
+import {
+    Coins, Layers, X, Loader2, School, Edit,
+    UserPlus, GraduationCap, AlertCircle,
+    Lock
 } from 'lucide-react';
+import { authStore } from '@renderer/state/authStore';
 
 // Define the type locally since we aren't importing the API hook anymore
 interface FeeHeadItem {
@@ -16,16 +18,21 @@ export default function FeeStructureMain() {
     const navigate = useNavigate();
     const location = useLocation();
 
+    const canGet = authStore.can('feeStructureConfig', 'get');
+    const canCreate = authStore.can('feeStructureConfig', 'create');
+    const canUpdate = authStore.can('feeStructureConfig', 'update');
+    const canEdit = canCreate || canUpdate;
+
     // --- State ---
     const [schoolId, setSchoolId] = useState<string | null>(null);
     const [classesData, setClassesData] = useState<any[]>([]);
     const [globalFeeHeads, setGlobalFeeHeads] = useState<FeeHeadItem[]>([]);
-    
+
     const [selectedClassId, setSelectedClassId] = useState<string>('');
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
     const [feeStructures, setFeeStructures] = useState<any[]>([]);
-    
+
     // Loading States
     const [isClassesLoading, setIsClassesLoading] = useState(true);
     const [isFeesLoading, setIsFeesLoading] = useState(false);
@@ -33,6 +40,11 @@ export default function FeeStructureMain() {
     // --- Initial Data Fetching (School, Classes, Master Config) ---
     useEffect(() => {
         let mounted = true;
+
+        if (!authStore.can('feeStructureConfig', 'get')) {
+            setIsClassesLoading(false);
+            return;
+        }
 
         window.api.school.getCurrent().then((school: any) => {
             if (!mounted || !school) {
@@ -129,114 +141,125 @@ export default function FeeStructureMain() {
             </div>
 
             {/* --- 80/20 Main Layout --- */}
-            <div className="flex flex-col lg:flex-row gap-4 sm:gap-5 h-[calc(100%-80px)] relative">
+            {!canGet ? (
+                <div className="flex-1 flex flex-col items-center justify-center text-center text-muted h-[calc(100%-80px)]">
+                    <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center mb-4 shadow-sm">
+                        <Lock size={28} className="opacity-50" />
+                    </div>
+                    <p className="!font-bold text-heading text-lg mb-1">Access Restricted</p>
+                    <p className="text-sm">You do not have permission to view class fee structures.</p>
+                </div>
+            ) : (
+                <div className="flex flex-col lg:flex-row gap-4 sm:gap-5 h-[calc(100%-80px)] relative">
 
-                {/* MOBILE OVERLAY */}
-                {isMobileMenuOpen && (
-                    <div
-                        className="fixed inset-0 bg-black/40 z-30 lg:hidden backdrop-blur-sm transition-opacity"
-                        onClick={() => setIsMobileMenuOpen(false)}
-                    />
-                )}
+                    {/* MOBILE OVERLAY */}
+                    {isMobileMenuOpen && (
+                        <div
+                            className="fixed inset-0 bg-black/40 z-30 lg:hidden backdrop-blur-sm transition-opacity"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                        />
+                    )}
 
-                {/* LEFT PANEL (20%): Class List */}
-                <div className={`
+                    {/* LEFT PANEL (20%): Class List */}
+                    <div className={`
                     fixed inset-y-0 left-0 z-30 w-[280px] bg-surface border-r border-border shadow-2xl flex flex-col transition-transform duration-300 ease-in-out
                     lg:static lg:w-1/4 xl:w-1/5 lg:shrink-0 lg:rounded-xl lg:shadow-sm lg:translate-x-0 lg:border
                     ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
                 `}>
-                    <div className="p-4 border-b border-border bg-surface-raised flex justify-between items-center lg:block shrink-0">
-                        <h3 className="!font-bold text-heading text-sm uppercase tracking-wider">Select Class</h3>
-                        <button
-                            className="lg:hidden text-muted hover:text-danger p-1 transition-colors"
-                            onClick={() => setIsMobileMenuOpen(false)}
-                        >
-                            <X size={20} />
-                        </button>
+                        <div className="p-4 border-b border-border bg-surface-raised flex justify-between items-center lg:block shrink-0">
+                            <h3 className="!font-bold text-heading text-sm uppercase tracking-wider">Select Class</h3>
+                            <button
+                                className="lg:hidden text-muted hover:text-danger p-1 transition-colors"
+                                onClick={() => setIsMobileMenuOpen(false)}
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto custom-scrollbar p-2 flex flex-col gap-1">
+                            {isClassesLoading ? (
+                                <div className="flex justify-center py-10">
+                                    <Loader2 className="animate-spin text-primary" size={24} />
+                                </div>
+                            ) : (
+                                classesData?.map((cls: any) => (
+                                    <button
+                                        key={cls._id}
+                                        onClick={() => {
+                                            setSelectedClassId(cls._id);
+                                            setIsMobileMenuOpen(false);
+                                        }}
+                                        className={`w-full text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg text-sm !font-semibold transition-all cursor-pointer ${selectedClassId === cls._id
+                                                ? 'bg-primary-soft text-primary border border-primary/30 shadow-sm'
+                                                : 'text-muted hover:text-heading hover:bg-surface-hover border border-transparent'
+                                            }`}
+                                    >
+                                        Class {cls.name}
+                                    </button>
+                                ))
+                            )}
+                        </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto custom-scrollbar p-2 flex flex-col gap-1">
-                        {isClassesLoading ? (
-                            <div className="flex justify-center py-10">
-                                <Loader2 className="animate-spin text-primary" size={24} />
+                    {/* RIGHT PANEL (80%): Fee Details */}
+                    <div className="flex-1 w-full lg:w-3/4 xl:w-4/5 bg-surface border border-border rounded-xl shadow-sm flex flex-col overflow-hidden">
+                        {!selectedClassId ? (
+                            <div className="flex-1 flex flex-col items-center justify-center text-muted p-4 text-center">
+                                <School size={48} className="mb-3 opacity-20" />
+                                <p className="text-sm !font-medium">Select a class from the menu to view fee structures.</p>
+                            </div>
+                        ) : isFeesLoading ? (
+                            <div className="flex-1 flex items-center justify-center">
+                                <Loader2 className="animate-spin text-primary" size={32} />
                             </div>
                         ) : (
-                            classesData?.map((cls: any) => (
-                                <button
-                                    key={cls._id}
-                                    onClick={() => {
-                                        setSelectedClassId(cls._id);
-                                        setIsMobileMenuOpen(false);
-                                    }}
-                                    className={`w-full text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg text-sm !font-semibold transition-all cursor-pointer ${
-                                        selectedClassId === cls._id
-                                            ? 'bg-primary-soft text-primary border border-primary/30 shadow-sm'
-                                            : 'text-muted hover:text-heading hover:bg-surface-hover border border-transparent'
-                                    }`}
-                                >
-                                    Class {cls.name}
-                                </button>
-                            ))
+                            <div className="flex flex-col h-full overflow-hidden">
+
+                                {/* COMPACT RIGHT HEADER */}
+                                <div className="p-4 sm:p-5 border-b border-border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-surface-raised shrink-0">
+                                    <div className="flex flex-col gap-0.5">
+                                        <h2 className="text-lg sm:text-xl !font-bold text-heading">
+                                            Class {classesData?.find((c: any) => c._id === selectedClassId)?.name || 'Data'}
+                                        </h2>
+                                        <p className="text-[11px] sm:text-xs text-muted !font-medium">Current mapped fee structures for this academic level.</p>
+                                    </div>
+                                    {canEdit && (
+                                        <button
+                                            onClick={() => navigate(`single/${selectedClassId}`)}
+                                            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-xs sm:text-sm !font-bold shadow-sm w-full sm:w-auto hover:bg-primary/90 transition-colors shrink-0"
+                                        >
+                                            <Edit size={16} />
+                                            Manage Structure
+                                        </button>
+                                    )}
+                                </div>
+
+                                {/* --- COMPACT CARD GRID --- */}
+                                <div className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar">
+                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 h-auto">
+                                        <FeeCard
+                                            type="New"
+                                            data={newFeeData}
+                                            globalFeeHeads={globalFeeHeads}
+                                            icon={<UserPlus size={16} />}
+                                            colorClass="text-primary"
+                                            bgClass="bg-primary-soft"
+                                        />
+                                        <FeeCard
+                                            type="Old"
+                                            data={oldFeeData}
+                                            globalFeeHeads={globalFeeHeads}
+                                            icon={<GraduationCap size={16} />}
+                                            colorClass="text-primary"
+                                            bgClass="bg-primary-soft"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
                         )}
                     </div>
                 </div>
-
-                {/* RIGHT PANEL (80%): Fee Details */}
-                <div className="flex-1 w-full lg:w-3/4 xl:w-4/5 bg-surface border border-border rounded-xl shadow-sm flex flex-col overflow-hidden">
-                    {!selectedClassId ? (
-                        <div className="flex-1 flex flex-col items-center justify-center text-muted p-4 text-center">
-                            <School size={48} className="mb-3 opacity-20" />
-                            <p className="text-sm !font-medium">Select a class from the menu to view fee structures.</p>
-                        </div>
-                    ) : isFeesLoading ? (
-                        <div className="flex-1 flex items-center justify-center">
-                            <Loader2 className="animate-spin text-primary" size={32} />
-                        </div>
-                    ) : (
-                        <div className="flex flex-col h-full overflow-hidden">
-
-                            {/* COMPACT RIGHT HEADER */}
-                            <div className="p-4 sm:p-5 border-b border-border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-surface-raised shrink-0">
-                                <div className="flex flex-col gap-0.5">
-                                    <h2 className="text-lg sm:text-xl !font-bold text-heading">
-                                        Class {classesData?.find((c: any) => c._id === selectedClassId)?.name || 'Data'}
-                                    </h2>
-                                    <p className="text-[11px] sm:text-xs text-muted !font-medium">Current mapped fee structures for this academic level.</p>
-                                </div>
-                                <button
-                                    onClick={() => navigate(`single/${selectedClassId}`)}
-                                    className="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-xs sm:text-sm !font-bold shadow-sm w-full sm:w-auto hover:bg-primary/90 transition-colors shrink-0"
-                                >
-                                    <Edit size={16} />
-                                    Manage Structure
-                                </button>
-                            </div>
-
-                            {/* --- COMPACT CARD GRID --- */}
-                            <div className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar">
-                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 h-auto">
-                                    <FeeCard
-                                        type="New"
-                                        data={newFeeData}
-                                        globalFeeHeads={globalFeeHeads} 
-                                        icon={<UserPlus size={16} />}
-                                        colorClass="text-primary"
-                                        bgClass="bg-primary-soft"
-                                    />
-                                    <FeeCard
-                                        type="Old"
-                                        data={oldFeeData}
-                                        globalFeeHeads={globalFeeHeads} 
-                                        icon={<GraduationCap size={16} />}
-                                        colorClass="text-primary"
-                                        bgClass="bg-primary-soft"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                </div>
-            </div>
+            )}
         </div>
     );
 }
@@ -279,15 +302,15 @@ function FeeCard({ type, data, icon, colorClass, bgClass, globalFeeHeads }: FeeC
                         <div className="flex flex-col">
                             {/* 🌟 Loop through GLOBAL heads, not the class data directly */}
                             {globalFeeHeads.map((headObj, index) => {
-                                const headName = headObj.feeHead; 
+                                const headName = headObj.feeHead;
                                 // Match the amount from the class data, default to 0 if it doesn't exist
                                 const amount = data?.feeHeads?.[headName] || 0;
-                                
+
                                 return (
-                                    <FeeRow 
+                                    <FeeRow
                                         key={`${headName}-${index}`} // Safe key
-                                        label={headName} 
-                                        amount={amount} 
+                                        label={headName}
+                                        amount={amount}
                                     />
                                 );
                             })}

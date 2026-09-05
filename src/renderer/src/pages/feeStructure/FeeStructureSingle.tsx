@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Loader2, UserPlus, GraduationCap, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Loader2, UserPlus, GraduationCap, AlertCircle, Lock } from 'lucide-react';
 
 import { toast } from '../../shared/ui/ToastContext';
 import { Input } from '../../shared/ui/Input';
 import { Button } from '../../shared/ui/Button';
+import { authStore } from '@renderer/state/authStore';
 
 // Define the type locally since we aren't importing the API hook anymore
 interface FeeHeadItem {
@@ -17,9 +18,13 @@ export default function FeeStructureSingle() {
     const { classId } = useParams();
     const navigate = useNavigate();
 
+    const canGet = authStore.can('feeStructureConfig', 'get');
+    const canCreate = authStore.can('feeStructureConfig', 'create');
+    const canUpdate = authStore.can('feeStructureConfig', 'update');
+    const canEdit = canCreate || canUpdate;
+
     // In the desktop app, the primary user is usually the admin. 
     // You can integrate your offline role store here if needed.
-    const canModify = true;
 
     // --- State ---
     const [schoolId, setSchoolId] = useState<string | null>(null);
@@ -48,6 +53,11 @@ export default function FeeStructureSingle() {
 
     useEffect(() => {
         let mounted = true;
+
+        if (!authStore.can('feeStructureConfig', 'get')) {
+            setIsPageLoading(false);
+            return;
+        }
 
         window.api.school.getCurrent().then(async (school: any) => {
             if (!mounted || !school || !classId) {
@@ -164,8 +174,20 @@ export default function FeeStructureSingle() {
         );
     }
 
+    if (!canGet) {
+        return (
+            <div className="w-full h-full flex flex-col items-center justify-center bg-background text-center text-muted">
+                <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center mb-4 shadow-sm">
+                    <Lock size={28} className="opacity-50" />
+                </div>
+                <p className="!font-bold text-heading text-lg mb-1">Access Restricted</p>
+                <p className="text-sm">You do not have permission to view this class fee structure.</p>
+            </div>
+        );
+    }
+
     return (
-        <div className="w-full h-full flex flex-col bg-background overflow-hidden">
+        <div className="w-full h-full flex flex-col bg-surface overflow-hidden">
 
             {/* --- Header --- */}
             <header className="shrink-0 px-4 sm:px-6 py-4 border-b border-border flex items-center justify-between bg-surface z-10 shadow-sm">
@@ -236,6 +258,7 @@ export default function FeeStructureSingle() {
                                                     value={feeData[headName] || ''}
                                                     onChange={(e) => handleInputChange(headName, e.target.value)}
                                                     placeholder="0"
+                                                    disabled={!canEdit}
                                                 />
                                             );
                                         })}
@@ -243,7 +266,7 @@ export default function FeeStructureSingle() {
                                 )}
                             </div>
 
-                            {canModify && (
+                            {canEdit && (
                                 <div className="mt-2 sm:mt-4 border-t border-border pt-6">
                                     <Button
                                         type="submit"

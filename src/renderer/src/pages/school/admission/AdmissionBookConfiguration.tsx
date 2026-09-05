@@ -1,6 +1,6 @@
 // src/renderer/src/components/school/AdmissionBookConfiguration.tsx
 import { JSX, useCallback, useEffect, useState } from 'react'
-import {  Pencil, Trash2, FileText, Loader2, Info } from 'lucide-react'
+import {  Pencil, Trash2, FileText, Loader2, Info, Lock } from 'lucide-react'
 import { toast } from '@renderer/shared/ui/ToastContext'
 import { Button } from '@renderer/shared/ui/Button'
 // import { TableContainer, THead, TBody, Tr, Th, Td } from '@renderer/shared/ui/Table'
@@ -37,7 +37,18 @@ export function AdmissionBookConfiguration(): JSX.Element {
 
     const [selectedBookForRecords, setSelectedBookForRecords] = useState<AdmissionBookOutput | null>(null)
 
+    const canGet = authStore.can('admissionBook', 'get')
+    const canCreate = authStore.can('admissionBook', 'create')
+    const canUpdate = authStore.can('admissionBook', 'update')
+    const canDelete = authStore.can('admissionBook', 'delete')
+
     const loadBooks = useCallback(async (sId: string) => {
+
+        if (!authStore.can('admissionBook', 'get')) {
+            setIsLoading(false)
+            return
+        }
+
         try {
             setIsLoading(true)
             const res = await window.api.admissionBook.getAllBySchool(sId)
@@ -191,138 +202,17 @@ export function AdmissionBookConfiguration(): JSX.Element {
         )
     }
 
-    // return (
-    //     <div className="w-full max-w-full mx-auto flex flex-col gap-4">
-    //         <div className="flex items-center justify-between">
-    //             <h2 className="text-lg !font-semibold text-heading">Admission Books</h2>
-    //             <Button size="sm" leftIcon={<Plus size={16} />} onClick={openCreateModal}>
-    //                 Add Book
-    //             </Button>
-    //         </div>
-
-    //         {isLoading ? (
-    //             <p className="text-sm text-muted text-center py-8">Loading admission books...</p>
-    //         ) : books.length === 0 ? (
-    //             <p className="text-sm text-muted text-center py-8">No admission books configured yet.</p>
-    //         ) : (
-    //             <TableContainer ariaLabel="Admission Books list">
-    //                 <THead>
-    //                     <tr>
-    //                         <Th className="text-center w-16">S.No</Th>
-    //                         <Th>Book Name</Th>
-    //                         <Th>Academic Year</Th>
-    //                         <Th>Next Sequence</Th>
-    //                         <Th className="text-center">Status</Th>
-    //                         <Th className="text-center">Actions</Th>
-    //                     </tr>
-    //                 </THead>
-    //                 <TBody>
-    //                     {books.map((book, idx: number) => (
-    //                         <Tr key={book._id}>
-    //                             <Td className="text-center">{idx + 1}</Td>
-    //                             <Td className="!font-medium text-heading">{book.bookName}</Td>
-    //                             <Td>{book.academicYear}</Td>
-    //                             <Td>
-    //                                 <span className="!font-mono text-sm bg-surface-hover px-2 py-1 rounded border border-border">
-    //                                     {book.formNumber}
-    //                                 </span>
-    //                             </Td>
-    //                             <Td className="text-center">
-    //                                 <Badge variant={book.isActive ? 'success' : 'default'}>
-    //                                     {book.isActive ? 'Active' : 'Inactive'}
-    //                                 </Badge>
-    //                             </Td>
-    //                             <Td className="text-center">
-    //                                 <div className="flex justify-center gap-1">
-    //                                     <button
-    //                                         type="button"
-    //                                         onClick={() => handleViewForms(book)}
-    //                                         title="View Forms"
-    //                                         aria-label={`View forms for ${book.bookName}`}
-    //                                         className="p-1.5 cursor-pointer rounded text-muted hover:text-primary hover:bg-primary-chip transition-colors"
-    //                                     >
-    //                                         <FileText size={15} />
-    //                                     </button>
-    //                                     <button
-    //                                         type="button"
-    //                                         onClick={() => openEditModal(book)}
-    //                                         title="Edit Book"
-    //                                         aria-label={`Edit ${book.bookName}`}
-    //                                         className="p-1.5 cursor-pointer rounded text-muted hover:text-primary hover:bg-primary-chip transition-colors"
-    //                                     >
-    //                                         <Pencil size={15} />
-    //                                     </button>
-    //                                     <button
-    //                                         type="button"
-    //                                         onClick={() => handleDelete(book)}
-    //                                         title="Delete Book"
-    //                                         disabled={book.isActive}
-    //                                         aria-label={`Delete ${book.bookName}`}
-    //                                         className="p-1.5 cursor-pointer rounded text-muted hover:text-danger hover:bg-danger-soft transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-    //                                     >
-    //                                         <Trash2 size={15} />
-    //                                     </button>
-    //                                 </div>
-    //                             </Td>
-    //                         </Tr>
-    //                     ))}
-    //                 </TBody>
-    //             </TableContainer>
-    //         )}
-
-    //         <SideModal
-    //             isOpen={isModalOpen}
-    //             onClose={() => setIsModalOpen(false)}
-    //             title={editingBook ? 'Edit Admission Book' : 'Add Admission Book'}
-    //             actions={
-    //                 <Button size="sm" onClick={handleSave} isLoading={isSaving}>
-    //                     Save
-    //                 </Button>
-    //             }
-    //         >
-    //             <div className="flex flex-col gap-5">
-    //                 <Input
-    //                     label="Book Name"
-    //                     required
-    //                     value={form.bookName}
-    //                     onChange={(e) => {
-    //                         setForm((prev) => ({ ...prev, bookName: e.target.value }))
-    //                         setErrors((prev) => ({ ...prev, bookName: '' }))
-    //                     }}
-    //                     error={errors.bookName}
-    //                     placeholder="e.g., General Admissions 2026"
-    //                     helperText="An internal identifier for this batch of admissions."
-    //                 />
-    //                 <Input
-    //                     label="Sequence Format (Next Form Number)"
-    //                     required
-    //                     value={form.startingFormNumber}
-    //                     onChange={(e) => {
-    //                         setForm((prev) => ({ ...prev, startingFormNumber: e.target.value }))
-    //                         setErrors((prev) => ({ ...prev, startingFormNumber: '' }))
-    //                     }}
-    //                     error={errors.startingFormNumber}
-    //                     placeholder="e.g., ADM-2026-001"
-    //                     helperText="The alphanumeric sequence that will be assigned to the next form."
-    //                 />
-
-    //                 {editingBook && (
-    //                     <div className="pt-2 border-t border-border mt-2">
-    //                         <Toggle
-    //                             checked={form.isActive}
-    //                             onChange={(checked) => setForm((prev) => ({ ...prev, isActive: checked }))}
-    //                             label="Set as Active Book"
-    //                         />
-    //                         <p className="text-xs text-muted mt-1.5">
-    //                             Activating this book will automatically deactivate any currently active book for this academic year.
-    //                         </p>
-    //                     </div>
-    //                 )}
+    // if (!canGet) {
+    //     return (
+    //         <div className="w-full h-full flex flex-col items-center justify-center text-center text-muted">
+    //             <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center mb-4 shadow-sm">
+    //                 <Lock size={28} className="opacity-50" />
     //             </div>
-    //         </SideModal>
-    //     </div>
-    // )
-
+    //             <p className="!font-bold text-heading text-lg mb-1">Access Restricted</p>
+    //             <p className="text-sm">You do not have permission to view admission book configurations.</p>
+    //         </div>
+    //     )
+    // }
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-full">
@@ -330,6 +220,7 @@ export function AdmissionBookConfiguration(): JSX.Element {
             <Card className="md:col-span-1 h-fit">
                 <CardHeader title="New Admission Book" subtitle="Create a new active sequence." />
                 <CardContent>
+                    {canCreate ? (
                     <form 
                         onSubmit={(e) => {
                             e.preventDefault();
@@ -374,6 +265,11 @@ export function AdmissionBookConfiguration(): JSX.Element {
                             Create & Activate
                         </Button>
                     </form>
+                    ) : (
+                        <div className="text-center py-8 text-sm text-muted bg-surface-hover rounded-xl border border-border">
+                            You do not have permission to create new books.
+                        </div>
+                    )}
                 </CardContent>
             </Card>
 
@@ -381,7 +277,16 @@ export function AdmissionBookConfiguration(): JSX.Element {
             <Card className="md:col-span-2">
                 <CardHeader title="Admission Book History" subtitle="Manage previously created admission sequences." />
                 <CardContent className="h-full">
-                    {isLoading ? (
+                    {!canGet ? (
+                        <div className="flex flex-col items-center justify-center text-center text-muted py-12">
+                            <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center mb-4 shadow-sm">
+                                <Lock size={28} className="opacity-50" />
+                            </div>
+                            <p className="!font-bold text-heading text-lg mb-1">Access Restricted</p>
+                            <p className="text-sm">You do not have permission to view the admission books history.</p>
+                        </div>
+                    ) :
+                    isLoading ? (
                         <div className="flex items-center gap-2 text-sm text-muted">
                             <Loader2 className="animate-spin" size={16} /> Loading admission books...
                         </div>
@@ -401,6 +306,7 @@ export function AdmissionBookConfiguration(): JSX.Element {
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0 w-full md:w-auto flex-wrap sm:flex-nowrap">
+                                        {canUpdate && (
                                         <Button
                                             variant="outline"
                                             size="sm"
@@ -410,6 +316,7 @@ export function AdmissionBookConfiguration(): JSX.Element {
                                         >
                                             Edit
                                         </Button>
+                                        )}
 
                                         <Button
                                             variant="outline"
@@ -421,7 +328,7 @@ export function AdmissionBookConfiguration(): JSX.Element {
                                             Records
                                         </Button>
 
-                                        {!book.isActive && (
+                                        {(!book.isActive && canDelete) && (
                                             <Button
                                                 variant="danger"
                                                 size="sm"

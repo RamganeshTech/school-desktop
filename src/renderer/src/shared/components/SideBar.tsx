@@ -106,7 +106,7 @@ export function Sidebar(): JSX.Element {
                         <div key={item.name} className="flex flex-col">
                             <button
                                 type="button"
-                                onClick={() => (hasSubMenu ? toggleSubMenu(item) : navigate(item.path))}
+                                onClick={() => (hasSubMenu ? toggleSubMenu(item) : navigate(item.path!))}
                                 className={cn(
                                     'w-full cursor-pointer flex items-center justify-between px-3 py-2.5 rounded-lg transition-colors group',
                                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring/30',
@@ -147,7 +147,7 @@ export function Sidebar(): JSX.Element {
                                     )}
                                 >
                                     <div className="overflow-hidden">
-                                        <div className="ml-4 pl-4 border-l border-border flex flex-col gap-1 py-1">
+                                        <div className="!ml-4 !pl-4 border-l border-border flex flex-col gap-1 py-1">
                                             {item.subMenu?.map((sub) => {
                                                 const isChildActive =
                                                     location.pathname === sub.path || location.pathname.startsWith(`${sub.path}/`)
@@ -158,14 +158,14 @@ export function Sidebar(): JSX.Element {
                                                         type="button"
                                                         onClick={() => navigate(sub.path)}
                                                         className={cn(
-                                                            'flex items-center gap-2 text-left px-2 py-1.5 rounded-md text-sm !font-medium transition-colors',
+                                                            'flex items-center gap-2 text-left px-2 py-1.5 rounded-md text-sm cursor-pointer transition-colors',
                                                             isChildActive
                                                                 ? 'text-primary bg-primary-chip'
                                                                 : 'text-muted hover:text-heading hover:bg-surface-hover'
                                                         )}
                                                     >
-                                                        <SubIcon size={15} className="shrink-0" aria-hidden="true" />
-                                                        <span className="truncate">{sub.name}</span>
+                                                        <SubIcon size={15} className="shrink-0 !font-medium" aria-hidden="true" />
+                                                        <span className="truncate !font-medium">{sub.name}</span>
                                                     </button>
                                                 )
                                             })}

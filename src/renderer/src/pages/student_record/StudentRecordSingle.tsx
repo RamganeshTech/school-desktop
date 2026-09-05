@@ -18,7 +18,7 @@ import { Toggle } from '@renderer/shared/ui/Toggle'
 import { toast } from '@renderer/shared/ui/ToastContext'
 
 // Utilities & Hooks
-import { useRoleCheck } from '@renderer/hooks/useRoleCheck'
+// import { useRoleCheck } from '@renderer/hooks/useRoleCheck'
 import { getAcademicYears } from '@renderer/lib/getAcademicYears'
 import InfoTooltip from '@renderer/shared/ui/InfoTooltip'
 
@@ -26,6 +26,7 @@ import InfoTooltip from '@renderer/shared/ui/InfoTooltip'
 import AssignClass from './AssignClass'
 import CollectFeeModal from './CollectFeeModal'
 import ApplyConcession from './ApplyConcession'
+import { authStore } from '@renderer/state/authStore'
 // import CollectFeeModal, { BUS_FEE_HEADS } from './CollectFeeModal'
 
 
@@ -221,14 +222,25 @@ export default function StudentRecordSingle() {
     const location = useLocation()
 
     // --- Permissions ---
-    const { isPrincipal, isCorrespondent, isAccountant, isVicePrincipal, isAdmin, isTeacher } = useRoleCheck()
-    const canCollectFee = isCorrespondent || isAccountant || isAdmin
-    const canAssignClass = isCorrespondent || isAccountant || isAdmin || isTeacher
-    const canRevertFee = isCorrespondent || isAccountant || isPrincipal || isAdmin
-    const canVerifyConcession = isCorrespondent || isAdmin || isPrincipal || isVicePrincipal
-    const canConcession = isCorrespondent || isAdmin || isPrincipal || isAccountant
-    const canDeleteStudentRecord = isCorrespondent
-    const canUpdateConcession = isCorrespondent
+    // const { isPrincipal, isCorrespondent, isAccountant, isVicePrincipal, isAdmin, isTeacher } = useRoleCheck()
+    // const canCollectFee = isCorrespondent || isAccountant || isAdmin
+    // const canAssignClass = isCorrespondent || isAccountant || isAdmin || isTeacher
+    // const canRevertFee = isCorrespondent || isAccountant || isPrincipal || isAdmin
+    // const canVerifyConcession = isCorrespondent || isAdmin || isPrincipal || isVicePrincipal
+    // const canConcession = isCorrespondent || isAdmin || isPrincipal || isAccountant
+    // const canDeleteStudentRecord = isCorrespondent
+    // const canUpdateConcession = isCorrespondent
+
+    const canCollectFee = authStore.can('feeCollection', 'create')
+    const canRevertFee = authStore.can('feeCollection', 'update')
+
+    const canAssignClass = authStore.can('studentRecord', 'update')
+    const canDeleteStudentRecord = authStore.can('studentRecord', 'delete')
+
+    // Concessions are essentially updates to the student record's financial state
+    const canConcession = authStore.can('studentRecord', 'update')
+    const canVerifyConcession = authStore.can('studentRecord', 'update')
+    const canUpdateConcession = authStore.can('studentRecord', 'update')
 
     // --- State ---
     const [schoolId, setSchoolId] = useState<string | null>(null)
@@ -274,6 +286,11 @@ export default function StudentRecordSingle() {
     // --- Data Fetching ---
     const loadRecordData = useCallback(async () => {
         if (!schoolId || !studentId || !selectedAcademicYear) return
+
+        if (!authStore.can('studentRecord', 'get')) {
+            setIsLoading(false)
+            return
+        }
 
         setIsFetching(true)
         try {
@@ -835,25 +852,6 @@ export default function StudentRecordSingle() {
                                 <p className="text-muted text-[11px] !font-bold uppercase tracking-wider mb-2">Proof Document</p>
 
                                 <div className="flex items-center gap-3">
-                                    {/* View Document Button (If exists) */}
-                                    {/* {concession?.proof?.url ? (
-                                        <a
-                                            href={concession.proof.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="flex items-center gap-2 px-3 py-1.5 bg-surface-raised border border-border rounded-lg text-xs !font-semibold text-body hover:text-primary transition-colors"
-                                        >
-                                            <Paperclip size={14} />
-                                            View Document
-                                            <ExternalLink size={12} className="ml-1 opacity-50" />
-                                        </a>
-                                    ) : (
-                                        <span className="text-xs text-muted !font-medium bg-surface-raised px-3 py-1.5 rounded-lg border border-dashed border-border">
-                                            No document uploaded
-                                        </span>
-                                    )} */}
-
-
                                     {(concession.proof.url) && (
                                         <div className="mt-1 p-1 border border-border-soft rounded-lg bg-surface shadow-sm inline-block max-w-[200px]">
                                             <img

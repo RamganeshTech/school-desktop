@@ -1,6 +1,6 @@
 // src/renderer/src/components/user/UserListMain.tsx
 import { JSX, useEffect, useMemo, useState } from 'react'
-import { Plus, Trash2, UserCog, Users2 } from 'lucide-react'
+import { Lock, Plus, Trash2, UserCog, Users2 } from 'lucide-react'
 import { Button } from '@renderer/shared/ui/Button'
 import { SearchSelect, type SelectOption } from '@renderer/shared/ui/SearchSelect'
 import { SideModal } from '@renderer/shared/ui/SideModal'
@@ -9,6 +9,8 @@ import { Input } from '@renderer/shared/ui/Input'
 import { toast } from '@renderer/shared/ui/ToastContext'
 import { ROLE_OPTIONS, StaffRole, UserOutput } from '@renderer/types/user.types'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { authStore } from '@renderer/state/authStore'
+import { useRoleCheck } from '@renderer/hooks/useRoleCheck'
 
 interface CreateFormState {
   userName: string
@@ -26,6 +28,15 @@ export function UserListMain(): JSX.Element {
   const [schoolId, setSchoolId] = useState<string | null>(null)
   const location = useLocation()
   const navigate = useNavigate()
+
+
+  const canGet = authStore.can('users', 'get')
+  const canCreate = authStore.can('users', 'create')
+  const canUpdate = authStore.can('users', 'update')
+  const canDelete = authStore.can('users', 'delete')
+
+  const { isCorrespondent, isPrincipal, isVicePrincipal, isAdmin } = useRoleCheck()
+  const canManagePermissions = isCorrespondent || isPrincipal || isVicePrincipal || isAdmin
 
   const [users, setUsers] = useState<UserOutput[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -45,6 +56,12 @@ export function UserListMain(): JSX.Element {
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const loadUsers = (sId: string, role: string): void => {
+
+    if (!authStore.can('users', 'get')) {
+      setIsLoading(false)
+      return
+    }
+
     setIsLoading(true)
     window.api.user
       .getAll(sId, role === 'all' ? undefined : role)
@@ -196,13 +213,23 @@ export function UserListMain(): JSX.Element {
               isClearable={false}
             />
           </div>
-          <Button leftIcon={<Plus size={16} />} onClick={openCreateModal}>
-            Add staff
-          </Button>
+          {canCreate && (
+            <Button leftIcon={<Plus size={16} />} onClick={openCreateModal}>
+              Add staff
+            </Button>
+          )}
         </div>
       </header>
 
-      {isLoading ? (
+      {!canGet ? (
+        <div className="flex flex-col items-center justify-center text-center text-muted py-16 border border-border border-dashed rounded-xl bg-surface/50">
+          <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center mb-4 shadow-sm">
+            <Lock size={28} className="opacity-50" />
+          </div>
+          <p className="!font-bold text-heading text-lg mb-1">Access Restricted</p>
+          <p className="text-sm">You do not have permission to view the staff directory.</p>
+        </div>
+      ) : isLoading ? (
         <p className="text-sm text-muted text-center py-12">Loading users...</p>
       ) : filteredUsers.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 py-16 text-center border border-dashed border-border rounded-xl">
@@ -255,23 +282,31 @@ export function UserListMain(): JSX.Element {
                       onClick={() => navigate(`single/${user._id}`)}>
                       View
                     </Button>
-                    <Button variant="outline" size="sm" leftIcon={<UserCog size={14} />}
-                      onClick={() => navigate(`permission/${user._id}`)}>
-                      Permissions
-                    </Button>
-                    <Button variant="secondary" size="sm" leftIcon={<UserCog size={14} />}
-                      onClick={() => openRoleModal(user)}>
-                      Role
-                    </Button>
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      isLoading={deletingId === user._id}
-                      onClick={() => handleDelete(user)}
-                      aria-label={`Delete ${user.userName}`}
-                    >
-                      <Trash2 size={14} />
-                    </Button>
+                    {canManagePermissions && (
+                      <Button variant="outline" size="sm" leftIcon={<UserCog size={14} />}
+                        onClick={() => navigate(`permission/${user._id}`)}>
+                        Permissions
+                      </Button>
+                    )}
+
+                    {canUpdate && (
+                      <Button variant="secondary" size="sm" leftIcon={<UserCog size={14} />}
+                        onClick={() => openRoleModal(user)}>
+                        Role
+                      </Button>
+                    )}
+
+                    {canDelete && (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        isLoading={deletingId === user._id}
+                        onClick={() => handleDelete(user)}
+                        aria-label={`Delete ${user.userName}`}
+                      >
+                        <Trash2 size={14} />
+                      </Button>
+                    )}
                   </div>
                 </Td>
               </Tr>
@@ -329,7 +364,6 @@ export function UserListMain(): JSX.Element {
           <Input
             label="Email address"
             type="email"
-            optional
             placeholder="name@school.com"
             value={createForm.email}
             onChange={(e) => setCreateForm((prev) => ({ ...prev, email: e.target.value }))}
@@ -338,7 +372,6 @@ export function UserListMain(): JSX.Element {
           <Input
             label="Phone number"
             type="tel"
-            optional
             placeholder="10-digit mobile number"
             maxLength={10}
             value={createForm.phoneNo}

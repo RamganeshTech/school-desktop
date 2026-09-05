@@ -1,6 +1,5 @@
 // src/renderer/src/features/students/pages/StudentMain.tsx
 import useDebounce from '@renderer/hooks/useDebounce'
-import { useRoleCheck } from '@renderer/hooks/useRoleCheck'
 import { Button } from '@renderer/shared/ui/Button'
 import { Input } from '@renderer/shared/ui/Input'
 import { Label } from '@renderer/shared/ui/Label'
@@ -13,8 +12,10 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
     GraduationCap, Filter, Plus, X, Search,
     Loader2, Circle, Eye, Pencil, Trash2, UserX,
-    FileSpreadsheet
+    FileSpreadsheet,
+    Lock
 } from 'lucide-react'
+import { authStore } from '@renderer/state/authStore'
 
 
 // ---- Types (mirror src/main/db/repositories/studentRepo.ts) ----
@@ -103,94 +104,6 @@ interface StudentOutput {
     updatedAt: number
 }
 
-// type FormTab = 'basic' | 'mandatory' | 'nonMandatory'
-
-// ---- Config-driven field lists for the tabbed form ----
-// type FieldType = 'text' | 'date' | 'select' | 'tel' | 'number'
-
-// interface FieldDef {
-//     key: string
-//     label: string
-//     type?: FieldType
-//     options?: SelectOption[]
-//     placeholder?: string
-// }
-
-// const yesNoOptions: SelectOption[] = [
-//     { label: 'Yes', value: 'yes' },
-//     { label: 'No', value: 'no' }
-// ]
-
-// const MANDATORY_FIELDS: FieldDef[] = [
-//     { key: 'fatherName', label: "Father's Name" },
-//     { key: 'motherName', label: "Mother's Name" },
-//     { key: 'guardianName', label: 'Guardian Name' },
-//     { key: 'alternateMobile', label: 'Alternate Mobile', type: 'tel' },
-//     { key: 'email', label: 'Email' },
-//     { key: 'educationNumber', label: 'Education Number' },
-//     { key: 'aadhaarNumber', label: 'Aadhaar Number' },
-//     { key: 'aadhaarName', label: 'Name as per Aadhaar' },
-//     { key: 'address', label: 'Address' },
-//     { key: 'pincode', label: 'Pincode' },
-//     { key: 'motherTongue', label: 'Mother Tongue' },
-//     {
-//         key: 'bloodGroup',
-//         label: 'Blood Group',
-//         type: 'select',
-//         options: ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map((bg) => ({
-//             label: bg,
-//             value: bg
-//         }))
-//     },
-//     { key: 'socialCategory', label: 'Social Category' },
-//     { key: 'minorityGroup', label: 'Minority Group' },
-//     { key: 'bpl', label: 'BPL', type: 'select', options: yesNoOptions },
-//     { key: 'aay', label: 'AAY', type: 'select', options: yesNoOptions },
-//     { key: 'ews', label: 'EWS', type: 'select', options: yesNoOptions },
-//     { key: 'cwsn', label: 'CWSN', type: 'select', options: yesNoOptions },
-//     { key: 'impairments', label: 'Impairments' },
-//     { key: 'indian', label: 'Indian Citizen', type: 'select', options: yesNoOptions },
-//     { key: 'outOfSchool', label: 'Was Out of School', type: 'select', options: yesNoOptions },
-//     { key: 'mainstreamedDate', label: 'Mainstreamed Date', type: 'date' },
-//     { key: 'disabilityCert', label: 'Disability Certificate No.' },
-//     { key: 'disabilityPercent', label: 'Disability %', type: 'number' }
-// ]
-
-// const NON_MANDATORY_FIELDS: FieldDef[] = [
-//     { key: 'admissionNumber', label: 'Admission Number' },
-//     { key: 'admissionDate', label: 'Admission Date', type: 'date' },
-//     { key: 'rollNumber', label: 'Roll Number' },
-//     { key: 'mediumOfInstruction', label: 'Medium of Instruction' },
-//     { key: 'languagesStudied', label: 'Languages Studied' },
-//     { key: 'academicStream', label: 'Academic Stream' },
-//     { key: 'subjectsStudied', label: 'Subjects Studied' },
-//     { key: 'statusInPreviousYear', label: 'Status in Previous Year' },
-//     { key: 'gradeStudiedLastYear', label: 'Grade Studied Last Year' },
-//     { key: 'enrolledUnder', label: 'Enrolled Under' },
-//     { key: 'previousResult', label: 'Previous Result' },
-//     { key: 'marksObtainedPercentage', label: 'Marks Obtained %', type: 'number' },
-//     { key: 'daysAttendedLastYear', label: 'Days Attended Last Year', type: 'number' },
-//     { key: 'heightInCm', label: 'Height (cm)', type: 'number' },
-//     { key: 'weightInKg', label: 'Weight (kg)', type: 'number' },
-//     { key: 'distanceToSchool', label: 'Distance to School' },
-//     { key: 'parentEducationLevel', label: 'Parent Education Level' },
-//     { key: 'facilitiesProvided', label: 'Facilities Provided' },
-//     { key: 'facilitiesForCWSN', label: 'Facilities for CWSN' },
-//     { key: 'screenedForSLD', label: 'Screened for SLD', type: 'select', options: yesNoOptions },
-//     { key: 'sldType', label: 'SLD Type' },
-//     { key: 'screenedForASD', label: 'Screened for ASD', type: 'select', options: yesNoOptions },
-//     { key: 'screenedForADHD', label: 'Screened for ADHD', type: 'select', options: yesNoOptions },
-//     { key: 'isGiftedOrTalented', label: 'Gifted / Talented', type: 'select', options: yesNoOptions },
-//     { key: 'participatedInCompetitions', label: 'Participated in Competitions' },
-//     { key: 'participatedInActivities', label: 'Participated in Activities' },
-//     {
-//         key: 'canHandleDigitalDevices',
-//         label: 'Can Handle Digital Devices',
-//         type: 'select',
-//         options: yesNoOptions
-//     }
-// ]
-
 const defaultFilters = {
     search: '',
     classId: '',
@@ -225,12 +138,11 @@ export default function StudentMain(): React.JSX.Element {
     const navigate = useNavigate()
     const location = useLocation()
 
-
-    const { isParent, isPrincipal, isVicePrincipal, isCorrespondent, isAdmin, isTeacher } =
-        useRoleCheck()
-    const canCreate = !isParent && !isVicePrincipal
-    const canDelete = isCorrespondent || isAdmin || isTeacher || isPrincipal
-    const canEdit = !isVicePrincipal
+    // Remove useRoleCheck() and old variables. Add these:
+    const canGet = authStore.can('studentMain', 'get')
+    const canCreate = authStore.can('studentMain', 'create')
+    const canUpdate = authStore.can('studentMain', 'update')
+    const canDelete = authStore.can('studentMain', 'delete')
 
     const [schoolId, setSchoolId] = useState<string | null>(null)
 
@@ -298,6 +210,13 @@ export default function StudentMain(): React.JSX.Element {
     // --- Load students ---
     const loadStudents = useCallback(async () => {
         if (!schoolId) return
+
+        // Add this guard block
+        if (!authStore.can('studentMain', 'get')) {
+            setIsLoading(false)
+            return
+        }
+
         setIsLoading(true)
         setIsError(false)
         try {
@@ -517,35 +436,6 @@ export default function StudentMain(): React.JSX.Element {
         }
     }
 
-    // const renderField = (
-    //     field: FieldDef,
-    //     value: string,
-    //     onChange: (key: string, value: string) => void
-    // ) => {
-    //     if (field.type === 'select' && field.options) {
-    //         return (
-    //             <SearchSelect
-    //                 key={field.key}
-    //                 label={field.label}
-    //                 options={field.options}
-    //                 value={value ?? ''}
-    //                 onChange={(opt) => onChange(field.key, String(opt.value))}
-    //                 placeholder={`Select ${field.label}`}
-    //             />
-    //         )
-    //     }
-    //     return (
-    //         <Input
-    //             key={field.key}
-    //             id={field.key}
-    //             type={field.type === 'date' ? 'date' : field.type === 'tel' ? 'tel' : field.type === 'number' ? 'number' : 'text'}
-    //             label={field.label}
-    //             placeholder={field.placeholder}
-    //             value={value ?? ''}
-    //             onChange={(e) => onChange(field.key, e.target.value)}
-    //         />
-    //     )
-    // }
 
     return (
         <div className="w-full h-full flex flex-col p-2 gap-4 overflow-hidden">
@@ -763,7 +653,19 @@ export default function StudentMain(): React.JSX.Element {
                             </tr>
                         </THead>
                         <TBody>
-                            {isLoading ? (
+                            {!canGet ? (
+                                <tr>
+                                    <td colSpan={7} className="py-16 text-center">
+                                        <div className="flex flex-col items-center justify-center text-slate-400">
+                                            <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center !mb-3">
+                                                <Lock size={22} className="text-slate-500" />
+                                            </div>
+                                            <p className="!font-semibold text-slate-800 text-base !mb-1">Access Restricted</p>
+                                            <p className="text-xs text-slate-500 max-w-xs">You do not have permission to view the student directory.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ) : isLoading ? (
                                 <tr>
                                     <td colSpan={7} className="py-16 text-center">
                                         <div className="flex flex-col items-center justify-center">
@@ -847,7 +749,7 @@ export default function StudentMain(): React.JSX.Element {
                                                 <Button variant="outline" size="sm" onClick={() => navigate(`profile/${student._id}`)} title="View Student">
                                                     <Eye size={16} />
                                                 </Button>
-                                                {canEdit && (
+                                                {canUpdate && (
                                                     <Button variant="outline" size="sm" onClick={() => openEditForm(student)} title="Edit Student">
                                                         <Pencil size={16} />
                                                     </Button>

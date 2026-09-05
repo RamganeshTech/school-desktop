@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Map, Filter, Plus, Search, Loader2, Eye, Trash2, Route as RouteIcon, X } from 'lucide-react';
+import { Map, Filter, Plus, Search, Loader2, Eye, Trash2, Route as RouteIcon, X, Lock } from 'lucide-react';
 
 // UI Components
 import { Button } from '../../../shared/ui/Button';
@@ -9,6 +9,7 @@ import { TableContainer, TBody, Td, Th, THead, Tr } from '@renderer/shared/ui/Ta
 import { toast } from '../../../shared/ui/ToastContext';
 
 import BusRouteCreateModal from './BusRouteCreateModal';
+import { authStore } from '@renderer/state/authStore';
 
 export default function BusRouteMain() {
     const navigate = useNavigate();
@@ -36,9 +37,15 @@ export default function BusRouteMain() {
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
     // In desktop app, user usually has full admin privileges
-    const canCreate = true;
-    const canDelete = true;
-    const canView = true;
+    // const canCreate = true;
+    // const canDelete = true;
+    // const canView = true;
+
+
+    const canGet = authStore.can('busRoute', 'get');
+    const canCreate = authStore.can('busRoute', 'create');
+    const canDelete = authStore.can('busRoute', 'delete');
+    const canView = canGet; // If they can list, they can view details
 
     // --- 1. Initialization (Get School ID) ---
     useEffect(() => {
@@ -61,6 +68,12 @@ export default function BusRouteMain() {
     // --- 2. Data Fetching via IPC ---
     const fetchRoutes = useCallback(async (pageNum: number, isLoadMore = false) => {
         if (!schoolId) return;
+
+        if (!authStore.can('busRoute', 'get')) {
+            setIsLoading(false);
+            setIsFetchingNextPage(false);
+            return;
+        }
 
         if (!isLoadMore) setIsLoading(true);
         else setIsFetchingNextPage(true);
@@ -282,7 +295,20 @@ export default function BusRouteMain() {
                             </tr>
                         </THead>
                         <TBody>
-                            {isLoading ? (
+                            {!canGet ? (
+                                <tr>
+                                    <td colSpan={5} className="py-24">
+                                        <div className="flex flex-col items-center justify-center text-center text-muted w-full mx-auto">
+                                            <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center mb-4 shadow-sm">
+                                                <Lock size={28} className="opacity-50" />
+                                            </div>
+                                            <p className="!font-bold text-heading text-lg mb-1">Access Restricted</p>
+                                            <p className="text-sm">You do not have permission to view bus routes.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ) :
+                            isLoading ? (
                                 <tr>
                                     <td colSpan={5} className="py-16 text-center">
                                         <div className="flex flex-col items-center justify-center">
