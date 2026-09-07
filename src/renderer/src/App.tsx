@@ -33,6 +33,8 @@ import BusRouteMain from './pages/bus/busRoute/BusRouteMain'
 import BusRouteSingle from './pages/bus/busRoute/BusRouteSingle'
 import ForgotPassword from './pages/login/ForgotPassword'
 import { OnboardingFlow } from './pages/onboarding/OnboardingFlow'
+import ExpenseMain from './pages/expense/ExpenseMain'
+import ExpenseSingle from './pages/expense/ExpenseSingle'
 
 type AppStatus = 'checking' | 'no-school' | 'needs-login' | 'ready'
 
@@ -51,9 +53,11 @@ function App(): JSX.Element {
 
     const restored = await window.api.auth.restoreSession().catch(() => ({ success: false }))
     if (restored.success && restored.user && restored.token) {
-      // console.log('what abotu auth user:', authStore.getUser())  // add this
+      console.log('what abotu auth user:', authStore.getUser())  // add this
 
 
+
+      
       let parsedPermissions: UserPermissions = {}
       try {
         parsedPermissions = typeof restored.user.permissions === 'string'
@@ -160,6 +164,9 @@ function App(): JSX.Element {
           <Route path="single/:routeId" element={<BusRouteSingle />} />
         </Route>
 
+        <Route path="/expense" element={<ExpenseMain />} >
+        <Route path="single/:id" element={<ExpenseSingle />} />
+        </Route>
         <Route path="/finance-ledger" element={<FinanceLedgerMain />} />
         <Route path="/students" element={<StudentMain />} >
           <Route path="profile/:studentId" element={<StudentProfile />} />

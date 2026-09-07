@@ -28,6 +28,7 @@ import { registerGlobalSearchIPC } from './ipc/globalSearchIPC'
 import { registerEmployeeProfileIpc } from './ipc/employeeProfileIpc'
 import { registerBusIPC } from './ipc/bus/busIPC'
 import { registerBusRouteIPC } from './ipc/bus/busRouteIPC'
+import { registerExpenseIPC } from './ipc/expenseIPC'
 // import { feeStatusCronService } from './services/cron/feeStatusCronService'
 
 function createWindow(): void {
@@ -415,6 +416,7 @@ app.whenReady().then(() => {
   registerGlobalSearchIPC()
   registerBusIPC()
   registerBusRouteIPC()
+  registerExpenseIPC()
   registerDialogIpc()
 
 

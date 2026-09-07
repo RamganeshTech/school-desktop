@@ -88,26 +88,26 @@ export const globalSearchRepo = {
 
     // ---------- LINKED LOOKUPS (keyed off matched student ids) ----------
 
- findFeeReceiptsByStudentIds(schoolId: string, studentIds: string[]): SearchResult[] {
-    if (studentIds.length === 0) return []
-    const placeholders = studentIds.map(() => '?').join(',')
-    const rows = db.prepare(
-      `SELECT ft._id, ft.receiptNo, ft.studentId, ft.recordId, s.studentName, s.srId
+    findFeeReceiptsByStudentIds(schoolId: string, studentIds: string[]): SearchResult[] {
+        if (studentIds.length === 0) return []
+        const placeholders = studentIds.map(() => '?').join(',')
+        const rows = db.prepare(
+            `SELECT ft._id, ft.receiptNo, ft.studentId, ft.recordId, s.studentName, s.srId
        FROM fee_transactions ft
        LEFT JOIN students s ON s._id = ft.studentId
        WHERE ft.schoolId = ? AND ft.studentId IN (${placeholders})
        LIMIT ?`
-    ).all(schoolId, ...studentIds, LIMIT_PER_TYPE) as any[]
+        ).all(schoolId, ...studentIds, LIMIT_PER_TYPE) as any[]
 
-    return rows.map((r) => ({
-      type: 'fee_receipt',
-      _id: r._id,
-      uniqueId: r.receiptNo,
-      title: `Receipt ${r.receiptNo}`,
-      subtitle: r.studentName ? `${r.studentName} (${r.srId})` : '',
-      path: `/student-record/single/${r.studentId}/fee-transaction/${r.recordId}?receiptId=${r._id}`
-    }))
-},
+        return rows.map((r) => ({
+            type: 'fee_receipt',
+            _id: r._id,
+            uniqueId: r.receiptNo,
+            title: `Receipt ${r.receiptNo}`,
+            subtitle: r.studentName ? `${r.studentName} (${r.srId})` : '',
+            path: `/student-record/single/${r.studentId}/fee-transaction/${r.recordId}?receiptId=${r._id}`
+        }))
+    },
 
 
     findBillRecordsByStudentIds(schoolId: string, studentIds: string[]): SearchResult[] {
@@ -201,6 +201,44 @@ export const globalSearchRepo = {
             title: `Finance Ledger: ${l.category ?? 'Ledger Entry'}${l.amount ? ` · ₹${l.amount}` : ''}`,
             subtitle: `${l.transactionType ?? ''}${l.status ? ` · ${l.status}` : ''}`,
             // path: `/finance/ledger/${l._id}`
+            path: `/finance-ledger?ledgerId=${l._id}`
+        }))
+    },
+
+    searchExpenses(schoolId: string, query: string): SearchResult[] {
+        const rows = db.prepare(
+            `SELECT _id, expenseNo, category, amount
+     FROM expenses
+     WHERE schoolId = ? AND expenseNo LIKE ?
+     LIMIT ?`
+        ).all(schoolId, `${query}%`, LIMIT_PER_TYPE) as any[]
+
+        return rows.map((e) => ({
+            type: 'expense',
+            _id: e._id,
+            uniqueId: e.expenseNo,
+            title: `Expense ${e.expenseNo}`,
+            subtitle: e.category ? `${e.category}${e.amount ? ` · ₹${e.amount}` : ''}` : '',
+            path: `/expense/single/${e._id}`
+        }))
+    },
+
+    findFinanceLedgerByExpenseIds(schoolId: string, expenseIds: string[]): SearchResult[] {
+        if (expenseIds.length === 0) return []
+        const placeholders = expenseIds.map(() => '?').join(',')
+        const rows = db.prepare(
+            `SELECT _id, category, amount, transactionType, status
+     FROM finance_ledger
+     WHERE schoolId = ? AND referenceModel = 'expenses' AND referenceId IN (${placeholders})
+     LIMIT ?`
+        ).all(schoolId, ...expenseIds, LIMIT_PER_TYPE) as any[]
+
+        return rows.map((l) => ({
+            type: 'finance_ledger',
+            _id: l._id,
+            uniqueId: l._id,
+            title: `Finance Ledger: ${l.category ?? 'Ledger Entry'}${l.amount ? ` · ₹${l.amount}` : ''}`,
+            subtitle: `${l.transactionType ?? ''}${l.status ? ` · ${l.status}` : ''}`,
             path: `/finance-ledger?ledgerId=${l._id}`
         }))
     }

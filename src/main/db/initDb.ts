@@ -13,6 +13,7 @@ import { createBusTable } from "./migrations/bus/bus"
 import { createBusRouteTable } from "./migrations/bus/busRoutes"
 import { createClassTable } from "./migrations/class"
 import { createEmployeeProfilesTable } from "./migrations/employeeProfiles"
+import { createExpenseTable } from "./migrations/expense"
 import { createFeeStructureConfigTable } from "./migrations/fee_structure/feeStructureConfig"
 import { createFeeStructureTable } from "./migrations/fee_structure/feeStructures"
 import { createFeeTransactionTable } from "./migrations/feeTransactions"
@@ -42,6 +43,7 @@ export function initDatabase(): void {
   createAdmissionTables()
   createFeeStructureConfigTable()
   createEmployeeProfilesTable()
+  createExpenseTable()
 
   // addSchoolSigningKeyColumns()
   // addStudentRecordUnlockedModulesColumn()

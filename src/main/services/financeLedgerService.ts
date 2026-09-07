@@ -26,6 +26,23 @@ function buildUnifiedSourceDetails(referenceModel: string, ref: any): UnifiedSou
 
   if (!ref) return base
 
+  if (referenceModel === 'expenses') {
+    base.documentNumber = ref.expenseNo
+    base.date = ref.date
+    base.amount = ref.amount
+    base.paymentMode = ref.paymentMode
+    base.remarks = ref.remarks
+    base.attachments = [...(ref.bill || []), ...(ref.workPhoto || [])]
+
+    if (ref.chequeDetails?.chequeNumber || ref.chequeDetails?.bankName) {
+      base.bankDetails = {
+        referenceNumber: ref.chequeDetails.chequeNumber ?? null,
+        bankName: ref.chequeDetails.bankName ?? null,
+        date: null
+      }
+    }
+  }
+
   if (referenceModel === 'fee_transactions') {
     base.documentNumber = ref.receiptNo
     base.billNo = ref.billNo
@@ -56,9 +73,16 @@ function enrich(row: any): FinanceLedgerOutput {
   const createdByUser = row.createdBy ? financeLedgerRepo.findUserSummary(row.createdBy) : null
   const cancelledByUser = row.cancelledBy ? financeLedgerRepo.findUserSummary(row.cancelledBy) : null
 
+  // let ref: any = null
+  // if (row.referenceModel === 'fee_transactions') {
+  //   ref = financeLedgerRepo.findFeeTransactionForLedger(row.referenceId)
+  // }
+
   let ref: any = null
   if (row.referenceModel === 'fee_transactions') {
     ref = financeLedgerRepo.findFeeTransactionForLedger(row.referenceId)
+  } else if (row.referenceModel === 'expenses') {
+    ref = financeLedgerRepo.findExpenseForLedger(row.referenceId)
   }
 
   return {

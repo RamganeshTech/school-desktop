@@ -38,8 +38,8 @@ export const financeLedgerRepo = {
     const _id = randomUUID()
     const now = Date.now()
 
-            const year = new Date(input.date || now).getFullYear()
-        const referenceNo = getNextLedgerReferenceNo(input.schoolId, year)
+    const year = new Date(input.date || now).getFullYear()
+    const referenceNo = getNextLedgerReferenceNo(input.schoolId, year)
 
 
     db.prepare(
@@ -64,7 +64,7 @@ export const financeLedgerRepo = {
       amount: input.amount,
       referenceNo,
       date: input.date,
-    //   referenceNo: input.referenceNo ?? null,
+      //   referenceNo: input.referenceNo ?? null,
       referenceModel: input.referenceModel,
       referenceId: input.referenceId,
       studentRecordId: input.studentRecordId ?? null,
@@ -155,6 +155,18 @@ export const financeLedgerRepo = {
       allocation: r.allocation ? JSON.parse(r.allocation) : [],
       cashDenominations: r.cashDenominations ? JSON.parse(r.cashDenominations) : [],
       proofUpload: r.proofUpload ? JSON.parse(r.proofUpload) : []
+    }
+  },
+
+  findExpenseForLedger(expenseId: string): any | null {
+    const row = db.prepare(`SELECT * FROM expenses WHERE _id = ?`).get(expenseId)
+    if (!row) return null
+    const r = row as any
+    return {
+      ...r,
+      chequeDetails: r.chequeDetails ? JSON.parse(r.chequeDetails) : { chequeNumber: null, bankName: null },
+      bill: r.bill ? JSON.parse(r.bill) : [],
+      workPhoto: r.workPhoto ? JSON.parse(r.workPhoto) : []
     }
   }
 }

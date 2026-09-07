@@ -47,6 +47,8 @@ export const NAV_ITEMS: MenuItem[] = [
             { name: 'Bus Route', path: '/bus-routes', icon: Map }
         ]
     },
+    { name: 'Expense', path: '/expense', icon: ReceiptText },
+
 
 
 

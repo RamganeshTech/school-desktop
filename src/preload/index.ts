@@ -25,7 +25,7 @@ export const api = {
     //  create is not used instad e can se comleteOnboarding
     create: (data: SchoolInput) => ipcRenderer.invoke('school:create', data),
     completeOnboarding: (payload: { school: any; admin: any }) =>
-  ipcRenderer.invoke('school:completeOnboarding', payload),
+      ipcRenderer.invoke('school:completeOnboarding', payload),
     update: (id: string, data: Partial<SchoolInput>) =>
       ipcRenderer.invoke('school:update', { id, data }),
     updateLogo: (id: string, file: { path: string; originalName: string; mimeType: string }) =>
@@ -43,7 +43,7 @@ export const api = {
     generateSigningKeys: (payload: { schoolId: string; force?: boolean }) => ipcRenderer.invoke('school:generateSigningKeys', payload),
     getSigningKeyInfo: (schoolId: string) => ipcRenderer.invoke('school:getSigningKeyInfo', schoolId),
 
-     // 🌟 NEW — recovery code
+    // 🌟 NEW — recovery code
     regenerateRecoveryCode: (schoolId: string) => ipcRenderer.invoke('school:regenerateRecoveryCode', schoolId),
     resetPasswordWithRecoveryCode: (payload: { schoolId: string; userName: string; recoveryCode: string; newPassword: string }) =>
       ipcRenderer.invoke('school:resetPasswordWithRecoveryCode', payload),
@@ -219,6 +219,9 @@ export const api = {
   },
 
 
+
+
+
   studentRecord: {
     getAll: (payload: GetAllStudentRecordsPayload) =>
       ipcRenderer.invoke('studentRecord:getAll', payload),
@@ -311,6 +314,21 @@ export const api = {
   },
 
 
+  expense: {
+    create: (payload: any, files: any[], userRole: string | null) =>
+      ipcRenderer.invoke('expense:create', payload, files, userRole),
+    getById: (id: string) => ipcRenderer.invoke('expense:getById', id),
+    getAll: (filters: any) => ipcRenderer.invoke('expense:getAll', filters),
+    update: (id: string, payload: any, files: any[], userRole: string | null, updatedBy: string | null) =>
+      ipcRenderer.invoke('expense:update', id, payload, files, userRole, updatedBy),
+    updateStatus: (id: string, status: 'pending' | 'verified') =>
+      ipcRenderer.invoke('expense:updateStatus', id, status),
+    deleteProof: (expenseId: string, fileKey: string, type: 'bill' | 'workPhoto') =>
+      ipcRenderer.invoke('expense:deleteProof', expenseId, fileKey, type),
+    delete: (id: string) => ipcRenderer.invoke('expense:delete', id)
+  },
+
+
   bus: {
     create: (payload: any, files: any[]) => ipcRenderer.invoke('bus:create', payload, files),
     getAll: (filters: any) => ipcRenderer.invoke('bus:getAll', filters),
@@ -344,7 +362,12 @@ export const api = {
 
   dialog: {
     selectFile: (filters?: { name: string; extensions: string[] }[]) =>
-      ipcRenderer.invoke('dialog:selectFile', filters)
+      ipcRenderer.invoke('dialog:selectFile', filters),
+
+    // 🌟 ADD THIS
+    saveFile: (sourcePath: string, defaultName: string) =>
+      ipcRenderer.invoke('dialog:saveFile', sourcePath, defaultName)
+    
   }
 }
 

@@ -152,7 +152,8 @@ export const schoolService = {
                 billBook: { ...fullCrud },
                 users: { ...fullCrud },
                 bus: { ...fullCrud },
-                busRoute: { ...fullCrud }
+                busRoute: { ...fullCrud },
+                expense: { ...fullCrud }
             }
 
             userRepo.create({

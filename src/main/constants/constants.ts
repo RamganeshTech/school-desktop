@@ -17,7 +17,8 @@ export const PERMISSION_MODULES = [
   'billBook',
   'users',
   'bus',
-  'busRoute'
+  'busRoute',
+  "expense"
 ] as const
 
 export type PermissionModule = (typeof PERMISSION_MODULES)[number]

@@ -14,12 +14,16 @@ export const globalSearchService = {
     const feeReceiptDirect = globalSearchRepo.searchFeeReceipts(schoolId, trimmed)
     const billRecordDirect = globalSearchRepo.searchBillRecords(schoolId, trimmed)
     const admissionFormDirect = globalSearchRepo.searchAdmissionForms(schoolId, trimmed)
+    const expenseDirect = globalSearchRepo.searchExpenses(schoolId, trimmed)   // 🌟 NEW
+
 
     const results: SearchResult[] = [
       ...studentResults,
       ...feeReceiptDirect,
       ...billRecordDirect,
-      ...admissionFormDirect
+      ...admissionFormDirect,
+      ...expenseDirect   // 🌟 NEW
+
     ]
 
     const seen = new Set(results.map((r) => `${r.type}:${r._id}`))
@@ -49,6 +53,12 @@ export const globalSearchService = {
     if (feeReceiptDirect.length > 0) {
       const feeReceiptIds = feeReceiptDirect.map((r) => r._id)
       addUnique(globalSearchRepo.findFinanceLedgerByFeeReceiptIds(schoolId, feeReceiptIds))
+    }
+
+    // ---------- Pass 2c: linked lookup off matched expenses ---------- 🌟 NEW
+    if (expenseDirect.length > 0) {
+      const expenseIds = expenseDirect.map((e) => e._id)
+      addUnique(globalSearchRepo.findFinanceLedgerByExpenseIds(schoolId, expenseIds))
     }
 
     return results
