@@ -126,13 +126,6 @@ const emptyFormData = {
     nonMandatory: {} as StudentNonMandatory
 }
 
-// Electron may expose the absolute path on File objects depending on your
-// contextIsolation/sandbox setup. If you use webUtils, swap this for
-// window.api.files.getPathForFile(file) instead.
-function getFilePath(file: File): string {
-    return (file as unknown as { path: string }).path
-}
-
 export default function StudentMain(): React.JSX.Element {
     // const { schoolId } = useSelector((state: RootState) => state.auth)
     const navigate = useNavigate()
@@ -153,6 +146,8 @@ export default function StudentMain(): React.JSX.Element {
     const [isLoading, setIsLoading] = useState(true)
     const [isError, setIsError] = useState(false)
 
+
+    console.log("studnets", students)
     // --- Filters ---
     const [searchInput, setSearchInput] = useState('')
     const debouncedSearch = useDebounce(searchInput, 400)
@@ -323,9 +318,18 @@ export default function StudentMain(): React.JSX.Element {
 
         setIsSaving(true)
         try {
+            // const imageArgs = selectedFile
+            //     ? {
+            //         imagePath: getFilePath(selectedFile),
+            //         imageOriginalName: selectedFile.name,
+            //         imageMimeType: selectedFile.type
+            //     }
+            //     : {}
+
+
             const imageArgs = selectedFile
                 ? {
-                    imagePath: getFilePath(selectedFile),
+                    imageBuffer: new Uint8Array(await selectedFile.arrayBuffer()),
                     imageOriginalName: selectedFile.name,
                     imageMimeType: selectedFile.type
                 }
@@ -338,8 +342,18 @@ export default function StudentMain(): React.JSX.Element {
                     newOld: formData.newOld,
                     mandatory: { ...formData.mandatory, ...formData.basic },
                     nonMandatory: formData.nonMandatory,
-                    ...imageArgs
+                    // ...imageArgs
                 })
+
+                if (selectedFile) {
+                    const imageBuffer = new Uint8Array(await selectedFile.arrayBuffer())
+                    await window.api.student.uploadProfileImage(editingId, {
+                        fileBuffer: imageBuffer,
+                        originalName: selectedFile.name,
+                        mimeType: selectedFile.type
+                    })
+                }
+
                 toast.success('Updated Successfully!')
             } else {
                 await window.api.student.create({

@@ -1,30 +1,24 @@
-// // src/main/config/db.ts
-// import Database from 'better-sqlite3'
-// import path from 'path'
-// import { app } from 'electron'
-
-// const dbPath = path.join(app.getPath('userData'), 'dailygrades-offline.db')
-// export const db: Database.Database = new Database(dbPath)
-
-// db.exec(`
-//   CREATE TABLE IF NOT EXISTS students (
-//     id TEXT PRIMARY KEY,
-//     admission_no TEXT NOT NULL,
-//     school_id TEXT NOT NULL,
-//     name TEXT NOT NULL,
-//     class TEXT,
-//     section TEXT,
-//     phone_number TEXT,
-//     updated_at INTEGER NOT NULL,
-//     UNIQUE(school_id, admission_no)
-//   );
-// `)
 
 
 // src/main/config/db.ts
 import Database from 'better-sqlite3'
 import path from 'path'
 import { app } from 'electron'
+import fs  from 'fs';
+
+// app.setPath('userData', path.join(app.getPath('appData'), 'DailyGradesOffline'))
+
+
+const userDataPath = path.join(app.getPath('appData'), 'DailyGradesOffline')
+
+// Electron only auto-creates the DEFAULT userData folder, not custom ones — so create it ourselves
+if (!fs.existsSync(userDataPath)) {
+  fs.mkdirSync(userDataPath, { recursive: true })
+}
+
+app.setPath('userData', userDataPath)
+
+
 
 const dbPath = path.join(app.getPath('userData'), 'dailygrades-offline.db')
 export const db: Database.Database = new Database(dbPath)

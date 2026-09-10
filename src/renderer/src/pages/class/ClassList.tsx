@@ -148,23 +148,27 @@ export function ClassList(): JSX.Element {
           </p>
         </div>
 
-        
+
         {canCreate && (
           <Button
-          variant="primary"
-          leftIcon={<Plus size={16} />}
-          onClick={openCreateModal}
-        >
-          Add Class
-        </Button>
+            variant="primary"
+            leftIcon={<Plus size={16} />}
+            onClick={openCreateModal}
+          >
+            Add Class
+          </Button>
         )}
       </header>
 
       {isLoading ? (
         <p className="text-sm text-muted text-center py-8">Loading classes...</p>
       ) : classes.length === 0 ? (
-        <p className="text-sm text-muted text-center py-8">No classes added yet.</p>
-      ) : (
+        <div className="flex flex-col items-center justify-center gap-2 py-12 text-center border border-dashed border-border rounded-xl">
+          <p className="text-sm text-muted !font-bold ">No Classes added yet</p>
+          <Button size="sm" variant="outline" leftIcon={<Plus size={16} />} onClick={openCreateModal}>
+            Add the first class
+          </Button>
+        </div>) : (
         <TableContainer ariaLabel="Classes list">
           <THead>
             <tr>
@@ -187,11 +191,12 @@ export function ClassList(): JSX.Element {
                 </Td>
               </Tr>
             ) : classes.length === 0 ? (
-              <Tr>
-                <Td colSpan={4} className="text-center py-8 text-sm text-muted">
-                  No classes added yet.
-                </Td>
-              </Tr>
+              <div className="flex flex-col items-center justify-center gap-2 py-12 text-center border border-dashed border-border rounded-xl">
+                <p className="text-sm text-muted !font-bold ">No Classes added yet</p>
+                <Button size="sm" variant="outline" leftIcon={<Plus size={16} />} onClick={openCreateModal}>
+                  Add the first class
+                </Button>
+              </div>
             ) : (
               classes.map((cls, idx: number) => (
                 <Tr key={cls._id}>
@@ -205,25 +210,25 @@ export function ClassList(): JSX.Element {
                   </Td>
                   <Td className=" text-center">
                     <div className="flex justify-center gap-1">
-                     {canUpdate && (
-                       <button
-                        type="button"
-                        onClick={() => openEditModal(cls)}
-                        aria-label={`Edit ${cls.name}`}
-                        className="p-1.5 cursor-pointer rounded text-muted hover:text-primary hover:bg-primary-chip transition-colors"
-                      >
-                        <Pencil size={15} />
-                      </button>
-                     )}
-                     {canDelete && (
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(cls)}
-                        aria-label={`Delete ${cls.name}`}
-                        className="p-1.5 cursor-pointer rounded text-muted hover:text-danger hover:bg-danger-soft transition-colors"
-                      >
-                        <Trash2 size={15} />
-                      </button>
+                      {canUpdate && (
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(cls)}
+                          aria-label={`Edit ${cls.name}`}
+                          className="p-1.5 cursor-pointer rounded text-muted hover:text-primary hover:bg-primary-chip transition-colors"
+                        >
+                          <Pencil size={15} />
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(cls)}
+                          aria-label={`Delete ${cls.name}`}
+                          className="p-1.5 cursor-pointer rounded text-muted hover:text-danger hover:bg-danger-soft transition-colors"
+                        >
+                          <Trash2 size={15} />
+                        </button>
                       )}
 
                     </div>

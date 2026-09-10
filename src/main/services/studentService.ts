@@ -145,17 +145,24 @@ export const studentService = {
 
     update(
         id: string,
-        payload: StudentUpdateInput & { imagePath?: string; imageOriginalName?: string; imageMimeType?: string }
+        // payload: StudentUpdateInput & { imagePath?: string; imageOriginalName?: string; imageMimeType?: string }
+        payload: StudentUpdateInput & { imageBuffer?: Uint8Array; imageOriginalName?: string; imageMimeType?: string }
+
     ): StudentOutput | null {
         const existing = studentRepo.findById(id)
         if (!existing) return null
 
         let studentImage = payload.studentImage
-        if (payload.imagePath && payload.imageOriginalName && payload.imageMimeType) {
+        if (payload.imageBuffer && payload.imageOriginalName && payload.imageMimeType) {
+            // Delete old image first, same cleanup pattern as uploadProfileImage
+            if (existing.studentImage?.key) {
+                fileStorageService.delete(existing.studentImage.key)
+            }
             studentImage = fileStorageService.save(
-                payload.imagePath,
+                '',
                 payload.imageOriginalName,
-                payload.imageMimeType
+                payload.imageMimeType,
+                Buffer.from(payload.imageBuffer)
             )
         }
 
@@ -212,12 +219,12 @@ export const studentService = {
         //     fileStorageService.save(f.fileBuffer || f.path, f.originalName, f.mimeType)
         // )
 
-        const uploaded = files.map((f) => 
+        const uploaded = files.map((f) =>
             // 🌟 Pass the arguments in the exact order your service expects:
             // string path, originalName, mimeType, and then the Buffer as the 4th argument
             fileStorageService.save(f.path || '', f.originalName, f.mimeType, f.fileBuffer)
         )
-        
+
         const updatedDocuments = [...(existing.documents || []), ...uploaded]
 
         const updated = studentRepo.update(studentId, { documents: updatedDocuments })
@@ -238,7 +245,7 @@ export const studentService = {
 
     uploadProfileImage(
         studentId: string,
-        file: { path: string; originalName: string; mimeType: string }
+        file: { fileBuffer: Uint8Array; originalName: string; mimeType: string }
     ): StudentOutput | null {
         const existing = studentRepo.findById(studentId)
         if (!existing) return null
@@ -248,7 +255,13 @@ export const studentService = {
             fileStorageService.delete(existing.studentImage.key)
         }
 
-        const uploadedImage = fileStorageService.save(file.path, file.originalName, file.mimeType)
+        // const uploadedImage = fileStorageService.save("", file.originalName, file.mimeType)
+        const uploadedImage = fileStorageService.save(
+            '',
+            file.originalName,
+            file.mimeType,
+            Buffer.from(file.fileBuffer)
+        )
 
         return studentRepo.update(studentId, { studentImage: uploadedImage })
     },

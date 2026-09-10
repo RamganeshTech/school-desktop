@@ -79,7 +79,7 @@
 //             // Force the user to see and save their recovery code before the app reloads
 //             if (result.recoveryCode) {
 //                 navigator.clipboard.writeText(result.recoveryCode).catch(() => {})
-                
+
 //                 // Using a native alert halts the thread so the page doesn't reload before they read it
 //                 window.alert(
 //                     "SETUP COMPLETE!\n\n" +
@@ -92,7 +92,7 @@
 //             }
 
 //             window.location.reload()
-            
+
 //         } catch (_error: any) {
 //             toast.error("An error occurred during setup.")
 //             setIsSubmitting(false)
@@ -101,7 +101,7 @@
 
 //     return (
 //         <div className="min-h-screen w-full bg-background flex flex-col items-center justify-center p-6 relative">
-            
+
 //             {/* Top Branding */}
 //             {step !== 1 && (
 //                 <div className="absolute top-8 left-8 flex items-center gap-3 animate-in fade-in slide-in-from-top-4">
@@ -111,7 +111,7 @@
 //             )}
 
 //             <div className="w-full max-w-[900px] h-[600px] bg-surface border border-border shadow-2xl rounded-3xl overflow-hidden flex transition-all duration-500">
-                
+
 //                 {/* LEFT PANEL: Illustrations & Progress */}
 //                 <div className="w-2/5 bg-primary-soft/30 border-r border-border p-8 flex flex-col justify-between relative overflow-hidden">
 //                     <div className="relative z-10">
@@ -152,7 +152,7 @@
 
 //                 {/* RIGHT PANEL: Forms */}
 //                 <div className="w-3/5 p-12 flex flex-col justify-center relative bg-surface">
-                    
+
 //                     {/* STEP 1: WELCOME */}
 //                     {step === 1 && (
 //                         <div className="flex flex-col items-center text-center animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -285,15 +285,15 @@
 // }
 
 
-import  { useState } from 'react'
-import { 
-    ArrowRight, 
-    CheckCircle, 
-    Building2, 
-    User, 
-    Mail, 
-    Lock, 
-    Phone, 
+import { useState } from 'react'
+import {
+    ArrowRight,
+    CheckCircle,
+    Building2,
+    User,
+    Mail,
+    Lock,
+    Phone,
     MapPin,
     KeyRound,
     Copy,
@@ -329,7 +329,7 @@ export function OnboardingFlow() {
         name: '',
         phoneNo: '',
         address: '',
-        currentAcademicYear: '2026-2027' 
+        currentAcademicYear: '2026-2027'
     })
 
     const handleNext = () => {
@@ -370,14 +370,14 @@ export function OnboardingFlow() {
             }
 
             if (result.recoveryCode) {
-                navigator.clipboard.writeText(result.recoveryCode).catch(() => {})
+                navigator.clipboard.writeText(result.recoveryCode).catch(() => { })
                 toast.success("Code copied to clipboard automatically!")
                 setGeneratedRecoveryCode(result.recoveryCode)
             } else {
                 toast.success("Welcome to Daily Grades! Setup complete.")
                 window.location.reload()
             }
-            
+
         } catch (_error: any) {
             toast.error("An error occurred during setup.")
             setIsSubmitting(false)
@@ -393,7 +393,7 @@ export function OnboardingFlow() {
 
     return (
         <div className="min-h-screen w-full bg-slate-50 flex flex-col items-center justify-center p-6 relative">
-            
+
             {/* Custom Recovery Code Modal */}
             {generatedRecoveryCode && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4 animate-in fade-in duration-300">
@@ -403,7 +403,7 @@ export function OnboardingFlow() {
                         </div>
                         <h2 className="text-2xl !font-extrabold text-slate-800 !mb-2">Setup Complete!</h2>
                         <p className="text-sm text-slate-500 !mb-6 max-w-[300px]">
-                            Your master admin account is ready. Please save your recovery code now.
+                            Your master admin account is ready. Please save your recovery code now. This code will be asked when changing the password for any user
                         </p>
 
                         <div className="w-full flex flex-col gap-3 p-4 bg-indigo-50 border border-indigo-100 rounded-xl !mb-8">
@@ -426,9 +426,9 @@ export function OnboardingFlow() {
                             </div>
                         </div>
 
-                        <Button 
-                            variant="primary" 
-                            onClick={() => window.location.reload()} 
+                        <Button
+                            variant="primary"
+                            onClick={() => window.location.reload()}
                             className="w-full h-12 !bg-indigo-600 hover:!bg-indigo-700 !text-white shadow-lg shadow-indigo-600/25 !border-transparent !font-bold"
                         >
                             I have saved it, continue to login
@@ -448,7 +448,7 @@ export function OnboardingFlow() {
             )}
 
             <div className="w-full max-w-[900px] h-[600px] bg-white border border-slate-200 shadow-2xl rounded-[2rem] overflow-hidden flex transition-all duration-500">
-                
+
                 {/* LEFT PANEL: Rich Gradient Illustrations & Progress */}
                 {/* LEFT PANEL: Light Blue Gradient Illustrations & Progress */}
                 <div className="w-2/5 bg-gradient-to-br from-blue-50 via-white to-slate-50 p-10 flex flex-col justify-between relative overflow-hidden border-r border-slate-200">
@@ -456,11 +456,10 @@ export function OnboardingFlow() {
                         {/* Step Indicators */}
                         <div className="flex gap-2 !mb-12">
                             {[1, 2, 3].map((i) => (
-                                <div 
-                                    key={i} 
-                                    className={`h-1.5 rounded-full flex-1 transition-all duration-500 ${
-                                        step >= i ? '!bg-blue-600 shadow-sm shadow-blue-600/20' : '!bg-blue-100'
-                                    }`}
+                                <div
+                                    key={i}
+                                    className={`h-1.5 rounded-full flex-1 transition-all duration-500 ${step >= i ? '!bg-blue-600 shadow-sm shadow-blue-600/20' : '!bg-blue-100'
+                                        }`}
                                 />
                             ))}
                         </div>
@@ -491,7 +490,7 @@ export function OnboardingFlow() {
 
                 {/* RIGHT PANEL: Forms */}
                 <div className="w-3/5 p-12 flex flex-col justify-center relative bg-white">
-                    
+
                     {/* STEP 1: WELCOME */}
                     {step === 1 && (
                         <div className="flex flex-col items-center text-center animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -502,8 +501,8 @@ export function OnboardingFlow() {
                             <p className="text-base text-slate-500 max-w-sm !mb-10 leading-relaxed">
                                 Your secure, fully offline school management system. Fast, reliable, and entirely local.
                             </p>
-                            <Button 
-                                size="lg" 
+                            <Button
+                                size="lg"
                                 className="w-full max-w-[280px] h-12 !bg-indigo-600 hover:!bg-indigo-700 !text-white shadow-lg shadow-indigo-600/25 !border-transparent !font-semibold text-base transition-all hover:scale-[1.02]"
                                 onClick={handleNext}
                                 rightIcon={<ArrowRight size={18} />}
@@ -560,10 +559,10 @@ export function OnboardingFlow() {
 
                             <div className="!mt-10 flex gap-3">
                                 <Button variant="outline" onClick={handleBack} className="w-24 h-11 !border-slate-200 hover:!bg-slate-50 !font-semibold">Back</Button>
-                                <Button 
-                                    variant="primary" 
-                                    onClick={handleNext} 
-                                    className="flex-1 h-11 !bg-indigo-600 hover:!bg-indigo-700 !text-white shadow-md shadow-indigo-600/20 !border-transparent !font-semibold" 
+                                <Button
+                                    variant="primary"
+                                    onClick={handleNext}
+                                    className="flex-1 h-11 !bg-indigo-600 hover:!bg-indigo-700 !text-white shadow-md shadow-indigo-600/20 !border-transparent !font-semibold"
                                     rightIcon={<ArrowRight size={16} />}
                                 >
                                     Continue to School Setup
@@ -593,8 +592,15 @@ export function OnboardingFlow() {
                                     <Input
                                         label="Phone Number"
                                         value={schoolForm.phoneNo}
-                                        onChange={(e) => setSchoolForm(prev => ({ ...prev, phoneNo: e.target.value }))}
-                                        leftIcon={<Phone size={16} className="text-slate-400" />}
+                                        // onChange={(e) => setSchoolForm(prev => ({ ...prev, phoneNo: e.target.value }))}
+                                        onChange={(e) => {
+                                            const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 10)
+                                            setSchoolForm(prev => ({ ...prev, phoneNo: digitsOnly }))
+                                        }}
+                                        leftIcon={<Phone size={16}
+                                        className="text-slate-400"
+                                        />}
+
                                     />
                                     <div className="flex flex-col gap-1.5">
                                         <SearchSelect
@@ -616,10 +622,10 @@ export function OnboardingFlow() {
 
                             <div className="!mt-10 flex gap-3">
                                 <Button variant="outline" onClick={handleBack} className="w-24 h-11 !border-slate-200 hover:!bg-slate-50 !font-semibold" disabled={isSubmitting}>Back</Button>
-                                <Button 
-                                    variant="primary" 
-                                    onClick={handleSubmit} 
-                                    className="flex-1 h-11 !bg-indigo-600 hover:!bg-indigo-700 !text-white shadow-md shadow-indigo-600/20 !border-transparent !font-semibold" 
+                                <Button
+                                    variant="primary"
+                                    onClick={handleSubmit}
+                                    className="flex-1 h-11 !bg-indigo-600 hover:!bg-indigo-700 !text-white shadow-md shadow-indigo-600/20 !border-transparent !font-semibold"
                                     isLoading={isSubmitting}
                                     leftIcon={!isSubmitting ? <CheckCircle size={16} /> : undefined}
                                 >

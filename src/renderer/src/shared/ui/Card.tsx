@@ -45,7 +45,7 @@ export const CardHeader: React.FC<CardHeaderProps> = ({
     )}
   >
     <div className="min-w-0">
-      <HeadingTag id={id} className="text-base font-semibold text-heading truncate">
+      <HeadingTag id={id} className="text-base !font-semibold text-heading truncate">
         {title}
       </HeadingTag>
       {subtitle && <p className="text-sm text-muted mt-0.5">{subtitle}</p>}

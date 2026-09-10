@@ -253,7 +253,8 @@ export function GlobalSearch(): JSX.Element {
       if (item.subMenu?.length) {
         flattened.push(...item.subMenu)
       } else {
-        flattened.push(item)
+        // flattened.push(item)
+            flattened.push({ name: item.name, path: item.path!, icon: item.icon })
       }
     })
     return flattened

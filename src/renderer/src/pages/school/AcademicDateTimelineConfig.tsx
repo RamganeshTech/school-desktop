@@ -8,6 +8,7 @@ import { SearchSelect } from '@renderer/shared/ui/SearchSelect'
 import { toast } from '@renderer/shared/ui/ToastContext'
 import { getAcademicYears } from '@renderer/lib/getAcademicYears'
 import type { AcademicTermDate, SchoolOutput } from '@renderer/types/school.types'
+import InfoTooltip from '@renderer/shared/ui/InfoTooltip'
 
 const formatForInput = (value?: string | null): string => {
     if (!value) return ''
@@ -178,7 +179,7 @@ export function AcademicDateTimelineConfig(): JSX.Element {
                             {selectedYear ? 'Term start dates for this academic year' : 'Select a year to begin'}
                         </p>
                     </div>
-                    <Info size={16} className="text-subtle shrink-0" aria-hidden="true" />
+                    <InfoTooltip  description='This Academic Date configuration is used to for update and track the Fee Status of each student.' />
                 </div>
 
                 <CardContent>

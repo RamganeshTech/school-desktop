@@ -168,5 +168,120 @@ export const financeLedgerRepo = {
       bill: r.bill ? JSON.parse(r.bill) : [],
       workPhoto: r.workPhoto ? JSON.parse(r.workPhoto) : []
     }
-  }
+  },
+
+
+
+
+  //  REPORTS 
+
+
+    getStats(filters: { schoolId: string; start: number; end: number; section?: string }): {
+    totalIncome: number
+    totalExpense: number
+    netBalance: number
+    transactionCount: number
+  } {
+    const where: string[] = ["schoolId = @schoolId", "status = 'active'", 'date >= @start', 'date <= @end']
+    const params: Record<string, any> = { schoolId: filters.schoolId, start: filters.start, end: filters.end }
+
+    if (filters.section) {
+      where.push('section = @section')
+      params.section = filters.section
+    }
+
+    const row = db
+      .prepare(
+        `SELECT
+          COALESCE(SUM(CASE WHEN transactionType = 'CREDIT' THEN amount ELSE 0 END), 0) as totalIncome,
+          COALESCE(SUM(CASE WHEN transactionType = 'DEBIT' THEN amount ELSE 0 END), 0) as totalExpense,
+          COUNT(*) as transactionCount
+        FROM finance_ledger
+        WHERE ${where.join(' AND ')}`
+      )
+      .get(params) as { totalIncome: number; totalExpense: number; transactionCount: number }
+
+    return {
+      totalIncome: row.totalIncome,
+      totalExpense: row.totalExpense,
+      netBalance: row.totalIncome - row.totalExpense,
+      transactionCount: row.transactionCount
+    }
+  },
+
+  getTimeline(filters: {
+    schoolId: string
+    start: number
+    end: number
+    format: string
+    section?: string
+  }): { dateLabel: string; transactionType: string; total: number }[] {
+    const where: string[] = ["schoolId = @schoolId", "status = 'active'", 'date >= @start', 'date <= @end']
+    const params: Record<string, any> = {
+      schoolId: filters.schoolId,
+      start: filters.start,
+      end: filters.end,
+      format: filters.format
+    }
+
+    if (filters.section) {
+      where.push('section = @section')
+      params.section = filters.section
+    }
+
+    return db
+      .prepare(
+        `SELECT
+          strftime(@format, date / 1000, 'unixepoch') as dateLabel,
+          transactionType,
+          SUM(amount) as total
+        FROM finance_ledger
+        WHERE ${where.join(' AND ')}
+        GROUP BY dateLabel, transactionType
+        ORDER BY dateLabel ASC`
+      )
+      .all(params) as { dateLabel: string; transactionType: string; total: number }[]
+  },
+
+  // Raw feePaid blobs for a school+year — aggregation/bucketing happens in
+  // the service, since it needs feeStructureConfig to know which term each
+  // dynamic head belongs to. Same isActive:true filter as the source.
+  getCollectedFeesRaw(schoolId: string, academicYear: string): { feePaid: string }[] {
+    return db
+      .prepare(`SELECT feePaid FROM student_records WHERE schoolId = ? AND academicYear = ? AND isActive = 1`)
+      .all(schoolId, academicYear) as { feePaid: string }[]
+  },
+
+  getRecentFeeActivity(
+    schoolId: string,
+    limit: number
+  ): {
+    _id: string
+    amount: number
+    date: number
+    category: string | null
+    paymentMode: string | null
+    studentName: string | null
+    className: string | null
+    sectionName: string | null
+  }[] {
+    return db
+      .prepare(
+        `SELECT
+          fl._id, fl.amount, fl.date, fl.category, fl.paymentMode,
+          sr.studentName, sr.className, sr.sectionName
+        FROM finance_ledger fl
+        LEFT JOIN student_records sr ON sr._id = fl.studentRecordId
+        WHERE fl.schoolId = ? AND fl.transactionType = 'CREDIT' AND fl.status = 'active'
+        ORDER BY fl.date DESC, fl.createdAt DESC
+        LIMIT ?`
+      )
+      .all(schoolId, limit) as any[]
+  },
+
+  getOutstandingDuesRaw(schoolId: string, academicYear: string): { dues: string }[] {
+    return db
+      .prepare(`SELECT dues FROM student_records WHERE schoolId = ? AND academicYear = ? AND isActive = 1`)
+      .all(schoolId, academicYear) as { dues: string }[];
+  },
 }

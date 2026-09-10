@@ -39,7 +39,7 @@ export function SectionList(): JSX.Element {
     const canDelete = authStore.can('sections', 'delete')
     const showActions = canUpdate || canDelete
 
-    console.log("first updated", authStore.getUser())
+    // console.log("first updated", authStore.getUser())
 
     useEffect(() => {
         window.api.school.getCurrent().then((school) => {
@@ -243,7 +243,7 @@ export function SectionList(): JSX.Element {
                                     </Tr>
                                 ) : sections.length === 0 ? (
                                     <Tr>
-                                        <Td colSpan={showActions ? 4 : 3} className="text-center py-12 text-sm !font-medium text-slate-500">
+                                        <Td colSpan={showActions ? 4 : 3} className="text-center py-12 text-sm !font-medium text-primary">
                                             No sections added for this class yet.
                                         </Td>
                                     </Tr>

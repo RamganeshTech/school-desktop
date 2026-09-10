@@ -205,7 +205,7 @@ export default function UserProfile() {
     }
 
     const hasProfile = !!validProfile && Object.keys(validProfile || {}).length > 0;
-    const isParent = role === 'parent';
+    // const isParent = role === 'parent';
     const isTeacher = role === 'teacher';
     const hasAssignments = user?.assignments && user?.assignments?.length > 0;
 
@@ -214,7 +214,7 @@ export default function UserProfile() {
         : user?.studentId ? [user?.studentId] : [];
 
     return (
-        <div className="w-full h-full max-w-full mx-auto overflow-y-auto custom-scrollbar flex flex-col gap-6 p-4 sm:p-6 bg-background">
+        <div className="w-full h-full max-w-full mx-auto overflow-y-auto custom-scrollbar flex flex-col gap-6 p-2 bg-surface">
 
             {/* Header Section */}
             <div className="flex items-start sm:items-center gap-4 pb-4 border-b border-border shrink-0">
@@ -235,7 +235,7 @@ export default function UserProfile() {
             </div>
 
             {/* Tabs Navigation */}
-            {!isParent && (
+            
                 <div className="border-b border-border mb-2 overflow-x-auto custom-scrollbar shrink-0">
                     <div className="flex items-center gap-6 w-max min-w-full px-1">
                         <button
@@ -261,7 +261,7 @@ export default function UserProfile() {
                         ))}
                     </div>
                 </div>
-            )}
+            
 
             {/* Main Content Area */}
             <div className="flex-1 pb-10">
@@ -472,7 +472,7 @@ export default function UserProfile() {
                         </div>
 
                         {/* Parent's Enrolled Students Section */}
-                        {isParent && students.length > 0 && (
+                        {students?.length > 0 && (
                             <div className="bg-surface border border-border rounded-2xl p-6 shadow-sm flex flex-col gap-4">
                                 <div className="flex items-center gap-2 pb-3 border-b border-border">
                                     <GraduationCap size={18} className="text-primary" />

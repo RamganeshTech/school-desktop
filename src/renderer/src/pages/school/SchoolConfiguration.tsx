@@ -406,7 +406,6 @@ export function SchoolConfiguration(): JSX.Element {
                                         />
                                         <Input
                                             label="School code"
-                                            optional
                                             value={generalForm.schoolCode}
                                             onChange={(e) => setGeneralForm((prev) => ({ ...prev, schoolCode: e.target.value }))}
                                         />

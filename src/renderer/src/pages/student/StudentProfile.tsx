@@ -17,6 +17,7 @@ import {
 import AdmissionFormCompo, { AdmissionFormData } from '../admission/AdmissionFormCompo'
 import { DocumentAttachment } from '@renderer/shared/components/DocumentAttachment'
 import { authStore } from '@renderer/state/authStore'
+import { ImageGallery } from '@renderer/shared/ui/ImageGallery'
 
 // ==========================================
 // Types (mirror src/main/db/repositories/studentRepo.ts)
@@ -109,9 +110,9 @@ type FormCategory = 'basic' | 'mandatory' | 'nonMandatory'
 
 // Electron File.path — swap for webUtils.getPathForFile(file) via preload
 // if contextIsolation/sandbox strips `.path` off File objects in your setup.
-function getFilePath(file: File): string {
-    return (file as unknown as { path: string }).path
-}
+// function getFilePath(file: File): string {
+//     return (file as unknown as { path: string }).path
+// }
 
 // ==========================================
 // EditableField
@@ -288,11 +289,6 @@ export default function StudentProfile() {
         if (!studentId || selectedFiles.length === 0) return
         setIsUploadingDocs(true)
         try {
-            // const files = selectedFiles.map((f) => ({
-            //     path: getFilePath(f),
-            //     originalName: f.name,
-            //     mimeType: f.type
-            // }))
 
             const files = await Promise.all(selectedFiles.map(async (f) => {
                 const fileBuffer = await f.arrayBuffer()
@@ -350,13 +346,22 @@ export default function StudentProfile() {
 
         setIsSaving(true)
         try {
-            const imageArgs = selectedFile
-                ? {
-                    imagePath: getFilePath(selectedFile),
-                    imageOriginalName: selectedFile.name,
-                    imageMimeType: selectedFile.type
-                }
-                : {}
+            // const imageArgs = selectedFile
+            //     ? {
+            //         imagePath: getFilePath(selectedFile),
+            //         imageOriginalName: selectedFile.name,
+            //         imageMimeType: selectedFile.type
+            //     }
+            //     : {}
+
+            if (selectedFile) {
+                const imageBuffer = new Uint8Array(await selectedFile.arrayBuffer())
+                await window.api.student.uploadProfileImage(studentId, {
+                    fileBuffer: imageBuffer,
+                    originalName: selectedFile.name,
+                    mimeType: selectedFile.type
+                })
+            }
 
             await window.api.student.update(studentId, {
                 studentName: editForm.studentName,
@@ -364,7 +369,7 @@ export default function StudentProfile() {
                 newOld: editForm.newOld,
                 mandatory: editForm.mandatory,
                 nonMandatory: editForm.nonMandatory,
-                ...imageArgs
+                // ...imageArgs
             })
 
             toast.success('Updated Successfully!')
@@ -427,6 +432,19 @@ export default function StudentProfile() {
 
     const imageDocuments = student.documents.filter((doc) => doc.type === 'image')
     const pdfDocuments = student.documents.filter((doc) => doc.type === 'pdf')
+
+    const galleryImages: any[] = imageDocuments.map((doc: any) => ({
+        type: 'image',
+        key: doc.key,
+        url: doc.url,
+        originalName: doc.originalName || 'document',
+        uploadedAt: doc.uploadedAt || new Date()
+    }));
+
+    const handleGalleryDelete = (img: any) => {
+        if (img.key) handleDocumentDelete(img.key);
+    };
+
 
     return (
         <div className="w-full h-full flex flex-col max-w-[1400px] mx-auto bg-surface rounded-lg shadow-sm border border-border">
@@ -809,7 +827,7 @@ export default function StudentProfile() {
                                 </div>
                             ) : (
                                 <div className="flex flex-col gap-8">
-                                    {imageDocuments.length > 0 && (
+                                    {/* {imageDocuments.length > 0 && (
                                         <div>
                                             <p className="text-xs !font-bold text-muted uppercase tracking-wider mb-3">Image Records</p>
                                             <div className="flex flex-wrap gap-3">
@@ -839,6 +857,18 @@ export default function StudentProfile() {
                                                 ))}
                                             </div>
                                         </div>
+                                    )} */}
+
+                                    {galleryImages.length > 0 && (
+                                        <div>
+                                            <p className="text-xs !font-bold text-muted uppercase tracking-wider mb-3">Image Records</p>
+                                            <ImageGallery
+                                                images={galleryImages}
+                                                {...(canDelete ? { handleDelete: handleGalleryDelete } : {})}
+                                                heightClass="h-32 sm:h-40"
+                                                widthClass="w-full sm:w-48 md:w-52"
+                                            />
+                                        </div>
                                     )}
 
                                     {pdfDocuments.length > 0 && (
@@ -846,14 +876,14 @@ export default function StudentProfile() {
                                             <p className="text-xs !font-bold text-muted uppercase tracking-wider mb-3">PDF Documents</p>
                                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                                                 {pdfDocuments.map((doc, index) => (
-                                                    <div 
-                                                        key={doc.key || index} 
+                                                    <div
+                                                        key={doc.key || index}
                                                         className="flex items-center gap-2 group"
                                                     >
                                                         {/* Reusable Component for Native Opening */}
                                                         <div className="flex-1 min-w-0">
-                                                            <DocumentAttachment 
-                                                                doc={doc} 
+                                                            <DocumentAttachment
+                                                                doc={doc}
                                                                 bgClass="bg-danger-soft border-danger/20"
                                                                 iconClass="text-danger"
                                                             />
@@ -888,7 +918,7 @@ export default function StudentProfile() {
 
                 {activeTab === 'admission' && (
                     <div>
-                        <AdmissionFormCompo 
+                        <AdmissionFormCompo
                             mode="view"
                             studentId={studentId}
                             enableLinking={true}

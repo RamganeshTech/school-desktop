@@ -8,7 +8,6 @@ import {
     Smartphone,
     FileSignature,
     Landmark,
-    Receipt,
     Layers,
     Loader2,
     AlertCircle,
@@ -174,7 +173,7 @@ export default function FeeCollectionReport() {
                         <ReceiptText className="text-primary" size={24} />
                         Fee Collection Report
                     </h1>
-                    <p className="text-xs text-muted mt-1">
+                    <p className="text-xs text-muted !mt-1">
                         Time-bound fee collection breakdown, cash tally, and dues ledger.
                     </p>
                 </div>
@@ -239,7 +238,7 @@ export default function FeeCollectionReport() {
                     <h2 className="text-xl !font-bold uppercase tracking-wider">
                         {schoolData?.name || 'School Fee Collection Report'}
                     </h2>
-                    <p className="text-xs text-muted mt-0.5">
+                    <p className="text-xs text-muted !mt-0.5">
                         Collection Date: {selectedDate} | Time Period: {startTime} - {endTime}
                     </p>
                 </div>
@@ -276,16 +275,16 @@ export default function FeeCollectionReport() {
                                 {isLoading ? (
                                     <tr>
                                         <td colSpan={10} className="py-20 text-center text-muted">
-                                            <Loader2 className="animate-spin text-primary inline mb-2" size={28} />
+                                            <Loader2 className="animate-spin text-primary inline !mb-2" size={28} />
                                             <p className="text-xs !font-medium">Generating time-range report...</p>
                                         </td>
                                     </tr>
                                 ) : allRows.length === 0 ? (
                                     <tr>
-                                        <td colSpan={10} className="py-16 text-center text-muted">
-                                            <Receipt size={36} className="opacity-20 inline mb-2" />
+                                        <td colSpan={12} className="py-16 text-center text-muted">
+                                            <ReceiptText size={36} className=" inline !mb-2" />
                                             <p className="!font-semibold text-heading text-sm">No transactions found</p>
-                                            <p className="text-xs mt-0.5">
+                                            <p className="text-xs !mt-0.5">
                                                 No fee collections recorded between {startTime} and {endTime} on {selectedDate}.
                                             </p>
                                         </td>
@@ -411,8 +410,8 @@ export default function FeeCollectionReport() {
                             <span className="text-[10px] !font-bold text-success uppercase tracking-wider flex items-center gap-1.5">
                                 <CheckCircle2 size={12} /> Successful Receipts
                             </span>
-                            <p className="text-lg !font-bold text-success mt-1">{formatINR(totalCollected)}</p>
-                            <span className="text-[10px] text-success mt-0.5 !font-medium">
+                            <p className="text-lg !font-bold text-success !mt-1">{formatINR(totalCollected)}</p>
+                            <span className="text-[10px] text-success !mt-0.5 !font-medium">
                                 {totalTransactions} Transactions
                             </span>
                         </div>
@@ -421,8 +420,8 @@ export default function FeeCollectionReport() {
                             <span className="text-[10px] !font-bold text-danger uppercase tracking-wider flex items-center gap-1.5">
                                 <AlertCircle size={12} /> Cancelled / Bounced / Pending
                             </span>
-                            <p className="text-lg !font-bold text-danger mt-1">{formatINR(nonSuccessAmount)}</p>
-                            <span className="text-[10px] text-danger mt-0.5 !font-medium">
+                            <p className="text-lg !font-bold text-danger !mt-1">{formatINR(nonSuccessAmount)}</p>
+                            <span className="text-[10px] text-danger !mt-0.5 !font-medium">
                                 {nonSuccessCount} Transactions · excluded from total
                             </span>
                         </div>
@@ -438,8 +437,8 @@ export default function FeeCollectionReport() {
                                     <span className="text-[10px] !font-bold text-muted uppercase tracking-wider flex items-center gap-1">
                                         <Icon size={12} /> Total {MODE_META[mode].label}
                                     </span>
-                                    <p className="text-lg !font-bold text-heading mt-1">{formatINR(modeSummary?.amount)}</p>
-                                    <span className="text-[10px] text-muted mt-0.5 !font-medium">
+                                    <p className="text-lg !font-bold text-heading !mt-1">{formatINR(modeSummary?.amount)}</p>
+                                    <span className="text-[10px] text-muted !mt-0.5 !font-medium">
                                         {modeSummary?.count || 0} Transactions
                                     </span>
                                 </div>
@@ -451,7 +450,7 @@ export default function FeeCollectionReport() {
                 {/* --- CASH DENOMINATION AGGREGATE PANEL (below summary cards) --- */}
                 {/* {summary?.denominationTotals && Object.keys(summary?.denominationTotals)?.length > 0 && (
                     <div className="bg-surface border border-border rounded-xl p-4 shadow-sm w-fit !ml-auto">
-                        <div className="flex items-center justify-end gap-2 border-b border-border-soft pb-2.5 mb-3">
+                        <div className="flex items-center justify-end gap-2 border-b border-border-soft pb-2.5 !mb-3">
                             <Banknote size={16} className="text-success" />
                             <h3 className="text-xs !font-bold text-heading uppercase tracking-wider">
                                 Cash Denomination Breakdown
@@ -482,7 +481,7 @@ export default function FeeCollectionReport() {
 
                 {/* {summary?.denominationTotals && Object.keys(summary?.denominationTotals)?.length > 0 && (
                     <div className="bg-surface border border-border rounded-xl p-4 shadow-sm w-fit !ml-auto">
-                        <div className="flex items-center justify-end gap-2 border-b border-border-soft pb-2.5 mb-3">
+                        <div className="flex items-center justify-end gap-2 border-b border-border-soft pb-2.5 !mb-3">
                             <Banknote size={16} className="text-success" />
                             <h3 className="text-xs !font-bold text-heading uppercase tracking-wider !mr-auto">
                                 Cash Denomination
@@ -504,7 +503,7 @@ export default function FeeCollectionReport() {
                                 )
                             })}
 
-                            <div className="grid grid-cols-[56px_1fr_100px] items-center gap-2 border-t border-border-soft mt-1.5 pt-2">
+                            <div className="grid grid-cols-[56px_1fr_100px] items-center gap-2 border-t border-border-soft !mt-1.5 pt-2">
                                 <span className="text-xs !font-bold text-heading uppercase text-left">Total</span>
                                 <span></span>
                                 <span className="text-sm !font-bold text-success text-right">
@@ -522,7 +521,7 @@ export default function FeeCollectionReport() {
                     {/* --- CASH DENOMINATION BOX --- */}
                     {summary?.denominationTotals && Object.keys(summary?.denominationTotals)?.length > 0 && (
                         <div className="bg-surface border border-border rounded-xl p-4 shadow-sm w-fit">
-                            <div className="flex items-center gap-2 border-b border-border-soft pb-2.5 mb-3">
+                            <div className="flex items-center gap-2 border-b border-border-soft pb-2.5 !mb-3">
                                 <Banknote size={16} className="text-success" />
                                 <h3 className="text-xs !font-bold text-heading uppercase tracking-wider !mr-auto">
                                     Cash Denomination
@@ -545,7 +544,7 @@ export default function FeeCollectionReport() {
                                 })}
 
 
-                                <div className="grid grid-cols-[56px_1fr_100px] items-center gap-2 border-t border-border-soft mt-1.5 pt-2">
+                                <div className="grid grid-cols-[56px_1fr_100px] items-center gap-2 border-t border-border-soft !mt-1.5 pt-2">
                                     <span className="text-xs !font-bold text-heading uppercase text-left">Total</span>
                                     <span></span>
                                     <span className="text-sm !font-bold text-success text-right">
@@ -561,7 +560,7 @@ export default function FeeCollectionReport() {
                     {/* --- OTHER PAYMENT MODES BOX (UPI / Cheque / Bank Transfer) --- */}
                     {summary?.byMode && (
                         <div className="bg-surface border border-border rounded-xl p-4 shadow-sm w-fit">
-                            <div className="flex items-center gap-2 border-b border-border-soft pb-2.5 mb-3">
+                            <div className="flex items-center gap-2 border-b border-border-soft pb-2.5 !mb-3">
                                 <Landmark size={16} className="text-primary" />
                                 <h3 className="text-xs !font-bold text-heading uppercase tracking-wider !mr-auto">
                                     Other Payment Modes
@@ -585,7 +584,7 @@ export default function FeeCollectionReport() {
                                     )
                                 })}
 
-                                <div className="grid grid-cols-[100px_1fr_100px] items-center gap-2 border-t border-border-soft mt-1.5 pt-2">
+                                <div className="grid grid-cols-[100px_1fr_100px] items-center gap-2 border-t border-border-soft !mt-1.5 pt-2">
                                     <span className="text-xs !font-bold text-heading uppercase text-left">Total</span>
                                     <span></span>
                                     <span className="text-sm !font-bold text-primary text-right">

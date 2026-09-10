@@ -17,7 +17,11 @@ import { DeleteFeeStructurePayload, GetFeeStructureByClassPayload, SetFeeStructu
 import { ApplyConcessionPayload, CollectFeePayload } from '../main/types/feeCollection.types'
 import { GetFeeReportPayload } from '../main/types/feeReport.types'
 import { ImportStudentRecordsPayload } from '../main/services/studentRecordService'
-
+import {
+  FinanceStatsPayload, FinanceTimelinePayload,
+  CollectedFeesStatsPayload,
+  RecentFeeActivityPayload
+} from '../main/types/financeLedger.types'
 export const api = {
   school: {
     getCurrent: () => ipcRenderer.invoke('school:getCurrent'),
@@ -159,7 +163,7 @@ export const api = {
     update: (
       id: string,
       payload: StudentUpdateInput & {
-        imagePath?: string
+        imageBuffer?: Uint8Array   
         imageOriginalName?: string
         imageMimeType?: string
       }
@@ -178,10 +182,11 @@ export const api = {
     deleteDocument: (studentId: string, documentKey: string) =>
       ipcRenderer.invoke('student:deleteDocument', studentId, documentKey),
 
-    uploadProfileImage: (
-      studentId: string,
-      file: { path: string; originalName: string; mimeType: string }
-    ) => ipcRenderer.invoke('student:uploadProfileImage', studentId, file),
+    // uploadProfileImage(studentId: string, file: { fileBuffer: Uint8Array; originalName: string; mimeType: string }) => 
+    //   ipcRenderer.invoke('student:uploadProfileImage', studentId, file),
+
+    uploadProfileImage: (studentId: string, file: { fileBuffer: Uint8Array; originalName: string; mimeType: string }) => 
+  ipcRenderer.invoke('student:uploadProfileImage', studentId, file),
 
     removeProfileImage: (studentId: string) =>
       ipcRenderer.invoke('student:removeProfileImage', studentId),
@@ -272,7 +277,15 @@ export const api = {
 
   financeLedger: {
     getAll: (filters: any) => ipcRenderer.invoke('financeLedger:getAll', filters),
-    getById: (id: string) => ipcRenderer.invoke('financeLedger:getById', id)
+    getById: (id: string) => ipcRenderer.invoke('financeLedger:getById', id),
+    getStats: (payload: FinanceStatsPayload) => ipcRenderer.invoke('financeLedger:getStats', payload),
+    getTimeline: (payload: FinanceTimelinePayload) => ipcRenderer.invoke('financeLedger:getTimeline', payload),
+    getCollectedFeesStats: (payload: CollectedFeesStatsPayload) =>
+      ipcRenderer.invoke('financeLedger:getCollectedFeesStats', payload),
+    getRecentActivity: (payload: RecentFeeActivityPayload) =>
+      ipcRenderer.invoke('financeLedger:getRecentActivity', payload),
+    getOutstandingStats: (payload: any) =>
+      ipcRenderer.invoke('financeLedger:getOutstandingStats', payload),
   },
 
   feeReport: {
@@ -367,7 +380,7 @@ export const api = {
     // 🌟 ADD THIS
     saveFile: (sourcePath: string, defaultName: string) =>
       ipcRenderer.invoke('dialog:saveFile', sourcePath, defaultName)
-    
+
   }
 }
 

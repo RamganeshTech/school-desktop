@@ -205,10 +205,10 @@ export function AdmissionBookConfiguration(): JSX.Element {
     // if (!canGet) {
     //     return (
     //         <div className="w-full h-full flex flex-col items-center justify-center text-center text-muted">
-    //             <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center mb-4 shadow-sm">
+    //             <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center !mb-4 shadow-sm">
     //                 <Lock size={28} className="opacity-50" />
     //             </div>
-    //             <p className="!font-bold text-heading text-lg mb-1">Access Restricted</p>
+    //             <p className="!font-bold text-heading text-lg !mb-1">Access Restricted</p>
     //             <p className="text-sm">You do not have permission to view admission book configurations.</p>
     //         </div>
     //     )
@@ -279,10 +279,10 @@ export function AdmissionBookConfiguration(): JSX.Element {
                 <CardContent className="h-full">
                     {!canGet ? (
                         <div className="flex flex-col items-center justify-center text-center text-muted py-12">
-                            <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center mb-4 shadow-sm">
+                            <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center !mb-4 shadow-sm">
                                 <Lock size={28} className="opacity-50" />
                             </div>
-                            <p className="!font-bold text-heading text-lg mb-1">Access Restricted</p>
+                            <p className="!font-bold text-heading text-lg !mb-1">Access Restricted</p>
                             <p className="text-sm">You do not have permission to view the admission books history.</p>
                         </div>
                     ) :
@@ -364,7 +364,7 @@ export function AdmissionBookConfiguration(): JSX.Element {
             >
                 <div className="flex flex-col gap-5 overflow-y-auto custom-scrollbar pr-2 pb-4">
                     <div className="bg-primary-soft/50 border border-primary/20 rounded-xl p-4 flex items-start gap-3 shadow-sm">
-                        <Info className="text-primary mt-0.5 shrink-0" size={16} />
+                        <Info className="text-primary !mt-0.5 shrink-0" size={16} />
                         <p className="text-xs text-muted leading-relaxed !font-medium">
                             Updating the sequence number will immediately affect the next form generated. Activating this book requires another book to be active.
                         </p>

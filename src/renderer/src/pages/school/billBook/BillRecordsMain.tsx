@@ -110,13 +110,13 @@ export default function BillRecordsMain({ billBook, schoolId, onBack }: BillReco
                         <Loader2 className="animate-spin" size={32} />
                     </div>
                 ) : isError ? (
-                    <div className="flex-1 flex items-center justify-center text-danger font-medium">
+                    <div className="flex-1 flex items-center justify-center text-danger !font-medium">
                         Failed to load ledger records.
                     </div>
                 ) : records.length === 0 ? (
                     <div className="flex-1 flex flex-col items-center justify-center text-muted py-12">
-                        <ReceiptText size={48} className="mb-3 opacity-20" />
-                        <p className="text-sm font-medium">No bills generated from this book yet.</p>
+                        <ReceiptText size={48} className="!mb-3 opacity-20" />
+                        <p className="text-sm !font-medium">No bills generated from this book yet.</p>
                     </div>
                 ) : (
                     <div className="flex-1 overflow-auto custom-scrollbar relative flex flex-col">
@@ -125,14 +125,14 @@ export default function BillRecordsMain({ billBook, schoolId, onBack }: BillReco
                             <table className="w-full text-left border-collapse text-sm min-w-[1000px]">
                                 <thead className="bg-surface sticky top-0 z-10 shadow-sm">
                                     <tr>
-                                        <th className="px-5 py-3.5 font-bold text-heading uppercase tracking-wider text-[11px] border-b border-border w-12">S.No</th>
-                                        <th className="px-5 py-3.5 font-bold text-heading uppercase tracking-wider text-[11px] border-b border-border">Date & Time</th>
-                                        <th className="px-5 py-3.5 font-bold text-heading uppercase tracking-wider text-[11px] border-b border-border">Bill No.</th>
-                                        <th className="px-5 py-3.5 font-bold text-heading uppercase tracking-wider text-[11px] border-b border-border">Receipt No.</th>
-                                        <th className="px-5 py-3.5 font-bold text-heading uppercase tracking-wider text-[11px] border-b border-border">Student Details</th>
-                                        <th className="px-5 py-3.5 font-bold text-heading uppercase tracking-wider text-[11px] border-b border-border text-right">Amount Paid</th>
-                                        <th className="px-5 py-3.5 font-bold text-heading uppercase tracking-wider text-[11px] border-b border-border text-center">Payment Mode</th>
-                                        <th className="px-5 py-3.5 font-bold text-heading uppercase tracking-wider text-[11px] border-b border-border text-center">Status</th>
+                                        <th className="px-5 py-3.5 !font-bold text-heading uppercase tracking-wider text-[11px] border-b border-border w-12">S.No</th>
+                                        <th className="px-5 py-3.5 !font-bold text-heading uppercase tracking-wider text-[11px] border-b border-border">Date & Time</th>
+                                        <th className="px-5 py-3.5 !font-bold text-heading uppercase tracking-wider text-[11px] border-b border-border">Bill No.</th>
+                                        <th className="px-5 py-3.5 !font-bold text-heading uppercase tracking-wider text-[11px] border-b border-border">Receipt No.</th>
+                                        <th className="px-5 py-3.5 !font-bold text-heading uppercase tracking-wider text-[11px] border-b border-border">Student Details</th>
+                                        <th className="px-5 py-3.5 !font-bold text-heading uppercase tracking-wider text-[11px] border-b border-border text-right">Amount Paid</th>
+                                        <th className="px-5 py-3.5 !font-bold text-heading uppercase tracking-wider text-[11px] border-b border-border text-center">Payment Mode</th>
+                                        <th className="px-5 py-3.5 !font-bold text-heading uppercase tracking-wider text-[11px] border-b border-border text-center">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-border-soft">
@@ -145,75 +145,75 @@ export default function BillRecordsMain({ billBook, schoolId, onBack }: BillReco
                                         console.log("receipte data", receiptData)
                                         return (
                                             <tr key={`${record?._id}-${index}`} className="hover:bg-surface-hover transition-colors">
-                                                <td className="px-5 py-3.5 font-bold text-muted whitespace-nowrap">
+                                                <td className="px-5 py-3.5 !font-bold text-muted whitespace-nowrap">
                                                     {index + 1}
                                                 </td>
-                                                <td className="px-5 py-3.5 text-muted text-xs font-medium whitespace-nowrap">
-                                                    <div className="font-bold text-heading">
+                                                <td className="px-5 py-3.5 text-muted text-xs !font-medium whitespace-nowrap">
+                                                    <div className="!font-bold text-heading">
                                                         {new Date(record?.createdAt).toLocaleDateString('en-IN', {
                                                             day: '2-digit', month: 'short', year: 'numeric'
                                                         })}
                                                     </div>
-                                                    <div className="text-[11px] text-muted mt-0.5">
+                                                    <div className="text-[11px] text-muted !mt-0.5">
                                                         {new Date(record?.createdAt).toLocaleTimeString('en-IN', {
                                                             hour: '2-digit', minute: '2-digit'
                                                         })}
                                                     </div>
                                                 </td>
-                                                <td className="px-5 py-3.5 font-bold text-heading whitespace-nowrap">
+                                                <td className="px-5 py-3.5 !font-bold text-heading whitespace-nowrap">
                                                     {record?.billNumber}
                                                 </td>
-                                                <td className="px-5 py-3.5 font-bold text-primary whitespace-nowrap">
-                                                    {displayReceiptNo || <span className="text-muted font-normal italic">N/A</span>}
+                                                <td className="px-5 py-3.5 !font-bold text-primary whitespace-nowrap">
+                                                    {displayReceiptNo || <span className="text-muted !font-normal italic">N/A</span>}
                                                 </td>
                                                 <td className="px-5 py-3.5">
                                                     {studentData ? (
                                                         <div className="flex flex-col gap-0.5">
-                                                            <p className="font-bold text-heading capitalize whitespace-nowrap">{studentData?.studentName}</p>
-                                                            <p className="text-[11px] text-muted font-medium whitespace-nowrap">
+                                                            <p className="!font-bold text-heading capitalize whitespace-nowrap">{studentData?.studentName}</p>
+                                                            <p className="text-[11px] text-muted !font-medium whitespace-nowrap">
                                                                 {/* {studentData?.currentClassId || studentData?.className} {studentData?.currentSectionId && `- ${studentData?.currentSectionId}`} */}
                                                                 {studentData?.className || 'Unassigned'} {studentData?.sectionName && `- ${studentData?.sectionName}`}
                                                             </p>
                                                         </div>
                                                     ) : (
-                                                        <span className="text-muted italic text-xs font-medium">Unknown Student</span>
+                                                        <span className="text-muted italic text-xs !font-medium">Unknown Student</span>
                                                     )}
                                                 </td>
                                                 <td className="px-5 py-3.5 text-right whitespace-nowrap">
                                                     {receiptData?.amountPaid ? (
-                                                        <span className="font-bold text-success text-sm">₹{receiptData?.amountPaid?.toLocaleString('en-IN')}</span>
+                                                        <span className="!font-bold text-success text-sm">₹{receiptData?.amountPaid?.toLocaleString('en-IN')}</span>
                                                     ) : (
-                                                        <span className="text-muted text-xs font-medium">N/A</span>
+                                                        <span className="text-muted text-xs !font-medium">N/A</span>
                                                     )}
                                                 </td>
                                                 <td className="px-5 py-3.5 text-center whitespace-nowrap">
                                                     {receiptData?.paymentMode ? (
-                                                        <span className="text-[11px] text-muted font-bold uppercase tracking-wider">
+                                                        <span className="text-[11px] text-muted !font-bold uppercase tracking-wider">
                                                             {receiptData?.paymentMode?.replace('_', ' ')}
                                                         </span>
                                                     ) : (
-                                                        <span className="text-muted text-xs font-medium">-</span>
+                                                        <span className="text-muted text-xs !font-medium">-</span>
                                                     )}
                                                 </td>
                                                 <td className="px-5 py-3.5 text-center whitespace-nowrap">
                                                     {receiptData?.status === 'success' ? (
-                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-success-soft text-success border border-success/20 shadow-sm">
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] !font-bold uppercase tracking-wider bg-success-soft text-success border border-success/20 shadow-sm">
                                                             <CheckCircle size={12} /> Paid
                                                         </span>
                                                     ) : receiptData?.status === 'pending' ? (
-                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-warning-soft text-warning border border-warning/20 shadow-sm">
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] !font-bold uppercase tracking-wider bg-warning-soft text-warning border border-warning/20 shadow-sm">
                                                             <Clock size={12} /> Pending
                                                         </span>
                                                     ) : receiptData?.status === 'cancelled' || receiptData?.status === 'bounced' ? (
-                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-danger-soft text-danger border border-danger/20 shadow-sm">
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] !font-bold uppercase tracking-wider bg-danger-soft text-danger border border-danger/20 shadow-sm">
                                                             {receiptData.status}
                                                         </span>
                                                     ) : receiptData?.status ? (
-                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-surface-raised text-muted border border-border shadow-sm">
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] !font-bold uppercase tracking-wider bg-surface-raised text-muted border border-border shadow-sm">
                                                             {receiptData.status}
                                                         </span>
                                                     ) : (
-                                                        <span className="text-muted text-xs font-medium">N/A</span>
+                                                        <span className="text-muted text-xs !font-medium">N/A</span>
                                                     )}
                                                 </td>
                                             </tr>
@@ -226,13 +226,13 @@ export default function BillRecordsMain({ billBook, schoolId, onBack }: BillReco
                         {/* --- NATIVE INFINITE SCROLL TRIGGER TARGET --- */}
                         <div ref={loadMoreRef} className="py-6 flex justify-center items-center shrink-0">
                             {isFetchingNextPage ? (
-                                <div className="flex items-center gap-2 text-primary font-medium text-sm">
+                                <div className="flex items-center gap-2 text-primary !font-medium text-sm">
                                     <Loader2 className="animate-spin" size={16} /> Loading more...
                                 </div>
                             ) : hasNextPage ? (
-                                <span className="text-xs text-muted font-medium">Scroll down for more</span>
+                                <span className="text-xs text-muted !font-medium">Scroll down for more</span>
                             ) : (
-                                <span className="text-[10px] text-muted font-bold uppercase tracking-widest border-t border-border pt-4 w-1/2 text-center">
+                                <span className="text-[10px] text-muted !font-bold uppercase tracking-widest border-t border-border pt-4 w-1/2 text-center">
                                     End of Ledger
                                 </span>
                             )}

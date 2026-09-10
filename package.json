@@ -1,5 +1,6 @@
 {
-  "name": "Daily Grades",
+  "name": "daily-grades-offline",
+    "productName": "Daily Grades",
   "version": "1.0.0",
   "description": "An Electron application with React and TypeScript",
   "main": "./out/main/index.js",
@@ -32,6 +33,7 @@
     "lucide-react": "^1.33.0",
     "node-cron": "^4.6.0",
     "react-router-dom": "^7.18.2",
+    "recharts": "^3.10.1",
     "tailwind-merge": "^3.6.0"
   },
   "devDependencies": {

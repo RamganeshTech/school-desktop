@@ -75,3 +75,49 @@ export interface FinanceLedgerFilters {
   page?: number
   limit?: number
 }
+
+
+export interface FinanceStatsPayload {
+  schoolId: string
+  range?: string
+  startDate?: string
+  endDate?: string
+  section?: string
+}
+
+export interface FinanceTimelinePayload {
+  schoolId: string
+  range?: string
+  startDate?: string
+  endDate?: string
+  section?: string
+}
+
+export interface TimelinePoint {
+  date: string
+  income: number
+  expense: number
+}
+
+export interface CollectedFeesStatsPayload {
+  schoolId: string
+  academicYear: string
+}
+
+export interface RecentFeeActivityPayload {
+  schoolId: string
+}
+
+export interface RecentFeeActivityItem {
+  id: string
+  title: string
+  amount: number
+  date: number
+  description: string
+  category: string | null
+}
+
+export interface OutstandingStatsPayload {
+  schoolId: string;
+  academicYear: string;
+}

@@ -35,6 +35,7 @@ import ForgotPassword from './pages/login/ForgotPassword'
 import { OnboardingFlow } from './pages/onboarding/OnboardingFlow'
 import ExpenseMain from './pages/expense/ExpenseMain'
 import ExpenseSingle from './pages/expense/ExpenseSingle'
+import FinanceDashboardMain from './pages/report/FinanceDashboardMain'
 
 type AppStatus = 'checking' | 'no-school' | 'needs-login' | 'ready'
 
@@ -53,7 +54,7 @@ function App(): JSX.Element {
 
     const restored = await window.api.auth.restoreSession().catch(() => ({ success: false }))
     if (restored.success && restored.user && restored.token) {
-      console.log('what abotu auth user:', authStore.getUser())  // add this
+      // console.log('what abotu auth user:', authStore.getUser())  // add this
 
 
 
@@ -141,6 +142,7 @@ function App(): JSX.Element {
           <Route path="single/:classId" element={<FeeStructureSingle />} />
         </Route>
 
+        <Route path="/dashboard" element={<FinanceDashboardMain />} />
         <Route path="/fee-collection-report" element={<FeeCollectionReport />} />
         <Route path="/admission" element={<AdmissionFormMain />} >
           {/* <Route path="single/:id" element={<AdmissionFormSingle />} /> */}

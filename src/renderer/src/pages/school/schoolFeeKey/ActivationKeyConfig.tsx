@@ -89,13 +89,14 @@ export function ActivationKeyConfig({ schoolId }: { schoolId: string }) {
             <CardContent>
                 <div className="flex flex-col gap-4 py-2">
                     <p className="text-sm text-muted">
-                        These cryptographic keys are used to digitally sign student activation codes. The private key never leaves this device.
+                        This Key generation is used to connect the Daily Grades online application with the offline application.
+                        These cryptographic keys are used to digitally sign student activation codes. 
                     </p>
                     
                     {keyInfo.hasKeys ? (
                         <div className="bg-surface-raised p-4 rounded-lg border border-border flex flex-col gap-3">
                             <div>
-                                <p className="text-[11px] !font-bold text-muted uppercase tracking-wider mb-1">
+                                <p className="text-[11px] !font-bold text-muted uppercase tracking-wider !mb-1">
                                     Public Key (Register this online)
                                 </p>
                                 <div className="flex items-center justify-between gap-2 p-3 bg-background border border-border-soft rounded font-mono text-xs shadow-inner">
@@ -114,17 +115,17 @@ export function ActivationKeyConfig({ schoolId }: { schoolId: string }) {
                                 </div>
                             </div>
                             <div>
-                                <p className="text-[11px] !font-bold text-muted uppercase tracking-wider mb-1">Generated On</p>
+                                <p className="text-[11px] !font-bold text-muted uppercase tracking-wider !mb-1">Generated On</p>
                                 <p className="text-sm !font-semibold text-heading">
                                     {keyInfo.generatedAt ? new Date(keyInfo.generatedAt).toLocaleString() : 'Unknown'}
                                 </p>
                             </div>
                         </div>
                     ) : (
-                        <div className="p-6 rounded-lg border border-dashed border-warning/50 bg-warning-soft text-warning text-center">
-                            <AlertCircle size={24} className="mx-auto mb-2 opacity-80" />
+                        <div className="p-6 rounded-lg border border-dashed border-border bg-surface-raised text-warning text-center">
+                            <AlertCircle size={24} className="mx-auto !mb-2 opacity-80" />
                             <p className="text-sm !font-medium">Keys have not been generated yet.</p>
-                            <p className="text-xs mt-1 opacity-80">You cannot generate student activation codes until keys are created.</p>
+                            <p className="text-xs !mt-1 opacity-80">You cannot generate student activation codes until keys are created. </p>
                         </div>
                     )}
                 </div>

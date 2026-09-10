@@ -14,7 +14,7 @@ export const Label = forwardRef<HTMLLabelElement, LabelProps>(
       <label
         ref={ref}
         className={cn(
-          'block !font-medium text-heading mb-1.5',
+          'block !font-medium text-heading !mb-1.5',
           size === 'sm' ? 'text-sm' : 'text-base',
           className
         )}
@@ -22,11 +22,11 @@ export const Label = forwardRef<HTMLLabelElement, LabelProps>(
       >
         {children}
         {required && (
-          <span className="text-danger ml-0.5" aria-hidden="true">
+          <span className="text-danger !ml-0.5" aria-hidden="true">
             *
           </span>
         )}
-        {optional && <span className="text-muted font-normal ml-1.5 text-xs">(optional)</span>}
+        {optional && <span className="text-muted font-normal !ml-1.5 text-xs">(optional)</span>}
       </label>
     )
   }
