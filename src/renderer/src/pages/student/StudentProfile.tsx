@@ -90,6 +90,20 @@ interface StudentNonMandatory {
     daysAttendedLastYear?: string | null
 }
 
+export interface PopulatedClass {
+    _id: string
+    name: string
+    order?: number
+    hasSections?: boolean
+}
+
+export interface PopulatedSection {
+    _id: string
+    name: string
+    roomNumber?: string | null
+    capacity?: number | null
+}
+
 interface StudentData {
     _id: string
     schoolId: string
@@ -97,8 +111,12 @@ interface StudentData {
     newOld: string | null
     studentName: string
     studentImage?: StoredFile | null
-    currentClassId: string | null
-    currentSectionId: string | null
+    // currentClassId: string | null
+    // currentSectionId: string | null
+
+    currentClassId: string | PopulatedClass | null
+    currentSectionId: string | PopulatedSection | null
+
     isActive: boolean
     mandatory: StudentMandatory
     nonMandatory: StudentNonMandatory
@@ -300,7 +318,7 @@ export default function StudentProfile() {
                 }
             }))
 
-            console.log("files frm the forntend ", files)
+            // console.log("files frm the forntend ", files)
             await window.api.student.uploadDocuments(studentId, files)
             toast.success('Documents uploaded successfully!')
             setSelectedFiles([])
@@ -477,7 +495,7 @@ export default function StudentProfile() {
                         )}
                     </div>
 
-                    <div className="flex flex-col justify-center">
+                    <div className="flex flex-col justify-center gap-2 ">
                         <div className="flex flex-wrap items-center gap-3">
                             {isEditing ? (
                                 <div className="w-48">
@@ -520,10 +538,58 @@ export default function StudentProfile() {
                                     />
                                 </div>
                             ) : (
-                                <span className="flex items-center">
-                                    <ClipboardList className="text-muted/60 mr-1" size={14} />
-                                    {student.srId || 'No ID'}
-                                </span>
+                                // <div>
+                                //     <span className="flex items-center">
+                                //         <ClipboardList className="text-muted/60 mr-1" size={14} />
+                                //         {student.srId || 'No ID'}
+                                //     </span>
+
+
+                                //     <span className="flex items-center">
+                                //         <ClipboardList className="text-muted/60 mr-1" size={14} />
+                                //         {typeof student?.currentClassId === 'object' && student?.currentClassId !== null
+                                //             ? student.currentClassId.name
+                                //             : student?.currentClassId || 'No Class'}
+                                //     </span>
+
+                                //     {" - "}
+
+                                //     <span className="flex items-center">
+                                //         <ClipboardList className="text-muted/60 mr-1" size={14} />
+                                //         {typeof student?.currentSectionId === 'object' && student?.currentSectionId !== null
+                                //             ? student.currentSectionId.name
+                                //             : student?.currentSectionId || 'No Section'}
+                                //     </span>
+                                // </div>
+
+
+                                <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-foreground">
+                                    {/* SR ID */}
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-border bg-muted/30 shadow-xs">
+                                        <ClipboardList className="text-muted-foreground" size={13} />
+                                        <span>{student?.srId || 'No ID'}</span>
+                                    </span>
+
+                                    {/* Class & Section Chip */}
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-muted/30 shadow-xs">
+                                        <ClipboardList className="text-muted-foreground mr-0.5" size={13} />
+                                        <span>
+                                            {typeof student?.currentClassId === 'object' && student?.currentClassId !== null
+                                                ? student.currentClassId.name
+                                                : student?.currentClassId || 'No Class'}
+                                        </span>
+
+                                        <span className="text-muted-foreground mx-0.5">-</span>
+
+                                        <span>
+                                            {typeof student?.currentSectionId === 'object' && student?.currentSectionId !== null
+                                                ? student.currentSectionId.name
+                                                : student?.currentSectionId || 'No Section'}
+                                        </span>
+                                    </span>
+                                </div>
+
+
                             )}
 
                             {isEditing && (

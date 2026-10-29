@@ -413,26 +413,70 @@ export const studentRecordService = {
       throw new Error('Record ID is required')
     }
 
-    const existing = studentRecordRepo.deleteById(id)
-    if (!existing) {
-      throw new Error('Student Record not found')
-    }
+    //  start of old verion 
+    // const existing = studentRecordRepo.findById(id)
+    // if (!existing) {
+    //   throw new Error('Student Record not found')
+    // }
 
 
-    const proofKey = existing.concession?.proof?.key ?? null
+    // const proofKey = existing.concession?.proof?.key ?? null
 
-    const deleted = studentRecordRepo.deleteById(id)
-    if (!deleted) {
-      throw new Error('Student Record not found')
-    }
+    // const deleted = studentRecordRepo.deleteById(id)
+    // if (!deleted) {
+    //   throw new Error('Student Record not found')
+    // }
 
-    if (proofKey) {
-      try {
-        fileStorageService.delete(proofKey)
-      } catch (err) {
-        console.error('Failed to delete concession proof file on record deletion:', err)
+    // if (proofKey) {
+    //   try {
+    //     fileStorageService.delete(proofKey)
+    //   } catch (err) {
+    //     console.error('Failed to delete concession proof file on record deletion:', err)
+    //   }
+    // }
+
+    // return deleted
+
+    //  end of old version
+
+    // Delete the transactions and the record atomically.
+    // If anything throws inside, SQLite rolls everything back.
+    const runDelete = db.transaction((recordId: string) => {
+      const existing = studentRecordRepo.findById(recordId)
+      if (!existing) {
+        throw new Error('Student Record not found')
+      }
+
+      // children first, then the parent (FK order)
+      const deletedTransactions = feeTransactionRepo.deleteByRecordId(recordId)
+      studentRecordRepo.deleteById(recordId)
+
+      return { existing, deletedTransactions }
+    })
+
+    const { existing, deletedTransactions } = runDelete(id)
+
+    // File cleanup AFTER the DB commit succeeds (files can't be rolled back)
+    const proofKeys: string[] = []
+
+    const concessionKey = existing.concession?.proof?.key
+    if (concessionKey) proofKeys.push(concessionKey)
+
+    for (const txn of deletedTransactions) {
+      for (const proof of txn.proofUpload ?? []) {
+        if (proof?.key) proofKeys.push(proof.key)
       }
     }
+
+    for (const key of proofKeys) {
+      try {
+        fileStorageService.delete(key)
+      } catch (err) {
+        console.error('Failed to delete proof file on record deletion:', key, err)
+      }
+    }
+
+
 
     // TODO: archive-before-delete offline — no equivalent to archiveData()/
     // DeletedArchiveModel yet. When you build that table, call it here with
@@ -440,7 +484,7 @@ export const studentRecordService = {
 
     // TODO: audit log offline
 
-    return deleted
+    return existing
   },
 
 
@@ -1682,21 +1726,6 @@ export const studentRecordService = {
       parentName,
       record.academicYear
     ].join('|')
-
-    // const code = packUnlockCode({
-    //   schoolCode: school.schoolCode,
-    //   srId: student?.srId ?? '',
-    //   academicYear: record.academicYear,
-    //   className: record.className ?? '',
-    //   sectionName: record.sectionName ?? '',
-    //   moduleBitmask,
-    //   identitySource,
-    //   privateKeyPem: keys.privateKey
-    // })
-
-    // Validate the id actually points to a real user before storing it —
-    // avoids silently persisting a dangling/garbage id as "proof."
-
 
 
     const code = packUnlockCode({

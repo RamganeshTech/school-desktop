@@ -76,5 +76,6 @@ export const AVAILABLE_MODULES = [
     { label: 'Homework', value: 'homework' },
     { label: 'Club', value: 'club' },
     { label: 'Announcement', value: 'announcement' },
-    { label: 'Timetable', value: 'timetable' }
+    { label: 'Timetable', value: 'timetable' },
+    { label: 'Attendance', value: 'attendance' }
 ];

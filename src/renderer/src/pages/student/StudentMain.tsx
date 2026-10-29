@@ -147,7 +147,7 @@ export default function StudentMain(): React.JSX.Element {
     const [isError, setIsError] = useState(false)
 
 
-    console.log("studnets", students)
+    // console.log("studnets", students)
     // --- Filters ---
     const [searchInput, setSearchInput] = useState('')
     const debouncedSearch = useDebounce(searchInput, 400)

@@ -106,8 +106,8 @@ export const feeTransactionRepo = {
 
     return rows.map(row => {
       // Keep your existing base parser
-      const tx = parseFeeTransactionRow(row) 
-      
+      const tx = parseFeeTransactionRow(row)
+
       // Inject the resolved user object into the output
       return {
         ...tx,
@@ -153,5 +153,22 @@ export const feeTransactionRepo = {
       remarks,
       updatedAt: Date.now()
     })
-  }
+  },
+
+
+  /**
+ * Deletes ALL fee transactions for a student record (academic-year ledger).
+ * Returns the deleted rows so the caller can clean up proof files.
+ */
+  deleteByRecordId(recordId: string): FeeTransactionOutput[] {
+    const rows = db
+      .prepare(`SELECT * FROM fee_transactions WHERE recordId = ?`)
+      .all(recordId) as FeeTransactionRow[]
+
+    if (rows.length === 0) return []
+
+    db.prepare(`DELETE FROM fee_transactions WHERE recordId = ?`).run(recordId)
+
+    return rows.map(parseFeeTransactionRow)
+  },
 }

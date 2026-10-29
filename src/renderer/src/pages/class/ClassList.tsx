@@ -1,6 +1,6 @@
 // src/renderer/src/components/class/ClassList.tsx
 import { JSX, useCallback, useEffect, useState } from 'react'
-import { Plus, Pencil, Trash2, GraduationCap, Lock } from 'lucide-react'
+import { Plus, Pencil, Trash2, GraduationCap, Lock, Upload } from 'lucide-react'
 import { ClassOutput } from '@renderer/types/class.types'
 import { toast } from '@renderer/shared/ui/ToastContext'
 import { Button } from '@renderer/shared/ui/Button'
@@ -28,6 +28,8 @@ export function ClassList(): JSX.Element {
   const [form, setForm] = useState<ClassFormState>(EMPTY_FORM)
   const [nameError, setNameError] = useState<string | undefined>()
   const [isSaving, setIsSaving] = useState(false)
+
+  const [isImporting, setIsImporting] = useState(false)
 
 
   // --- Permission Checks ---
@@ -135,6 +137,34 @@ export function ClassList(): JSX.Element {
     }
   }
 
+
+  const handleImportExcel = async (): Promise<void> => {
+    if (!schoolId) {
+      toast.error('School context is missing')
+      return
+    }
+
+    setIsImporting(true)
+    try {
+      const res = await window.api.class.importClassesExcel(schoolId)
+
+      if (res.canceled) return
+
+      if (res.ok && res.data) {
+        toast.success(
+          `Imported: ${res.data.classesCreated} classes created, ${res.data.sectionsCreated} sections created`
+        )
+        loadClasses(schoolId)
+      } else {
+        toast.error(res.message || 'Import failed')
+      }
+    } catch (error: any) {
+      toast.error(error?.message || 'Failed to import classes')
+    } finally {
+      setIsImporting(false)
+    }
+  }
+
   return (
     <div className="w-full max-w-full mx-auto flex flex-col gap-4">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0 pb-2">
@@ -149,7 +179,7 @@ export function ClassList(): JSX.Element {
         </div>
 
 
-        {canCreate && (
+        {/* {canCreate && (
           <Button
             variant="primary"
             leftIcon={<Plus size={16} />}
@@ -157,7 +187,30 @@ export function ClassList(): JSX.Element {
           >
             Add Class
           </Button>
-        )}
+        )} */}
+
+        <div className="flex items-center gap-2">
+          {canCreate && (
+            <Button
+              variant="outline"
+              leftIcon={<Upload size={16} />}
+              onClick={handleImportExcel}
+              isLoading={isImporting}
+            >
+              Import Excel
+            </Button>
+          )}
+
+          {canCreate && (
+            <Button
+              variant="primary"
+              leftIcon={<Plus size={16} />}
+              onClick={openCreateModal}
+            >
+              Add Class
+            </Button>
+          )}
+        </div>
       </header>
 
       {isLoading ? (

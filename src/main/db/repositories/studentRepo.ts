@@ -3,6 +3,22 @@ import { db } from '../../config/db'
 import { randomUUID } from 'crypto'
 import { StoredFile } from '../../services/fileStorageService'
 
+
+// Sub-objects for populated class & section
+export interface PopulatedClass {
+    _id: string
+    name: string
+    order?: number
+    hasSections?: boolean
+}
+
+export interface PopulatedSection {
+    _id: string
+    name: string
+    roomNumber?: string | null
+    capacity?: number | null
+}
+
 export interface StudentRow {
     _id: string
     schoolId: string
@@ -21,6 +37,19 @@ export interface StudentRow {
     profileStatus: string
     createdAt: number
     updatedAt: number
+
+
+    // Optional joined columns from classes table
+    c_id?: string | null
+    c_name?: string | null
+    c_order?: number | null
+    c_hasSections?: number | null
+
+    // Optional joined columns from sections table
+    sec_id?: string | null
+    sec_name?: string | null
+    sec_roomNumber?: string | null
+    sec_capacity?: number | null
 }
 
 
@@ -138,8 +167,12 @@ export interface StudentOutput {
     newOld: string | null
     studentName: string
     studentImage?: StoredFile | null
-    currentClassId: string | null
-    currentSectionId: string | null
+    // currentClassId: string | null
+    // currentSectionId: string | null
+
+    currentClassId: PopulatedClass | null
+    currentSectionId: PopulatedSection | null
+
     isActive: boolean
     clubs: string[]
     mandatory: StudentMandatory
@@ -151,18 +184,86 @@ export interface StudentOutput {
     updatedAt: number
 }
 
+// function mapRow(row: StudentRow): StudentOutput {
+//     return {
+//         _id: row._id,
+//         schoolId: row.schoolId,
+//         srId: row.srId,
+//         newOld: row.newOld,
+//         studentName: row.studentName,
+//         // studentImage: row.studentImage ? JSON.parse(row.studentImage) : null,
+//         studentImage: row.studentImage ? (JSON.parse(row.studentImage) as StoredFile) : null,
+
+//         // currentClassId: row.currentClassId,
+//         // currentSectionId: row.currentSectionId,
+
+//         // 🌟 Populated Class Object
+//     currentClassId: row.currentClassId
+//       ? {
+//           _id: row.c_id || row.currentClassId,
+//           name: row.c_name || 'Unknown Class',
+//           order: row.c_order ?? 0,
+//           hasSections: Boolean(row.c_hasSections)
+//         }
+//       : null,
+
+//     // 🌟 Populated Section Object
+//     currentSectionId: row.currentSectionId
+//       ? {
+//           _id: row.sec_id || row.currentSectionId,
+//           name: row.sec_name || '',
+//           roomNumber: row.sec_roomNumber || null,
+//           capacity: row.sec_capacity ?? null
+//         }
+//       : null,
+
+//         isActive: Boolean(row.isActive),
+//         clubs: row.clubs ? JSON.parse(row.clubs) : [],
+//         mandatory: row.mandatory ? JSON.parse(row.mandatory) : {},
+//         nonMandatory: row.nonMandatory ? JSON.parse(row.nonMandatory) : {},
+//         admissionRefId: row.admissionRefId,
+//         documents: row.documents ? JSON.parse(row.documents) : [],
+//         profileStatus: row.profileStatus,
+//         createdAt: row.createdAt,
+//         updatedAt: row.updatedAt
+//     }
+// }
+
+
+
 function mapRow(row: StudentRow): StudentOutput {
+    // Construct populated class object if class exists
+    const currentClassId: PopulatedClass | null = row.currentClassId
+        ? {
+            _id: row.c_id || row.currentClassId,
+            name: row.c_name || 'Unknown Class',
+            order: row.c_order ?? 0,
+            hasSections: Boolean(row.c_hasSections)
+        }
+        : null
+
+    // Construct populated section object if section exists
+    const currentSectionId: PopulatedSection | null = row.currentSectionId
+        ? {
+            _id: row.sec_id || row.currentSectionId,
+            name: row.sec_name || '',
+            roomNumber: row.sec_roomNumber || null,
+            capacity: row.sec_capacity ?? null
+        }
+        : null
+
     return {
         _id: row._id,
         schoolId: row.schoolId,
         srId: row.srId,
         newOld: row.newOld,
         studentName: row.studentName,
-        // studentImage: row.studentImage ? JSON.parse(row.studentImage) : null,
         studentImage: row.studentImage ? (JSON.parse(row.studentImage) as StoredFile) : null,
 
-        currentClassId: row.currentClassId,
-        currentSectionId: row.currentSectionId,
+        // Populated objects for UI access
+        currentClassId,
+        currentSectionId,
+
         isActive: Boolean(row.isActive),
         clubs: row.clubs ? JSON.parse(row.clubs) : [],
         mandatory: row.mandatory ? JSON.parse(row.mandatory) : {},
@@ -283,9 +384,37 @@ export const studentRepo = {
     },
 
     findById(id: string): StudentOutput | null {
-        const row = db.prepare('SELECT * FROM students WHERE _id = ?').get(id) as
-            | StudentRow
-            | undefined
+        // const row = db.prepare('SELECT * FROM students WHERE _id = ?').get(id) as
+        //     | StudentRow
+        //     | undefined
+
+        const row = db
+            .prepare(`
+      SELECT 
+        s.*,
+        c._id AS c_id,
+        c.name AS c_name,
+        c."order" AS c_order,
+        c.hasSections AS c_hasSections,
+        sec._id AS sec_id,
+        sec.name AS sec_name,
+        sec.roomNumber AS sec_roomNumber,
+        sec.capacity AS sec_capacity
+      FROM students s
+      LEFT JOIN classes c ON s.currentClassId = c._id
+      LEFT JOIN sections sec ON s.currentSectionId = sec._id
+      WHERE s._id = ?
+    `)
+            .get(id) as any
+
+        console.log("SQL JOIN DEBUG:", {
+            studentId: row?._id,
+            currentClassId: row?.currentClassId,
+            c_name: row?.c_name,
+            currentSectionId: row?.currentSectionId,
+            sec_name: row?.sec_name
+        });
+
         return row ? mapRow(row) : null
     },
 

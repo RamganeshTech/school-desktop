@@ -180,3 +180,9 @@ function App(): JSX.Element {
 }
 
 export default App
+
+
+//  to build the file use this command npm run build:win
+
+//  after that look in the dist folder daily-grades-offline-1.0.0-setup.exe this is the .exe file
+//  we need to shre to others 

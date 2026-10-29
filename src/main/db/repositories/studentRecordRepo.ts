@@ -85,6 +85,7 @@ export const studentRecordRepo = {
     const row = db
       .prepare(`SELECT * FROM student_records WHERE studentId = ? AND academicYear = ?`)
       .get(studentId, academicYear)
+
     return row ? parseRow(row) : null
   },
 
