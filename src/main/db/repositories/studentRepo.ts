@@ -508,6 +508,10 @@ export const studentRepo = {
         return result.changes > 0
     },
 
+    deleteAll(schoolId: string): number {
+        const result = db.prepare('DELETE FROM students WHERE schoolId = ?').run(schoolId)
+        return result.changes
+    },
 
     //  for buld import student data
 

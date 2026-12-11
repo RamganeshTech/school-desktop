@@ -16,6 +16,7 @@ import {
     Lock
 } from 'lucide-react'
 import { authStore } from '@renderer/state/authStore'
+// import InfoTooltip from '@renderer/shared/ui/InfoTooltip'
 
 
 // ---- Types (mirror src/main/db/repositories/studentRepo.ts) ----
@@ -158,6 +159,7 @@ export default function StudentMain(): React.JSX.Element {
     const [isFormOpen, setIsFormOpen] = useState(false)
     const [editingId, setEditingId] = useState<string | null>(null)
     const [isImporting, setIsImporting] = useState(false)
+    const [isDeletingAll, setIsDeletingAll] = useState(false)
     // const [activeTab, setActiveTab] = useState<FormTab>('basic')
     const [formData, setFormData] = useState(emptyFormData)
     const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -426,6 +428,27 @@ export default function StudentMain(): React.JSX.Element {
     }
 
 
+    const handleDeleteAllClick = async () => {
+        if (!schoolId) return
+
+        const confirmed = window.confirm(
+            'This will permanently delete ALL students for this school, along with their academic records and fee transactions. This action cannot be undone. Are you sure you want to continue?'
+        )
+        if (!confirmed) return
+
+        try {
+            setIsDeletingAll(true)
+            const deletedCount = await window.api.student.deleteAll(schoolId)
+            toast.success(`Deleted ${deletedCount} students.`)
+            loadStudents()
+        } catch (error: any) {
+            toast.error(error?.message || 'Failed to delete all students')
+        } finally {
+            setIsDeletingAll(false)
+        }
+    }
+
+
     const isChild = location.pathname.includes('profile')
     if (isChild) return <Outlet />
 
@@ -487,6 +510,8 @@ export default function StudentMain(): React.JSX.Element {
                     {canCreate && (
                         <div className="flex items-center gap-2">
                             {/* 🌟 New Import Button */}
+                            {/* <InfoTooltip description='Student will get completely imported only if the students has assinged to the class while exporting. The students not assigned to class will not be exported' /> */}
+
                             <Button
                                 onClick={handleImportClick}
                                 variant="outline"
@@ -500,8 +525,20 @@ export default function StudentMain(): React.JSX.Element {
                                 <span className="hidden md:block">Create Student</span>
                                 <span className="block md:hidden">Create</span>
                             </Button>
+
+
                         </div>
                     )}
+
+                    {canDelete && <Button
+                        onClick={handleDeleteAllClick}
+                        variant="danger"
+                        leftIcon={<Trash2 size={16} />}
+                        isLoading={isDeletingAll}
+                    >
+                        <span className="hidden md:block">Delete All</span>
+                    </Button>}
+
                 </div>
             </header>
 

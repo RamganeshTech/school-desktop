@@ -63,7 +63,7 @@ export const api = {
       ipcRenderer.invoke('class:update', { id, data }),
     delete: (id: string) => ipcRenderer.invoke('class:delete', id),
     importClassesExcel: (schoolId: string) =>
-    ipcRenderer.invoke('class:importExcel', schoolId),
+      ipcRenderer.invoke('class:importExcel', schoolId),
   },
 
   section: {
@@ -165,7 +165,7 @@ export const api = {
     update: (
       id: string,
       payload: StudentUpdateInput & {
-        imageBuffer?: Uint8Array   
+        imageBuffer?: Uint8Array
         imageOriginalName?: string
         imageMimeType?: string
       }
@@ -187,8 +187,10 @@ export const api = {
     // uploadProfileImage(studentId: string, file: { fileBuffer: Uint8Array; originalName: string; mimeType: string }) => 
     //   ipcRenderer.invoke('student:uploadProfileImage', studentId, file),
 
-    uploadProfileImage: (studentId: string, file: { fileBuffer: Uint8Array; originalName: string; mimeType: string }) => 
-  ipcRenderer.invoke('student:uploadProfileImage', studentId, file),
+    deleteAll: (schoolId: string) => ipcRenderer.invoke('student:deleteAll', schoolId),
+
+    uploadProfileImage: (studentId: string, file: { fileBuffer: Uint8Array; originalName: string; mimeType: string }) =>
+      ipcRenderer.invoke('student:uploadProfileImage', studentId, file),
 
     removeProfileImage: (studentId: string) =>
       ipcRenderer.invoke('student:removeProfileImage', studentId),
@@ -241,6 +243,9 @@ export const api = {
 
     deleteStudentRecord: (payload: DeleteStudentRecordPayload) =>
       ipcRenderer.invoke('studentRecord:deleteStudentRecord', payload),
+
+    deleteAllStudentRecords: (payload: { schoolId: string }) =>
+      ipcRenderer.invoke('studentRecord:deleteAllStudentRecords', payload),
 
     toggleStudentRecordStatus: (payload: ToggleStudentRecordStatusPayload) =>
       ipcRenderer.invoke('studentRecord:toggleStudentRecordStatus', payload),

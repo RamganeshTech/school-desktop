@@ -319,6 +319,15 @@ export const studentRecordRepo = {
     return existing // return what was deleted, same as Mongo's findByIdAndDelete
   },
 
+  findAllBySchool(schoolId: string): StudentRecordOutput[] {
+    return db.prepare(`SELECT * FROM student_records WHERE schoolId = ?`).all(schoolId) as StudentRecordOutput[]
+  },
+
+  deleteAllBySchool(schoolId: string): number {
+    const result = db.prepare(`DELETE FROM student_records WHERE schoolId = ?`).run(schoolId)
+    return result.changes
+  },
+
 
   // Upsert used by class/section assignment. feeStructure/feePaid/dues are
   // intentionally NOT touched here — see TODO in the service. On first

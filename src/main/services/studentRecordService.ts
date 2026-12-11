@@ -26,6 +26,7 @@ import fs from 'fs'
 import { userRepo } from '../db/repositories/userRepo'
 import { financeLedgerService } from './financeLedgerService'
 import { busRouteRepo } from '../db/repositories/bus/busRouteRepo'
+import { FeeTransactionOutput } from '../types/feeTransaction.types'
 
 export interface ImportStudentRecordsPayload {
   schoolId: string
@@ -485,6 +486,58 @@ export const studentRecordService = {
     // TODO: audit log offline
 
     return existing
+  },
+
+
+  deleteAllStudentRecords(payload: { schoolId: string }) {
+    const { schoolId } = payload
+    if (!schoolId) {
+      throw new Error('School ID is required')
+    }
+
+    const runDelete = db.transaction((sid: string) => {
+      const existingRecords = studentRecordRepo.findAllBySchool(sid)
+
+      const allDeletedTransactions: FeeTransactionOutput[] = []
+      for (const record of existingRecords) {
+        const deletedTxns = feeTransactionRepo.deleteByRecordId(record._id)
+        allDeletedTransactions.push(...deletedTxns)
+      }
+
+      // children first, then parents (FK order)
+      studentRecordRepo.deleteAllBySchool(sid)
+
+      return { existingRecords, deletedTransactions: allDeletedTransactions }
+    })
+
+    const { existingRecords, deletedTransactions } = runDelete(schoolId)
+
+    // File cleanup AFTER the DB commit succeeds
+    const proofKeys: string[] = []
+
+    for (const record of existingRecords) {
+      const concessionKey = record.concession?.proof?.key
+      if (concessionKey) proofKeys.push(concessionKey)
+    }
+
+    for (const txn of deletedTransactions) {
+      for (const proof of txn.proofUpload ?? []) {
+        if (proof?.key) proofKeys.push(proof.key)
+      }
+    }
+
+    for (const key of proofKeys) {
+      try {
+        fileStorageService.delete(key)
+      } catch (err) {
+        console.error('Failed to delete proof file on bulk record deletion:', key, err)
+      }
+    }
+
+    // TODO: archive-before-delete offline
+    // TODO: audit log offline
+
+    return { deletedCount: existingRecords.length, deletedTransactionsCount: deletedTransactions.length }
   },
 
 

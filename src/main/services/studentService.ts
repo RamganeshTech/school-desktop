@@ -312,6 +312,8 @@ export const studentService = {
         )
 
         const errors: ImportRowError[] = []
+        const unassigned: { row: number; studentName: string }[] = []
+
         const toInsert: StudentCreateInput[] = []
         const srIdsSeenInFile = new Set<string>()
         let totalRows = 0
@@ -333,27 +335,35 @@ export const studentService = {
                 continue
             }
 
+            const classWasGiven = Boolean(raw.currentClassId || raw.currentClassName)
+
             let classId: string | null = null
             if (raw.currentClassId && studentRepo.classExists(schoolId, String(raw.currentClassId))) {
                 classId = String(raw.currentClassId)
             } else if (raw.currentClassName) {
                 classId = classByName.get(String(raw.currentClassName).trim().toLowerCase()) || null
             }
-            if (!classId) {
+            if (classWasGiven && !classId) {
                 errors.push({ row: rowNumber, studentName, reason: `Class "${raw.currentClassName || raw.currentClassId || ''}" not found` })
                 continue
             }
 
+            const sectionWasGiven = Boolean(raw.currentSectionId || raw.currentSectionName)
+
             let sectionId: string | null = null
-            if (raw.currentSectionId && studentRepo.sectionExists(classId, String(raw.currentSectionId))) {
-                sectionId = String(raw.currentSectionId)
-            } else if (raw.currentSectionName) {
-                sectionId = sectionByClassAndName.get(`${classId}::${String(raw.currentSectionName).trim().toLowerCase()}`) || null
+            if (classId) {
+
+                if (raw.currentSectionId && studentRepo.sectionExists(classId, String(raw.currentSectionId))) {
+                    sectionId = String(raw.currentSectionId)
+                } else if (raw.currentSectionName) {
+                    sectionId = sectionByClassAndName.get(`${classId}::${String(raw.currentSectionName).trim().toLowerCase()}`) || null
+                }
+                if (sectionWasGiven && !sectionId) {
+                    errors.push({ row: rowNumber, studentName, reason: `Section "${raw.currentSectionName || raw.currentSectionId || ''}" not found in the resolved class` })
+                    continue
+                }
             }
-            if (!sectionId) {
-                errors.push({ row: rowNumber, studentName, reason: `Section "${raw.currentSectionName || raw.currentSectionId || ''}" not found in the resolved class` })
-                continue
-            }
+
 
             const srId = raw.srId ? String(raw.srId).trim() : null
             if (srId) {
@@ -367,6 +377,11 @@ export const studentService = {
                 }
                 srIdsSeenInFile.add(srId)
             }
+
+            if (!classId || !sectionId) {
+                unassigned.push({ row: rowNumber, studentName })
+            }
+
 
             const mandatory: StudentMandatory = {}
             const nonMandatory: StudentNonMandatory = {}
@@ -415,12 +430,24 @@ export const studentService = {
 
         const insertedCount = toInsert.length > 0 ? studentRepo.insertStudentsBatch(toInsert) : 0
 
+
+        // console.log(`[importStudentsFromFile] totalRows=${totalRows} inserted=${insertedCount} skipped=${errors.length}`)
+        // console.log('[importStudentsFromFile] known classes:', Array.from(classByName.keys()))
+        // console.log('[importStudentsFromFile] known sections:', Array.from(sectionByClassAndName.keys()))
+        // console.log('[importStudentsFromFile] errors:', JSON.stringify(errors, null, 2))
+
+
         return { totalRows, insertedCount, skippedCount: errors.length, errors }
     },
 
 
     delete(id: string): boolean {
         return studentRepo.delete(id)
+    },
+
+
+    deleteAll(schoolId: string): number {
+        return studentRepo.deleteAll(schoolId)
     },
 
     getById(id: string): StudentOutput | null {

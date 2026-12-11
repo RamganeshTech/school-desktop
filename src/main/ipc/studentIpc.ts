@@ -39,6 +39,10 @@ export function registerStudentIPC(): void {
         return studentService.delete(id)
     })
 
+    ipcMain.handle('student:deleteAll', (_event, schoolId: string) => {
+        return studentService.deleteAll(schoolId)
+    })
+
     ipcMain.handle(
         'student:uploadDocuments',
         (

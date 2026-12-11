@@ -167,7 +167,7 @@ export default function AssignClass({ isOpen, onClose, record, schoolId, refetch
                             {canShowFeeStructurePage && (
                                 <Button
                                     type="button"
-                                    onClick={() => navigate('/dashboard/fee-structure')}
+                                    onClick={() => navigate('/feestructure')}
                                     variant='outline'
                                     className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] h-8 shrink-0 bg-surface hover:bg-background"
                                 >

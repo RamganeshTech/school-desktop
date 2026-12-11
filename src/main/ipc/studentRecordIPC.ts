@@ -42,6 +42,10 @@ export function registerStudentRecordIPC(): void {
         return studentRecordService.deleteStudentRecord(payload)
     })
 
+    ipcMain.handle('studentRecord:deleteAllStudentRecords', (_event, payload: { schoolId: string }) => {
+        return studentRecordService.deleteAllStudentRecords(payload)
+    })
+
     ipcMain.handle(
         'studentRecord:toggleStudentRecordStatus',
         (_event, payload: ToggleStudentRecordStatusPayload) => {

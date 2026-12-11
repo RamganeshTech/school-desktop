@@ -3,8 +3,9 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
     Search, Filter, X, Loader2, FolderOpen,
     Eye, Tags, GraduationCap, Circle,
-    FileSpreadsheet,
-    Lock
+    // FileSpreadsheet,
+    Lock,
+    Trash2
 } from 'lucide-react'
 
 // Hooks & UI
@@ -35,10 +36,12 @@ export default function StudentRecordMain() {
     // const canDelete = isCorrespondent // Uncomment if you want to restrict deletion
 
     const canGet = authStore.can('studentRecord', 'get')
-    const canCreate = authStore.can('studentRecord', 'create')
+    // const canCreate = authStore.can('studentRecord', 'create')
+    const canDelete = authStore.can('studentRecord', 'delete')
 
     // --- State ---
-    const [isImporting, setIsImporting] = useState(false)
+    // const [isImporting, setIsImporting] = useState(false)
+    const [isDeletingAll, setIsDeletingAll] = useState(false)
     const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false)
     const [isLoading, setIsLoading] = useState(true)
     const [isFetchingNextPage, setIsFetchingNextPage] = useState(false)
@@ -176,36 +179,56 @@ export default function StudentRecordMain() {
         setFilters(prev => ({ ...prev, [key]: value }))
     }
 
-    const handleImportClick = async () => {
+    // const handleImportClick = async () => {
+    //     if (!schoolId) return
+
+    //     try {
+    //         setIsImporting(true)
+
+    //         // 1. Trigger the native Electron file dialog
+    //         const filePath = await window.api.studentRecord.pickImportFile()
+    //         if (!filePath) return // User cancelled
+
+    //         // 2. Send the real file path to the backend for processing
+    //         const summary = await window.api.studentRecord.importRecords({
+    //             schoolId,
+    //             filePath,
+    //             academicYear: filters.academicYear // Fallback for rows missing a year
+    //         })
+
+    //         // 3. Handle the response summary
+    //         if (summary.insertedCount > 0) {
+    //             toast.success(`Successfully imported ${summary.insertedCount} student records.`)
+    //             loadRecords(1, false) // Refresh the table
+    //         }
+    //         if (summary.skippedCount > 0) {
+    //             toast.warning(`Skipped ${summary.skippedCount} rows due to errors. Check console for details.`)
+    //             console.warn('Import Errors:', summary.errors)
+    //         }
+    //     } catch (error: any) {
+    //         toast.error(error?.message || 'Failed to import records')
+    //     } finally {
+    //         setIsImporting(false)
+    //     }
+    // }
+
+    const handleDeleteAllClick = async () => {
         if (!schoolId) return
 
+        const confirmed = window.confirm(
+            'This will permanently delete ALL student records for this school, including all fee transactions. This action cannot be undone. Are you sure you want to continue?'
+        )
+        if (!confirmed) return
+
         try {
-            setIsImporting(true)
-
-            // 1. Trigger the native Electron file dialog
-            const filePath = await window.api.studentRecord.pickImportFile()
-            if (!filePath) return // User cancelled
-
-            // 2. Send the real file path to the backend for processing
-            const summary = await window.api.studentRecord.importRecords({
-                schoolId,
-                filePath,
-                academicYear: filters.academicYear // Fallback for rows missing a year
-            })
-
-            // 3. Handle the response summary
-            if (summary.insertedCount > 0) {
-                toast.success(`Successfully imported ${summary.insertedCount} student records.`)
-                loadRecords(1, false) // Refresh the table
-            }
-            if (summary.skippedCount > 0) {
-                toast.warning(`Skipped ${summary.skippedCount} rows due to errors. Check console for details.`)
-                console.warn('Import Errors:', summary.errors)
-            }
+            setIsDeletingAll(true)
+            const result = await window.api.studentRecord.deleteAllStudentRecords({ schoolId })
+            toast.success(`Deleted ${result.deletedCount} student records and ${result.deletedTransactionsCount} fee transactions.`)
+            loadRecords(1, false)
         } catch (error: any) {
-            toast.error(error?.message || 'Failed to import records')
+            toast.error(error?.message || 'Failed to delete all records')
         } finally {
-            setIsImporting(false)
+            setIsDeletingAll(false)
         }
     }
 
@@ -267,7 +290,7 @@ export default function StudentRecordMain() {
                         </Button>
                     </div>
 
-                    {canCreate && (<Button
+                    {/* {canCreate && (<Button
                         onClick={handleImportClick}
                         leftIcon={<FileSpreadsheet size={16} />}
                         variant="outline"
@@ -276,6 +299,18 @@ export default function StudentRecordMain() {
                     >
                         <span className="hidden md:block">Import Records</span>
                         <span className="block md:hidden">Import</span>
+                    </Button>
+                    )} */}
+
+                    {canDelete && (<Button
+                        onClick={handleDeleteAllClick}
+                        leftIcon={<Trash2 size={16} />}
+                        variant="danger"
+                        className="flex-1 sm:flex-none justify-center"
+                        isLoading={isDeletingAll}
+                    >
+                        <span className="hidden md:block">Delete All</span>
+                        <span className="block md:hidden">Delete</span>
                     </Button>
                     )}
                 </div>
@@ -433,120 +468,120 @@ export default function StudentRecordMain() {
                                     </td>
                                 </tr>
                             ) :
-                            isLoading ? (
-                                <tr>
-                                    <td colSpan={6} className="py-16 text-center">
-                                        <div className="flex flex-col items-center justify-center">
-                                            <Loader2 className="animate-spin text-primary mb-4" size={32} />
-                                            <p className="text-muted text-sm !font-medium">Loading academic records...</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ) : records?.length === 0 ? (
-                                <tr>
-                                    <td colSpan={6} className="py-16 text-center">
-                                        <div className="flex flex-col items-center justify-center">
-                                            <div className="w-16 h-16 rounded-full bg-background border border-border flex items-center justify-center mx-auto mb-4 text-muted text-2xl shadow-sm">
-                                                <FolderOpen size={32} />
+                                isLoading ? (
+                                    <tr>
+                                        <td colSpan={6} className="py-16 text-center">
+                                            <div className="flex flex-col items-center justify-center">
+                                                <Loader2 className="animate-spin text-primary mb-4" size={32} />
+                                                <p className="text-muted text-sm !font-medium">Loading academic records...</p>
                                             </div>
-                                            <h3 className="text-lg !font-medium text-foreground mb-2">No Records Found</h3>
-                                            <p className="text-muted text-sm max-w-md mx-auto">Try adjusting your filters.</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ) : (
-                                <>
-                                    {records?.map((record: StudentRecordListItem, index: number) => (
-                                        <Tr key={`${record.studentId}-${index}`} className="group hover:bg-surface-hover border-b border-border-soft transition-colors">
-                                            <Td className="text-center !font-medium text-muted">
-                                                {index + 1}
-                                            </Td>
-
-                                            {/* Student Info */}
-                                            <Td>
-                                                <div className="flex flex-col">
-                                                    <span className="!font-bold text-heading">
-                                                        {record.studentName || 'Unknown Student'}
-                                                    </span>
-                                                    <span className="text-[11px] !font-medium text-muted mt-0.5">
-                                                        SR-ID: {record.srId || 'N/A'}
-                                                    </span>
+                                        </td>
+                                    </tr>
+                                ) : records?.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={6} className="py-16 text-center">
+                                            <div className="flex flex-col items-center justify-center">
+                                                <div className="w-16 h-16 rounded-full bg-background border border-border flex items-center justify-center mx-auto mb-4 text-muted text-2xl shadow-sm">
+                                                    <FolderOpen size={32} />
                                                 </div>
-                                            </Td>
+                                                <h3 className="text-lg !font-medium text-foreground mb-2">No Records Found</h3>
+                                                <p className="text-muted text-sm max-w-md mx-auto">Try adjusting your filters.</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    <>
+                                        {records?.map((record: StudentRecordListItem, index: number) => (
+                                            <Tr key={`${record.studentId}-${index}`} className="group hover:bg-surface-hover border-b border-border-soft transition-colors">
+                                                <Td className="text-center !font-medium text-muted">
+                                                    {index + 1}
+                                                </Td>
 
-                                            {/* Class/Section Details */}
-                                            <Td>
-                                                <div className="flex flex-col">
-                                                    <span className="!font-medium text-body">
-                                                        {record.className || 'Not Assigned'}
-                                                    </span>
-                                                    <span className="text-[11px] !font-medium text-muted mt-0.5">
-                                                        Section: {record.sectionName || '-'}
-                                                    </span>
-                                                </div>
-                                            </Td>
-
-                                            {/* Financial Flags */}
-                                            <Td>
-                                                <div className="flex flex-col gap-1.5">
-                                                    {record.feeStatus === "paid" ? (
-                                                        <span className="w-fit px-2.5 py-1 bg-success-soft text-success border border-success/20 rounded-md text-[10px] !font-bold uppercase tracking-wider shadow-sm">
-                                                            Paid
+                                                {/* Student Info */}
+                                                <Td>
+                                                    <div className="flex flex-col">
+                                                        <span className="!font-bold text-heading">
+                                                            {record.studentName || 'Unknown Student'}
                                                         </span>
-                                                    ) : (
-                                                        <span className="w-fit px-2.5 py-1 bg-warning-soft text-warning border border-warning/30 rounded-md text-[10px] !font-bold uppercase tracking-wider shadow-sm">
-                                                            Unpaid / Dues
+                                                        <span className="text-[11px] !font-medium text-muted mt-0.5">
+                                                            SR-ID: {record.srId || 'N/A'}
                                                         </span>
-                                                    )}
+                                                    </div>
+                                                </Td>
 
-                                                    {record.hasConcession && (
-                                                        <span className="w-fit px-2.5 py-1 rounded-md text-[10px] bg-primary-soft text-primary border border-primary/20 !font-bold uppercase tracking-wider shadow-sm">
-                                                            Discount Applied
+                                                {/* Class/Section Details */}
+                                                <Td>
+                                                    <div className="flex flex-col">
+                                                        <span className="!font-medium text-body">
+                                                            {record.className || 'Not Assigned'}
                                                         </span>
-                                                    )}
-                                                </div>
-                                            </Td>
+                                                        <span className="text-[11px] !font-medium text-muted mt-0.5">
+                                                            Section: {record.sectionName || '-'}
+                                                        </span>
+                                                    </div>
+                                                </Td>
 
-                                            {/* Active Status */}
-                                            <Td>
-                                                <span className={`w-fit px-2.5 py-1 border rounded-md text-[10px] !font-bold uppercase tracking-wider shadow-sm flex items-center gap-1.5 ${record.isActive
-                                                    ? "bg-success-soft text-success border-success/20"
-                                                    : "bg-surface-raised text-muted border-border"
-                                                    }`}>
-                                                    <Circle className={`w-1.5 h-1.5 fill-current ${record.isActive ? 'text-success' : 'text-muted'}`} />
-                                                    {record.isActive ? 'Active' : 'Inactive'}
-                                                </span>
-                                            </Td>
+                                                {/* Financial Flags */}
+                                                <Td>
+                                                    <div className="flex flex-col gap-1.5">
+                                                        {record.feeStatus === "paid" ? (
+                                                            <span className="w-fit px-2.5 py-1 bg-success-soft text-success border border-success/20 rounded-md text-[10px] !font-bold uppercase tracking-wider shadow-sm">
+                                                                Paid
+                                                            </span>
+                                                        ) : (
+                                                            <span className="w-fit px-2.5 py-1 bg-warning-soft text-warning border border-warning/30 rounded-md text-[10px] !font-bold uppercase tracking-wider shadow-sm">
+                                                                Unpaid / Dues
+                                                            </span>
+                                                        )}
 
-                                            {/* Actions */}
-                                            <Td className="text-right">
-                                                <div className="flex items-center justify-end gap-2 pr-2">
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        leftIcon={<Eye size={16} className="mr-1.5" />}
-                                                        onClick={() => navigate(`single/${record.studentId}?academicYear=${filters.academicYear}`)}
-                                                        title="View Record Dashboard"
-                                                    >
-                                                        View
-                                                    </Button>
-                                                </div>
-                                            </Td>
-                                        </Tr>
-                                    ))}
+                                                        {record.hasConcession && (
+                                                            <span className="w-fit px-2.5 py-1 rounded-md text-[10px] bg-primary-soft text-primary border border-primary/20 !font-bold uppercase tracking-wider shadow-sm">
+                                                                Discount Applied
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </Td>
 
-                                    {/* Infinite Scroll Loader */}
-                                    {isFetchingNextPage && (
-                                        <tr>
-                                            <td colSpan={6} className="py-6 text-center">
-                                                <Loader2 className="animate-spin text-primary mx-auto mb-2" size={24} />
-                                                <p className="text-xs text-muted !font-medium">Loading more records...</p>
-                                            </td>
-                                        </tr>
-                                    )}
-                                </>
-                            )}
-                            
+                                                {/* Active Status */}
+                                                <Td>
+                                                    <span className={`w-fit px-2.5 py-1 border rounded-md text-[10px] !font-bold uppercase tracking-wider shadow-sm flex items-center gap-1.5 ${record.isActive
+                                                        ? "bg-success-soft text-success border-success/20"
+                                                        : "bg-surface-raised text-muted border-border"
+                                                        }`}>
+                                                        <Circle className={`w-1.5 h-1.5 fill-current ${record.isActive ? 'text-success' : 'text-muted'}`} />
+                                                        {record.isActive ? 'Active' : 'Inactive'}
+                                                    </span>
+                                                </Td>
+
+                                                {/* Actions */}
+                                                <Td className="text-right">
+                                                    <div className="flex items-center justify-end gap-2 pr-2">
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            leftIcon={<Eye size={16} className="mr-1.5" />}
+                                                            onClick={() => navigate(`single/${record.studentId}?academicYear=${filters.academicYear}`)}
+                                                            title="View Record Dashboard"
+                                                        >
+                                                            View
+                                                        </Button>
+                                                    </div>
+                                                </Td>
+                                            </Tr>
+                                        ))}
+
+                                        {/* Infinite Scroll Loader */}
+                                        {isFetchingNextPage && (
+                                            <tr>
+                                                <td colSpan={6} className="py-6 text-center">
+                                                    <Loader2 className="animate-spin text-primary mx-auto mb-2" size={24} />
+                                                    <p className="text-xs text-muted !font-medium">Loading more records...</p>
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </>
+                                )}
+
                         </TBody>
                     </TableContainer>
                 </div>
