@@ -1,6 +1,6 @@
 // src/renderer/src/components/class/ClassList.tsx
 import { JSX, useCallback, useEffect, useState } from 'react'
-import { Plus, Pencil, Trash2, GraduationCap, Lock, Upload } from 'lucide-react'
+import { Plus, Pencil, Trash2, GraduationCap, Lock, Upload, AlertTriangle } from 'lucide-react'
 import { ClassOutput } from '@renderer/types/class.types'
 import { toast } from '@renderer/shared/ui/ToastContext'
 import { Button } from '@renderer/shared/ui/Button'
@@ -28,6 +28,8 @@ export function ClassList(): JSX.Element {
   const [form, setForm] = useState<ClassFormState>(EMPTY_FORM)
   const [nameError, setNameError] = useState<string | undefined>()
   const [isSaving, setIsSaving] = useState(false)
+  const [isDeletingAll, setIsDeletingAll] = useState(false)
+
 
   const [isImporting, setIsImporting] = useState(false)
 
@@ -129,7 +131,8 @@ export function ClassList(): JSX.Element {
     if (!confirm(`Delete "${cls.name}"? This cannot be undone.`)) return
 
     try {
-      await window.api.class.delete(cls._id)
+      // await window.api.class.delete(cls._id)
+      await window.api.class.deleteWithSections(cls._id)
       toast.success('Class deleted')
       loadClasses(schoolId)
     } catch {
@@ -137,6 +140,30 @@ export function ClassList(): JSX.Element {
     }
   }
 
+
+
+
+  const handleDeleteAll = async (): Promise<void> => {
+    if (!schoolId) return
+    if (classes.length === 0) return
+    if (
+      !confirm(
+        `Delete ALL ${classes.length} classes and their sections? This cannot be undone.`
+      )
+    )
+      return
+
+    setIsDeletingAll(true)
+    try {
+      await window.api.class.deleteAll(schoolId)
+      toast.success('All classes deleted')
+      loadClasses(schoolId)
+    } catch {
+      toast.error('Could not delete all classes')
+    } finally {
+      setIsDeletingAll(false)
+    }
+  }
 
   const handleImportExcel = async (): Promise<void> => {
     if (!schoolId) {
@@ -208,6 +235,17 @@ export function ClassList(): JSX.Element {
               onClick={openCreateModal}
             >
               Add Class
+            </Button>
+          )}
+
+          {canDelete && classes.length > 0 && (
+            <Button
+              variant="danger"
+              leftIcon={<AlertTriangle size={16} />}
+              onClick={handleDeleteAll}
+              isLoading={isDeletingAll}
+            >
+              Delete All
             </Button>
           )}
         </div>

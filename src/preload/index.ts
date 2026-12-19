@@ -62,6 +62,8 @@ export const api = {
     update: (id: string, data: ClassUpdateInput) =>
       ipcRenderer.invoke('class:update', { id, data }),
     delete: (id: string) => ipcRenderer.invoke('class:delete', id),
+    deleteWithSections: (id: string) => ipcRenderer.invoke('class:deleteWithSections', id),
+    deleteAll: (schoolId: string) => ipcRenderer.invoke('class:deleteAll', schoolId),
     importClassesExcel: (schoolId: string) =>
       ipcRenderer.invoke('class:importExcel', schoolId),
   },

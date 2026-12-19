@@ -27,6 +27,14 @@ export function registerClassIpc(): void {
     return classRepo.delete(id)
   })
 
+  ipcMain.handle('class:deleteWithSections', (_event, id: string) => {
+    return classRepo.deleteWithSections(id)
+  })
+
+  ipcMain.handle('class:deleteAll', (_event, schoolId: string) => {
+    return classRepo.deleteAll(schoolId)
+  })
+
 
   // 🛑 IMPORT EXCEL HANDLER
   ipcMain.handle('class:importExcel', async (event, schoolId: string) => {

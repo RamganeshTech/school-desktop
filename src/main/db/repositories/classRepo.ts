@@ -1,7 +1,7 @@
 // src/main/db/repositories/classRepo.ts
 import { db } from '../../config/db'
 import { randomUUID } from 'crypto'
-import  ExcelJS  from 'exceljs';
+import ExcelJS from 'exceljs';
 
 export interface ClassRow {
   _id: string
@@ -131,6 +131,28 @@ export const classRepo = {
   },
 
 
+  deleteWithSections(id: string): boolean {
+    const txn = db.transaction((classId: string) => {
+      db.prepare('DELETE FROM sections WHERE classId = ?').run(classId)
+      return db.prepare('DELETE FROM classes WHERE _id = ?').run(classId)
+    })
+    const result = txn(id)
+    return result.changes > 0
+  },
+
+
+  deleteAll(schoolId: string): number {
+    const txn = db.transaction((sId: string) => {
+      db.prepare(
+        'DELETE FROM sections WHERE classId IN (SELECT _id FROM classes WHERE schoolId = ?)'
+      ).run(sId)
+      return db.prepare('DELETE FROM classes WHERE schoolId = ?').run(sId)
+    })
+    const result = txn(schoolId)
+    return result.changes
+  },
+
+
   async importClassesAndSectionsFromExcel(filePath: string, schoolId: string): Promise<ImportSummary> {
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.readFile(filePath);
@@ -138,6 +160,32 @@ export const classRepo = {
     const worksheet = workbook.worksheets[0];
     if (!worksheet) {
       throw new Error('Excel worksheet is empty or not found');
+    }
+
+
+    // 0. Validate header row matches the expected export format
+    const EXPECTED_HEADERS = [
+      'Class Name',
+      'Order',
+      'Has Sections',
+      'Section Name',
+      'Room Number',
+      'Capacity'
+    ];
+
+    const headerRow = worksheet.getRow(1);
+    const actualHeaders = EXPECTED_HEADERS.map(
+      (_, idx) => headerRow.getCell(idx + 1).value?.toString().trim() || ''
+    );
+
+    const isValidFormat = EXPECTED_HEADERS.every(
+      (expected, idx) => actualHeaders[idx].toLowerCase() === expected.toLowerCase()
+    );
+
+    if (!isValidFormat) {
+      throw new Error(
+        `Invalid file format. Expected columns: ${EXPECTED_HEADERS.join(', ')}. Upload the proper exported class excel file`
+      );
     }
 
     // 1. Prepared statements for classes

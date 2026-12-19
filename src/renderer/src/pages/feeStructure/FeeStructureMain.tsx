@@ -85,6 +85,8 @@ export default function FeeStructureMain() {
     // --- Fetch Fee Structures on Class Selection ---
     useEffect(() => {
         if (!schoolId || !selectedClassId) return;
+        if (location.pathname.includes('single')) return; // don't refetch while child route is active
+
 
         let mounted = true;
         setIsFeesLoading(true);
@@ -102,7 +104,7 @@ export default function FeeStructureMain() {
             });
 
         return () => { mounted = false; };
-    }, [schoolId, selectedClassId]);
+        }, [schoolId, selectedClassId, location?.pathname]);
 
     // 🌟 Prevent .find() crashes if the backend returns an empty object instead of an array
     const newFeeData = useMemo(() => Array.isArray(feeStructures) ? feeStructures.find((f: any) => f.type === 'new') : null, [feeStructures]);
@@ -190,8 +192,8 @@ export default function FeeStructureMain() {
                                             setIsMobileMenuOpen(false);
                                         }}
                                         className={`w-full text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg text-sm !font-semibold transition-all cursor-pointer ${selectedClassId === cls._id
-                                                ? 'bg-primary-soft text-primary border border-primary/30 shadow-sm'
-                                                : 'text-muted hover:text-heading hover:bg-surface-hover border border-transparent'
+                                            ? 'bg-primary-soft text-primary border border-primary/30 shadow-sm'
+                                            : 'text-muted hover:text-heading hover:bg-surface-hover border border-transparent'
                                             }`}
                                     >
                                         Class {cls.name}
